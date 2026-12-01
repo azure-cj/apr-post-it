@@ -46,11 +46,10 @@ import {
 } from './format';
 import { HighlightControl } from './HighlightControl';
 import { LogStep } from './LogStep';
-import { PhotoPicker, Thumb } from './PhotoPicker';
+import { PhotoPicker } from './PhotoPicker';
 import { FlyerDialog } from './flyer/FlyerDialog';
 import { FlyerPreview } from './flyer/FlyerPreview';
 import { CheckStrip } from './CheckStrip';
-import { PhotoViewer } from './PhotoViewer';
 import { BackLink, Key, Waiting } from './shared';
 import './PropertyScreen.css';
 
@@ -297,7 +296,6 @@ function PropertyPage({ id }: { readonly id: string }) {
   const [photoError, setPhotoError] = useState<string | null>(null);
   const photosRef = useRef<HTMLButtonElement>(null);
   const photos = detail?.photos ?? [];
-  const [viewing, setViewing] = useState<number | null>(null);
   const [picking, setPicking] = useState(false);
   const [flyering, setFlyering] = useState(false);
   const flyerRef = useRef<HTMLButtonElement>(null);
@@ -440,13 +438,12 @@ function PropertyPage({ id }: { readonly id: string }) {
           {known ? <Facts property={known} checker={summary} /> : null}
         </div>
         {id && name ? <HighlightControl propertyId={id} property={name} manager={manager} onRequest={Boolean(detail?.onRequest ?? summary?.onRequest)} /> : null}
+        <CheckStrip
+          checks={chosenChecks}
+          note={usingReword ? 'On the reword' : undefined}
+          waiting={detail === null ? <Waiting>Waiting for the document…</Waiting> : withheld ? 'Run once the document is separated.' : undefined}
+        />
       </header>
-
-      <CheckStrip
-        checks={chosenChecks}
-        note={usingReword ? 'On the reword' : undefined}
-        waiting={detail === null ? <Waiting>Waiting for the document…</Waiting> : withheld ? 'Run once the document is separated.' : undefined}
-      />
 
       {sold ? (
         <Notice tone="danger" title="Sold" className="property__sold">
@@ -698,7 +695,7 @@ function PropertyPage({ id }: { readonly id: string }) {
                     aria-keyshortcuts="Alt+P"
                     onClick={() => setPicking(true)}
                   >
-                    {saving ? 'Downloading…' : savedFolder ? 'Download again' : 'Download photos'}
+                    {saving ? 'Downloading…' : 'Open photos'}
                   </Button>
                 ) : null}
                 {savedFolder ? (
@@ -727,17 +724,9 @@ function PropertyPage({ id }: { readonly id: string }) {
               <Waiting>Reading the folder…</Waiting>
             ) : photos.length === 0 ? (
               <p className="meta">No photos in the folder.</p>
-            ) : (
-              <ul className="photos__grid">
-                {photos.map((photo, i) => (
-                  <li key={photo.id} className="photos__item">
-                    <button type="button" className="photos__open" aria-label={`Photo ${i + 1} of ${photos.length}, view large`} onClick={() => setViewing(i)}>
-                      <Thumb photo={photo} label={`Photo ${i + 1}`} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+            ) : app.platform.hasFileSystem ? (
+              <p className="meta">Open them to copy one into your post, or download the ones you tick.</p>
+            ) : null}
           </section>
 
           <Card data-tour="listing-cooldown" title="Cooldown" headingLevel={2} padding="tight">
@@ -767,9 +756,6 @@ function PropertyPage({ id }: { readonly id: string }) {
         </aside>
       </div>
 
-      {viewing !== null ? (
-        <PhotoViewer photos={photos} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} />
-      ) : null}
       {flyering && detail ? <FlyerDialog detail={detail} text={copyText} onClose={() => setFlyering(false)} /> : null}
       {picking && detail ? (
         <PhotoPicker

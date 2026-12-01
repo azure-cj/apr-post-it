@@ -135,7 +135,7 @@ const LISTING: Tour = {
     {
       target: 'listing-photos',
       title: 'Photos, flyer and poster',
-      body: 'Press Download photos and add them to your post. Make a flyer turns them into a flyer or a poster, posted first.',
+      body: 'Press Open photos and add them to your post. Make a flyer turns them into a flyer or a poster, posted first.',
       optional: true,
     },
     {

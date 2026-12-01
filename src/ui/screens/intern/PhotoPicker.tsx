@@ -56,7 +56,7 @@ export function PhotoPicker({ property, photos, onDownload, onClose, onCopy }: P
 
   return (
     <Dialog
-      title="Download photos"
+      title="Photos"
       size="wide"
       className="picker"
       onClose={onClose}

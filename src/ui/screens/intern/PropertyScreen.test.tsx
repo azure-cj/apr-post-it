@@ -502,32 +502,20 @@ describe('photos', () => {
     })),
   });
 
-  it('shows real thumbnails that open large, and the arrow keys move through them', async () => {
+  it('keeps the photos off the page: Open photos shows them, to copy or download', async () => {
     renderApp({ platform: fakeServer({ property: withThumbs }), path: PATH });
     await settled();
 
-    const imgs = Array.from(document.querySelectorAll<HTMLImageElement>('.photos__img'));
+    // No grid on the page: the count, and the way to them.
+    expect(document.querySelectorAll('.photos__img')).toHaveLength(0);
+    expect(document.querySelector('.photos')!.textContent).toContain('Photos 3');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open photos' }));
+    const picker = screen.getByRole('dialog', { name: 'Photos' });
+    const imgs = Array.from(picker.querySelectorAll<HTMLImageElement>('img'));
     expect(imgs.map((i) => i.getAttribute('src'))).toEqual([thumb('ph1'), thumb('ph2'), thumb('ph3')]);
-
-    const second = screen.getByRole('button', { name: 'Photo 2 of 3, view large' });
-    await userEvent.click(second);
-    const viewer = screen.getByRole('dialog', { name: 'Photo 2 of 3' });
-    const large = () => viewer.querySelector('img')!.getAttribute('src');
-    expect(large()).toBe('https://drive.google.com/thumbnail?id=ph2&sz=w1600');
-
-    await userEvent.keyboard('{ArrowRight}');
-    expect(screen.getByRole('dialog', { name: 'Photo 3 of 3' })).toBeTruthy();
-    expect(large()).toContain('id=ph3');
-    await userEvent.keyboard('{ArrowRight}'); // round to the first
-    expect(screen.getByRole('dialog', { name: 'Photo 1 of 3' })).toBeTruthy();
-    await userEvent.keyboard('{ArrowLeft}');
-    expect(screen.getByRole('dialog', { name: 'Photo 3 of 3' })).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'Previous photo' }));
-    expect(screen.getByRole('dialog', { name: 'Photo 2 of 3' })).toBeTruthy();
-
-    await userEvent.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(document.activeElement).toBe(second);
+    expect(within(picker).getByRole('button', { name: 'Copy photo 2' })).toBeTruthy();
+    expect(within(picker).getByRole('button', { name: /^Download/ })).toBeTruthy();
   });
 
   it('downloads them all, then offers to open the folder they went to', async () => {
@@ -535,8 +523,8 @@ describe('photos', () => {
     renderApp({ platform, path: PATH });
     await settled();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Download photos' }));
-    const picker = screen.getByRole('dialog', { name: 'Download photos' });
+    await userEvent.click(screen.getByRole('button', { name: 'Open photos' }));
+    const picker = screen.getByRole('dialog', { name: 'Photos' });
     expect(within(picker).getByText(/of 2 photos ticked/)).toBeTruthy();
     await userEvent.click(within(picker).getByRole('button', { name: 'Download 2 photos' }));
     expect(await screen.findByText(/2 photos saved to Downloads\\APG Post-It\\Verdant Hills Lot 12, Tagaytay/)).toBeTruthy();
@@ -564,7 +552,7 @@ describe('photos', () => {
     renderApp({ platform, path: PATH });
     await settled();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Download photos' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open photos' }));
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Download 2 photos' }));
 
     const cue = await screen.findByText('Converting photo 2 of 2 from WebP to JPG… The file on Drive is not changed.');
@@ -582,8 +570,8 @@ describe('photos', () => {
     renderApp({ platform, path: PATH });
     await settled();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Download photos' }));
-    const picker = screen.getByRole('dialog', { name: 'Download photos' });
+    await userEvent.click(screen.getByRole('button', { name: 'Open photos' }));
+    const picker = screen.getByRole('dialog', { name: 'Photos' });
     await userEvent.click(within(picker).getByRole('button', { name: 'Untick all' }));
     expect((within(picker).getByRole('button', { name: 'Download' }) as HTMLButtonElement).disabled).toBe(true);
 
@@ -601,8 +589,8 @@ describe('photos', () => {
     renderApp({ platform, path: PATH });
     await settled();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Download photos' }));
-    const picker = screen.getByRole('dialog', { name: 'Download photos' });
+    await userEvent.click(screen.getByRole('button', { name: 'Open photos' }));
+    const picker = screen.getByRole('dialog', { name: 'Photos' });
     await userEvent.click(within(picker).getByRole('button', { name: 'Copy photo 2' }));
 
     expect(await within(picker).findByText('Photo 2 copied. Paste it into Facebook with Ctrl+V.')).toBeTruthy();
@@ -618,8 +606,8 @@ describe('photos', () => {
     renderApp({ platform, path: PATH });
     await settled();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Download photos' }));
-    const picker = screen.getByRole('dialog', { name: 'Download photos' });
+    await userEvent.click(screen.getByRole('button', { name: 'Open photos' }));
+    const picker = screen.getByRole('dialog', { name: 'Photos' });
     await userEvent.click(within(picker).getByRole('button', { name: 'Copy photo 1' }));
 
     expect(await within(picker).findByText(/^Refused to download "Photo 1": its address /)).toBeTruthy();
@@ -631,8 +619,8 @@ describe('photos', () => {
     renderApp({ platform, path: PATH });
     await settled();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Download photos' }));
-    await userEvent.click(within(screen.getByRole('dialog', { name: 'Download photos' })).getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open photos' }));
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Photos' })).getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(platform.saves).toEqual([]);
   });

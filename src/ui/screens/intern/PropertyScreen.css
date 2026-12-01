@@ -661,30 +661,35 @@
   margin-block-start: 0;
 }
 
-/* The title and its facts, and Highlight beside them at the far end. */
-.property__header--top {
+/* One row: the title and its facts, then Highlight, then the checks. The page starts right under it. */
+.page-header.property__header--top {
+  margin-bottom: var(--space-6);
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-6) var(--space-12);
+  align-items: center;
+  gap: var(--space-4) var(--space-6);
 }
 
 .property__heading {
   display: grid;
   gap: var(--space-2);
   min-width: 0;
-  flex: 1 1 320px;
+  flex: 1 1 280px;
 }
 
-/* Highlight as a bar: the button, then what it does, on one line. */
+/* Highlight: its button alone; once on, or while its note is written, the words too. */
 .highlight-bar {
   display: flex;
-  flex: 0 1 420px;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3) var(--space-6);
-  padding: var(--space-4) var(--space-6);
+}
+
+.highlight-bar--on,
+.highlight-bar--editing {
+  flex: 0 1 420px;
+  padding: var(--space-3) var(--space-6);
   border: var(--border-width) solid var(--border-soft);
   border-radius: var(--radius-row);
   background: var(--inset);

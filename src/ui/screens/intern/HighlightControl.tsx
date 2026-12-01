@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, useId } from 'react';
 import { HIGHLIGHT_NOTE_MAX } from '@/core/highlights';
 import { Button, Notice, TextInput } from '../../components';
 import { sentenceOf, useApp, useHighlights, useNotify } from '../../state';
@@ -24,6 +24,7 @@ export function HighlightControl({ propertyId, property, manager, onRequest = fa
   const { complete } = useOnboarding();
   const highlights = useHighlights({ maxAgeMs: 60_000 });
   const current = (highlights.data ?? []).find((h) => h.propertyId === propertyId) ?? null;
+  const hintId = useId();
   const [editing, setEditing] = useState(false);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -76,7 +77,7 @@ export function HighlightControl({ propertyId, property, manager, onRequest = fa
   };
 
   return (
-    <section className={`highlight-control highlight-bar${current ? ' highlight-bar--on' : ''}`} aria-label="Highlight" data-tour="listing-highlight">
+    <section className={`highlight-control highlight-bar${current ? ' highlight-bar--on' : ''}${editing ? ' highlight-bar--editing' : ''}`} aria-label="Highlight" data-tour="listing-highlight">
       {editing ? (
         <form className="highlight-control__form" onSubmit={submit}>
           <TextInput
@@ -113,11 +114,13 @@ export function HighlightControl({ propertyId, property, manager, onRequest = fa
       ) : (
         <>
           <div className="highlight-control__actions">
-            <Button size="small" onClick={startEditing}>
+            <Button size="small" onClick={startEditing} title="Tops every agent's My queue and goes out first in Fill queues." aria-describedby={hintId}>
               Highlight
             </Button>
           </div>
-          <p className="highlight-control__line meta">Tops every agent's My queue and goes out first in Fill queues.</p>
+          <span id={hintId} className="visually-hidden">
+            Tops every agent's My queue and goes out first in Fill queues.
+          </span>
         </>
       )}
       {error ? (

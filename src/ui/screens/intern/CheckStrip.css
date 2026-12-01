@@ -1,21 +1,38 @@
-/* The pre-post checks, across the top of a listing: a count, a bar of steps, then each check on the line. */
+/* The pre-post checks, as a chip beside the title: a count and a step per check. It opens their lines below. */
 .check-strip {
-  display: grid;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
   gap: var(--space-4);
-  margin-bottom: var(--space-8);
-  padding: var(--space-6) var(--space-8);
-  border: var(--border-width) solid transparent;
+  min-height: 44px;
+  padding: var(--space-3) var(--space-6);
+  border: var(--border-width) solid var(--border-soft);
   border-radius: var(--radius-row);
-  background:
-    var(--card-bg) padding-box,
-    var(--card-edge) border-box;
+  background: var(--inset);
+  color: inherit;
+  font: inherit;
+  text-align: start;
 }
 
-.check-strip__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3) var(--space-6);
+button.check-strip {
+  cursor: pointer;
+}
+
+button.check-strip:hover {
+  border-color: var(--border);
+}
+
+.check-strip--warn {
+  border-color: var(--warn-edge);
+}
+
+.check-strip--fail {
+  border-color: var(--danger-edge);
+}
+
+.check-strip__chevron {
+  flex: none;
+  color: var(--text-muted);
 }
 
 .check-strip__title {
@@ -48,9 +65,9 @@
 /* A step per check, in the checks' order. */
 .check-strip__bar {
   display: flex;
-  flex: 1 1 120px;
+  flex: none;
   gap: var(--space-2);
-  max-width: 260px;
+  width: 88px;
 }
 
 .check-strip__step {
@@ -79,12 +96,16 @@
   line-height: var(--lh-caption);
 }
 
-.check-strip__list {
+/* The lines, once opened: a row of their own under the header. */
+.check-strip__list:not(.visually-hidden) {
   display: flex;
+  flex: 1 1 100%;
   flex-wrap: wrap;
   gap: var(--space-3) var(--space-10);
   margin: 0;
-  padding: 0;
+  padding: var(--space-4) var(--space-6);
+  border: var(--border-width) solid var(--border-soft);
+  border-radius: var(--radius-row);
   list-style: none;
 }
 

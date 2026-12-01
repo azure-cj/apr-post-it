@@ -32,7 +32,7 @@ export const GUIDE: readonly GuideTopic[] = [
       'Open the listing: press Open on Next up in My queue, or click it in Find.',
       'Press Copy above the posting text. The owner details and the commission are already left out.',
       'On Facebook, make a new post from the FB account shown under Log the post, and paste the text.',
-      'Press Download photos, tick the ones you want, and press Download. Add them to the post.',
+      'Press Open photos, tick the ones you want, and press Download. Add them to the post.',
       "Post it. Then copy the post's link from its date, paste it in Post link, and press Posted.",
     ],
   },
@@ -110,7 +110,7 @@ export const GUIDE: readonly GuideTopic[] = [
     title: 'Download the photos',
     keywords: 'photos pictures images save folder',
     steps: [
-      'On the listing, press Download photos (Alt+P).',
+      'On the listing, press Open photos (Alt+P).',
       'Tick the ones you want, then press Download.',
       'They go to Downloads\\APG Post-It, in a folder named after the listing. Open folder shows them.',
       'Copy on a photo copies just that one, to paste straight into Facebook.',
@@ -368,7 +368,7 @@ export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
     { route: '/queue', target: 'queue-next', title: '1. Open the listing', body: 'Next up is the one to post now. Press Open, or pick any listing in Find.', optional: true },
     { route: L, target: 'listing-text', title: '2. Copy the caption', body: 'Press Copy. The owner details and the commission are already left out.' },
     { target: 'listing-log', title: '3. Post from this account', body: 'On Facebook, make a new post from the FB account shown here, and paste the caption.' },
-    { target: 'listing-photos', title: '4. Add the photos', body: 'Press Download photos, tick the ones you want, and press Download. Add them to the post.', optional: true },
+    { target: 'listing-photos', title: '4. Add the photos', body: 'Press Open photos, tick the ones you want, and press Download. Add them to the post.', optional: true },
     { target: 'listing-log', title: '5. Log the link', body: "Post it. Copy the post's link from its date, paste it in Post link, and press Posted." },
   ],
   reword: [
@@ -400,7 +400,7 @@ export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
     { title: 'Then Copy as usual', body: 'A listing that already has its text skips these steps: just press Copy.' },
   ],
   download: [
-    { route: L, target: 'listing-photos', title: 'Press Download photos', body: 'Or press Alt+P. Tick the ones you want, then press Download.' },
+    { route: L, target: 'listing-photos', title: 'Press Open photos', body: 'Or press Alt+P. Tick the ones you want, then press Download.' },
     { target: 'listing-photos', title: 'Where they go', body: 'Downloads\\APG Post-It, in a folder named after the listing. Open folder shows them. Copy on a photo copies just that one.' },
   ],
   flyer: [
