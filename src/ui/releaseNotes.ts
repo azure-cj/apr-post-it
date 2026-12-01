@@ -21,13 +21,12 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
     version: '1.1.9',
     items: [
       "A listing can be posted again at any time: nothing waits between posts. Only a listing in someone else's queue is kept for them, until they post it.",
-      'A reminder to post, once a day, when your queue has listings left. Set the time, or turn it off, in Settings.',
-      "A listing's page is tidier: Highlight and the checks sit beside its name, the flyer comes first, and Open photos shows the photos to copy or download.",
+      "A listing's page is tidier: Highlight and the checks sit beside its name, and the flyer comes first.",
+      'Open photos shows the photos, to copy one into your post or download the ones you tick.',
       'A flyer fits whatever is on it, the price stands out on every design, and making one goes step by step.',
-      'Find and Assign show their filters as buttons, with nothing hidden in a menu.',
-      'Assign is shorter: who has a queue comes first, with Clear queue on the card, and Save sits at the top of a queue.',
-      'Agents shows who is posting now, in four columns. Records copies a summary to paste in a chat.',
-      'If a queue ends with listings left, Assign and My queue say so for a week.',
+      'A Virtual office page makes the offer’s posts, posters and brochure.',
+      'Admins: Assign is shorter. Who has a queue comes first, and Clear queue is on the card.',
+      'Admins: there is no Cooldown to set in Settings any more.',
     ],
   },
   {
