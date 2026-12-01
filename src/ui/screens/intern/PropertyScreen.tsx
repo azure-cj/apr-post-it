@@ -670,7 +670,6 @@ function PropertyPage({ id }: { readonly id: string }) {
                 <h2 id={flyerTitleId} className="section-title">
                   Flyer <span className="flyer-offer__new">New</span>
                 </h2>
-                <p className="meta">The main facts and your choice of photos as pictures to post first, with a map if you like. Optional.</p>
                 <Button ref={flyerRef} size="small" aria-keyshortcuts="Alt+F" onClick={() => setFlyering(true)}>
                   Make a flyer
                 </Button>
