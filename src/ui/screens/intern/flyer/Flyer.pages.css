@@ -63,13 +63,17 @@
 .fl.fb .deal { position: absolute; right: 22px; top: 22px; padding: 6px 13px; border-radius: 99px; background: linear-gradient(135deg, #f6dc8a, #e0b84a 50%, #c99a30); color: #1a1408; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; box-shadow: 0 4px 12px rgba(0,0,0,.35); }
 .fl.fb .kind { position: absolute; left: 24px; right: 24px; top: 296px; font-size: 11.5px; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; color: #f2d377; }
 .fl.fb h2 { position: absolute; left: 24px; right: 24px; top: 316px; margin: 0; font-size: 29px; font-weight: 800; line-height: 1.1; letter-spacing: -.3px; text-wrap: balance; }
-.fl.fb .stats { position: absolute; left: 24px; right: 24px; top: 420px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
-.fl.fb .stat { padding: 2px 14px; border-left: 1px solid rgba(224,184,74,.45); }
-.fl.fb .stat:first-child { padding-left: 0; border-left: 0; }
-.fl.fb .stat b { display: block; font-size: 22px; font-weight: 800; line-height: 1.1; letter-spacing: -.3px; }
-.fl.fb .stat b small { font-size: 13px; font-weight: 700; margin-left: 2px; }
-.fl.fb .stat.money b { color: #f2d377; }
-.fl.fb .stat span { display: block; margin-top: 3px; font-size: 10.5px; font-weight: 600; color: #b8af9c; }
+/* Its own names (bstats, bstat): the app has a .stat of its own, whose box and padding would leak onto the page. */
+.fl.fb .bstats { position: absolute; left: 24px; right: 24px; top: 420px; display: flex; align-items: stretch; gap: 12px; }
+.fl.fb .bstat { flex: 0 1 auto; min-width: 0; padding: 8px 4px 8px 0; }
+.fl.fb .bstat b { display: block; font-size: 22px; font-weight: 800; line-height: 1.1; letter-spacing: -.3px; }
+.fl.fb .bstat b small { font-size: 13px; font-weight: 700; margin-left: 2px; }
+.fl.fb .bstat span { display: block; margin-top: 3px; font-size: 10.5px; font-weight: 600; color: #b8af9c; }
+/* The price is what the page is for: a gold plate, its number the biggest thing under the title. */
+.fl.fb .bstat.money { flex: 1 1 0; padding: 10px 16px 9px; border-radius: 10px; background: linear-gradient(135deg, #f8e3a0 0%, #e0b84a 50%, #b98a26 100%); box-shadow: 0 10px 22px rgba(0,0,0,.45); }
+.fl.fb .bstat.money b { color: #1a1408; font-size: 32px; font-weight: 900; letter-spacing: -.8px; line-height: 1; }
+.fl.fb .bstat.money b small { font-size: 15px; font-weight: 800; }
+.fl.fb .bstat.money span { margin-top: 4px; color: #1a1408; font-size: 10.5px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; opacity: .78; }
 .fl.fb .hl { position: absolute; left: 24px; right: 24px; top: 488px; margin: 0; padding: 14px 0 0; list-style: none; border-top: 1px solid rgba(243,238,228,.1); display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; }
 .fl.fb .hl li { position: relative; padding-left: 15px; font-size: 12.5px; font-weight: 600; line-height: 1.35; color: #e9e3d6; }
 .fl.fb .hl li::before { content: ""; position: absolute; left: 0; top: 5px; width: 6px; height: 6px; background: #e0b84a; transform: rotate(45deg); }
@@ -137,7 +141,7 @@
 .fl.fb.cover .kind,
 .fl.fb.cover h2 { position: static; }
 .fl.fb.cover h2 { margin-top: 6px; overflow-wrap: anywhere; }
-.fl.fb.cover .stats { position: static; flex: none; margin: 6px 24px 0; }
+.fl.fb.cover .bstats { position: static; flex: none; margin: 8px 24px 0; }
 .fl.fb.cover .hl { position: static; flex: none; margin: 18px 24px 0; }
 .fl.fb.cover .hl li { font-size: inherit; overflow-wrap: anywhere; }
 .fl.fb.cover .foot { position: static; flex: none; margin-top: 20px; }

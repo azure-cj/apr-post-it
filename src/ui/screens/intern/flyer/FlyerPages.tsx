@@ -346,7 +346,7 @@ function FramedMore({ m, no, map, children }: { readonly m: FlyerModel; readonly
 function BigCover({ m, photos }: { readonly m: FlyerModel; readonly photos: readonly string[] }) {
   const stats = [
     m.size ? (
-      <div key="size" className="stat">
+      <div key="size" className="bstat">
         <b>
           {m.size}
           <small>sqm</small>
@@ -355,7 +355,7 @@ function BigCover({ m, photos }: { readonly m: FlyerModel; readonly photos: read
       </div>
     ) : null,
     m.lease ? (
-      <div key="lease" className="stat money">
+      <div key="lease" className="bstat money">
         <b>
           {m.lease.amount}
           {m.lease.unit === 'per sqm' ? <small>/sqm</small> : m.lease.unit === 'a month' ? <small>/mo</small> : m.lease.unit === 'a year' ? <small>/yr</small> : null}
@@ -364,7 +364,7 @@ function BigCover({ m, photos }: { readonly m: FlyerModel; readonly photos: read
       </div>
     ) : null,
     m.sale ? (
-      <div key="sale" className="stat money">
+      <div key="sale" className="bstat money">
         <b>{m.sale.amount}</b>
         <span>For sale</span>
       </div>
@@ -404,7 +404,7 @@ function BigCover({ m, photos }: { readonly m: FlyerModel; readonly photos: read
           </h2>
         </div>
       </div>
-      {stats.length > 0 ? <div className="stats">{stats}</div> : null}
+      {stats.length > 0 ? <div className="bstats">{stats}</div> : null}
       {m.highlights.length > 0 ? (
         <ul className="hl" style={{ fontSize: bulletSize(m.highlights) }}>
           {m.highlights.map((h) => (
