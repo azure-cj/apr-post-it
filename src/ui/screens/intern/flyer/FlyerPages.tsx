@@ -483,10 +483,10 @@ function LightCover({ m, photos }: { readonly m: FlyerModel; readonly photos: re
         </div>
         {money.length > 0 ? (
           <div className="money">
-            {money.map((p, i) => (
-              <span key={p.key}>
-                {i > 0 ? <span> · </span> : null}
-                {p.amount} {p.unit ? <span>{p.unit}</span> : null}
+            {money.map((p) => (
+              <span key={p.key} className="plate">
+                <b>{p.amount}</b>
+                {p.unit ? <span>{p.unit}</span> : null}
               </span>
             ))}
           </div>

@@ -153,7 +153,11 @@
 .fl.fc.cover .hd { margin-top: 14px; }
 .fl.fc.cover .hd .k,
 .fl.fc.cover .hd .d { font-size: inherit; overflow-wrap: anywhere; }
-.fl.fc.cover .money { display: table; margin-top: 14px; }
+/* The price, on the cream page: dark plates with the number in gold, the biggest thing after the heading. */
+.fl.fc.cover .money { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding-bottom: 0; border-bottom: 0; }
+.fl.fc.cover .money .plate { display: inline-flex; align-items: baseline; gap: 7px; padding: 8px 14px 9px; border-radius: 8px; background: #1a1408; box-shadow: 0 8px 18px rgba(60,40,0,.25); white-space: nowrap; }
+.fl.fc.cover .money .plate b { font-size: 26px; font-weight: 900; line-height: 1; letter-spacing: -.6px; color: #f2d377; }
+.fl.fc.cover .money .plate span { font-size: 11.5px; font-weight: 700; letter-spacing: .3px; color: #e9e3d6; }
 .fl.fc.cover .zone { position: relative; flex: 1 1 0; min-height: 300px; margin-top: 14px; padding: 16px 0 22px 30px; display: grid; grid-template-columns: 232px 1fr; grid-template-rows: minmax(120px, 1fr) auto; }
 .fl.fc.cover .big { position: relative; left: auto; top: auto; width: 366px; height: auto; grid-column: 1 / -1; grid-row: 1; margin-left: 34px; }
 .fl.fc.cover .small { position: relative; left: auto; top: auto; grid-column: 2; grid-row: 2; margin-top: -64px; z-index: 1; }
