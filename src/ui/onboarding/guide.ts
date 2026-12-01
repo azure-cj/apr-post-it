@@ -72,12 +72,12 @@ export const GUIDE: readonly GuideTopic[] = [
   {
     id: 'cooldown',
     group: 'Posting',
-    title: "Why can't I post this one yet? (cooldown)",
-    keywords: 'cooldown days recently posted refused not saved',
+    title: 'Can I post a listing that was just posted?',
+    keywords: 'cooldown days recently posted last posted again',
     steps: [
-      'A listing waits some days between posts, so the same one is not posted too often.',
-      'The Cooldown box on its page shows when it was last posted, and by which account.',
-      'Logged too soon, it says Not saved: still in its cooldown, with the next allowed date. Post another listing instead.',
+      'Yes. A listing can be posted again at any time, by you or by someone else.',
+      'The Last posted box on its page shows when it was last posted, and by which account.',
+      "A listing in someone else's queue is theirs until they post it or their deadline passes.",
     ],
   },
   {
@@ -264,10 +264,10 @@ export const GUIDE: readonly GuideTopic[] = [
   {
     id: 'rules',
     group: 'For admins',
-    title: 'Change the cooldown or listings a week',
+    title: 'Change the listings a week or the queue length',
     adminOnly: true,
     keywords: 'rules cooldown queue length per week',
-    steps: ['Open Settings, Rules.', 'Change Cooldown, Due for repost, Listings per week or Queue length, then press Save.'],
+    steps: ['Open Settings, Rules.', 'Change Due for repost, Listings per week or Queue length, then press Save.'],
   },
   {
     id: 'records',
@@ -302,7 +302,6 @@ export const GUIDE: readonly GuideTopic[] = [
     keywords: 'link post link not saved url',
     steps: [
       "Copy the link from the post's date, under your name, not from the group's address.",
-      'Not saved: still in its cooldown means it was posted recently. Post another listing.',
       'Other errors: check your internet, then press Posted again.',
     ],
   },
@@ -385,9 +384,8 @@ export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
     { target: 'queue-list', title: 'Or mark it posted', body: 'In the list, a pending listing has Mark posted.', optional: true },
   ],
   cooldown: [
-    { route: L, target: 'listing-verdict', title: 'Can I post it now?', body: 'Posted recently means it is still in its cooldown. Pick another listing.' },
-    { target: 'listing-cooldown', title: 'When it was last posted', body: 'Its last posts, the date and the account. A listing waits some days between posts.' },
-    { target: 'listing-log', title: 'Logged too soon?', body: 'It says Not saved: still in its cooldown, with the next allowed date.' },
+    { route: L, target: 'listing-verdict', title: 'Can I post it now?', body: 'Ready to post means go ahead, even when it was posted recently.' },
+    { target: 'listing-cooldown', title: 'When it was last posted', body: 'Its last posts, the date and the account. It can be posted again at any time.' },
   ],
   'virtual-office': [
     { route: '/find', target: 'find-chips', title: 'The Virtual office chip', body: 'Press Virtual office to see the ready-made posts. Post one only when an admin highlights it.' },
@@ -458,7 +456,7 @@ export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
     { target: 'settings-panel', title: 'Keys and access', body: 'Open a person. Under Access, New key replaces a lost key; Turn off stops their access.' },
   ],
   rules: [
-    { route: '/settings?tab=rules', target: 'settings-panel', title: 'The rules', body: 'Change Cooldown, Due for repost, Listings per week or Queue length, then press Save.' },
+    { route: '/settings?tab=rules', target: 'settings-panel', title: 'The rules', body: 'Change Due for repost, Listings per week or Queue length, then press Save.' },
   ],
   records: [
     { route: '/records', target: 'records-period', title: 'Pick a period', body: 'This month, Last 30 days, or Custom dates. Copy summary copies the totals.' },
@@ -470,7 +468,7 @@ export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
   ],
   link: [
     { route: L, target: 'listing-log', title: 'The right link', body: "Copy it from the post's date, under your name, not from the group's address." },
-    { target: 'listing-cooldown', title: 'Still in its cooldown?', body: 'Not saved: still in its cooldown means it was posted recently. Post another listing.', optional: true },
+    { target: 'listing-cooldown', title: 'Posted before?', body: 'Last posted shows when. It can be posted again at any time.', optional: true },
   ],
   'photos-fail': [
     { route: L, target: 'listing-photos', title: 'Try again', body: 'Check your internet, then press Download again. Still failing? The photo may have moved in Drive: tell your admin.' },

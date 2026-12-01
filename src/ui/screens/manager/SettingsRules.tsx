@@ -27,7 +27,6 @@ const { cooldownDays, repostDueDays, perWeek, queueWeeks } = RULE_LIMITS;
 
 /** The ranges are the server's (RULE_LIMITS, as Code.gs holds them). */
 export const RULES: readonly RuleDef[] = [
-  { key: 'cooldownDays', label: 'Cooldown', what: 'Days before a listing can be posted again.', unit: ['day', 'days'], min: cooldownDays.min, max: cooldownDays.max },
   { key: 'repostDueDays', label: 'Due for repost', what: 'Days without a post before a listing is due again.', unit: ['day', 'days'], min: repostDueDays.min, max: repostDueDays.max },
   { key: 'perWeek', label: 'Listings per week', what: 'Each agent’s target per week of a queue.', unit: ['listing', 'listings'], min: perWeek.min, max: perWeek.max },
   { key: 'queueWeeks', label: 'Queue length', what: 'Working weeks a new queue runs. Weekends don’t count.', unit: ['week', 'weeks'], min: queueWeeks.min, max: queueWeeks.max },

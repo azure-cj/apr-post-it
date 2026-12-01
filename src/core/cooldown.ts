@@ -13,6 +13,14 @@ import { normalize } from './matcher';
 import type { CooldownState, PostLogEntry, Property, Settings } from './types';
 
 const DAY_MS = 86_400_000;
+
+/**
+ * 1.1.9: nothing waits between posts any more. A listing may be posted, and
+ * given to someone, the day after it was posted; only a listing in someone's
+ * running queue is kept from the others (summary.heldListings). A post within
+ * this many days is still said on a listing, as information: "Posted 2 days ago".
+ */
+export const RECENT_POST_DAYS = 7;
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;

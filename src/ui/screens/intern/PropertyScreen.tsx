@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type ClipboardEvent } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { BackendError } from '@/core/backend';
 import { runChecks } from '@/core/checks';
-import { cooldown, lastPostedOn } from '@/core/cooldown';
+import { cooldown, lastPostedOn, RECENT_POST_DAYS } from '@/core/cooldown';
 import { normalize } from '@/core/matcher';
 import { copyTextFor, cutPasted, flaggedLinesOf, wholePasted, withoutDriveLinks, linesOf, STANDARD_SEPARATOR } from '@/core/posting-text';
 import { callToAction, withCallToAction } from '@/core/flyer';
@@ -216,7 +216,7 @@ function PropertyPage({ id }: { readonly id: string }) {
   const ownLast = posts.data && name ? lastPostedOn(posts.data, { id, name }) : undefined;
   const anyLast = detail?.lastPosted?.date;
   const lastAny = ownLast === undefined ? anyLast : anyLast === undefined || ownLast >= anyLast ? ownLast : anyLast;
-  const cool: CooldownState | null = posts.data && name ? cooldown(lastAny, app.today(), app.settings) : null;
+  const cool: CooldownState | null = posts.data && name ? cooldown(lastAny, app.today(), { cooldownDays: RECENT_POST_DAYS }) : null;
   // Who, when someone else's post is the later one.
   const lastBy = lastAny !== undefined && lastAny === anyLast && lastAny !== ownLast ? detail?.lastPosted?.by || undefined : undefined;
 
@@ -728,7 +728,7 @@ function PropertyPage({ id }: { readonly id: string }) {
             ) : null}
           </section>
 
-          <Card data-tour="listing-cooldown" title="Cooldown" headingLevel={2} padding="tight">
+          <Card data-tour="listing-cooldown" title="Last posted" headingLevel={2} padding="tight">
             <CooldownLines
               posts={posts.data}
               loading={posts.loading}
@@ -738,7 +738,6 @@ function PropertyPage({ id }: { readonly id: string }) {
               history={mine}
               manager={manager}
               today={app.today()}
-              cooldownDays={app.settings.cooldownDays}
               onRetry={posts.reload}
             />
           </Card>
@@ -1141,7 +1140,7 @@ function Verdict({
 }) {
   const [tone, word, line] = ((): readonly ['ok' | 'warn' | 'danger' | 'neutral', string, string] => {
     if (gate.kind === 'ready' && cool?.blocked && cool.daysAgo !== undefined) {
-      return ['warn', 'Posted recently', `Last posted ${daysAgo(cool.daysAgo)}. You can still post it.`];
+      return ['ok', 'Ready to post', `Last posted ${daysAgo(cool.daysAgo)}. Copy, post, then log the link.`];
     }
     if (gate.kind === 'ready') return ['ok', 'Ready to post', 'Copy, post, then log the link.'];
     if (gate.kind === 'waiting') return ['neutral', 'Checking…', gate.text];
@@ -1176,7 +1175,6 @@ function CooldownLines({
   history,
   manager,
   today,
-  cooldownDays,
   onRetry,
 }: {
   readonly posts: readonly PostLogEntry[] | null;
@@ -1188,7 +1186,6 @@ function CooldownLines({
   readonly history: readonly PostLogEntry[];
   readonly manager: boolean;
   readonly today: string;
-  readonly cooldownDays: number;
   readonly onRetry: () => void;
 }) {
   if (posts === null) {
@@ -1210,15 +1207,11 @@ function CooldownLines({
   const last = cool?.lastPosted;
   return (
     <div className="cooldown">
-      {cool?.blocked && last ? (
-        <Notice tone="warn" title="Posted recently">
-          Last posted {dayMonth(last)}{by ? ` by ${by}` : ''}, {daysAgo(daysBetween(last, today))}, inside the {cooldownDays}-day cooldown. You can still post it.
-        </Notice>
-      ) : last ? (
+      {last ? (
         <p className="cooldown__line">
           <Icon name="pass" size={18} className="cooldown__ok" />
           <span>
-            Last posted {dayMonth(last)}{by ? ` by ${by}` : ''}, {daysAgo(daysBetween(last, today))}. Outside the {cooldownDays}-day cooldown.
+            Last posted {dayMonth(last)}{by ? ` by ${by}` : ''}, {daysAgo(daysBetween(last, today))}.
           </span>
         </p>
       ) : (
@@ -1243,7 +1236,7 @@ function CooldownLines({
         </ul>
       ) : null}
 
-      {!manager ? <p className="meta">Your posts only. The server checks everyone's.</p> : null}
+      {!manager ? <p className="meta">Your posts only.</p> : null}
     </div>
   );
 }

@@ -99,7 +99,7 @@ describe('Copy', () => {
     expect(platform.copied).toEqual([]);
   });
 
-  it('stays enabled in a cooldown (1.1.6): it says the listing was posted recently', async () => {
+  it('stays enabled on a listing posted days ago, and says when (1.1.9)', async () => {
     const platform = fakeServer({
       posts: {
         ok: true,
@@ -111,8 +111,10 @@ describe('Copy', () => {
     renderApp({ platform, path: PATH });
     await settled();
     expect(copyButton().disabled).toBe(false);
-    expect(screen.getByText('Posted recently', { selector: '.verdict__word' })).toBeTruthy();
-    expect(screen.getAllByText(/You can still post it\./).length).toBeGreaterThan(0);
+    // 1.1.9: no warning. It is ready, and says when it was last posted.
+    expect(screen.getByText('Ready to post', { selector: '.verdict__word' })).toBeTruthy();
+    expect(document.querySelector('.verdict__line')!.textContent).toMatch(/^Last posted 2 days ago\./);
+    expect(document.querySelector('.verdict')!.classList.contains('verdict--ok')).toBe(true);
   });
 
   it("says when another agent posted it, from the listing's detail (v19)", async () => {
@@ -121,7 +123,7 @@ describe('Copy', () => {
     await settled();
     expect(copyButton().disabled).toBe(false);
     expect(await screen.findByText(/by Jan Cruz/)).toBeTruthy();
-    expect(screen.getByText('Posted recently', { selector: '.verdict__word' })).toBeTruthy();
+    expect(screen.getByText('Ready to post', { selector: '.verdict__word' })).toBeTruthy();
   });
 
   it('copies with Alt+C when it may', async () => {
@@ -637,7 +639,7 @@ describe('the cooldown', () => {
       },
     });
     renderApp({ platform, path: PATH });
-    expect(await screen.findByText('Last posted 3 Oct, 28 days ago. Outside the 7-day cooldown.')).toBeTruthy();
+    expect(await screen.findByText('Last posted 3 Oct, 28 days ago.')).toBeTruthy();
     expect(screen.getByText(/Your posts only/)).toBeTruthy();
     expect(TODAY).toBe('2026-10-31');
   });

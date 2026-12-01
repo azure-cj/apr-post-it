@@ -223,28 +223,28 @@ describe('Settings → Rules', () => {
       setRules: (body) => ({ ok: true, rules: { ...RULES, ...body } }),
     });
     renderApp({ platform, user: admin, path: '/settings?tab=rules' });
-    const cooldown = (await screen.findByLabelText('Cooldown')) as HTMLInputElement;
-    await waitFor(() => expect(cooldown.value).toBe('7'));
-    expect(screen.getByText('Days before a listing can be posted again.')).toBeTruthy();
+    // 1.1.9: there is no Cooldown to set. Nothing waits between posts.
+    const repost = (await screen.findByLabelText('Due for repost')) as HTMLInputElement;
+    await waitFor(() => expect(repost.value).toBe('14'));
+    expect(screen.queryByLabelText('Cooldown')).toBeNull();
     const save = screen.getByRole('button', { name: 'Save' });
     expect(save).toHaveProperty('disabled', true);
 
-    await userEvent.clear(cooldown);
-    await userEvent.type(cooldown, '90');
+    await userEvent.clear(repost);
+    await userEvent.type(repost, '9999');
     await userEvent.click(save);
-    expect(screen.getByText('Use a whole number from 1 to 60.')).toBeTruthy();
-    expect(cooldown.getAttribute('aria-invalid')).toBe('true');
-    expect(document.activeElement).toBe(cooldown);
+    expect(repost.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(repost);
     expect(actionsOf(platform)).not.toContain('setRules');
 
-    await userEvent.clear(cooldown);
-    await userEvent.type(cooldown, '10');
+    await userEvent.clear(repost);
+    await userEvent.type(repost, '20');
     await userEvent.click(screen.getByRole('button', { name: 'More: Listings per week' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Fewer: Due for repost' }));
     await userEvent.click(save);
 
     expect(await screen.findByText('Saved')).toBeTruthy();
-    expect(platform.posts.find((p) => p.action === 'setRules')!.body).toMatchObject({ cooldownDays: 10, repostDueDays: 13, perWeek: 21 });
+    // The server's cooldown is sent back as it was: the app no longer changes it.
+    expect(platform.posts.find((p) => p.action === 'setRules')!.body).toMatchObject({ cooldownDays: 7, repostDueDays: 20, perWeek: 21 });
     expect(save).toHaveProperty('disabled', true);
   });
 

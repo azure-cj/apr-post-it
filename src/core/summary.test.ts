@@ -388,9 +388,11 @@ describe('assignRules — ported from AssignmentServiceTests', () => {
     expect(recent).toMatchObject({ canAdd: true, due: false });
     expect(recent.lastPost?.date).toBe('2026-10-19');
 
-    const cooling = r.check(named('Verdant Hills Lot 7'));
-    expect(cooling).toMatchObject({ canAdd: false, block: 'cooldown', nextAllowed: '2026-11-03', daysLeft: 5 });
-    expect(cooling.reason).toBe('Posted 2 days ago by Jan. It can go in a queue from Tue 3 Nov.');
+    // 1.1.9: posted two days ago, and it can go in a queue all the same. Only someone else's queue keeps it out.
+    const justPosted = r.check(named('Verdant Hills Lot 7'));
+    expect(justPosted).toMatchObject({ canAdd: true, due: false, reason: '' });
+    expect(justPosted.block).toBeUndefined();
+    expect(justPosted.lastPost?.date).toBe('2026-10-27');
 
     const taken = r.check(named('Seaside Residences 2BR'));
     expect(taken).toMatchObject({ canAdd: false, block: 'otherQueue', holder: MIKA });
@@ -401,21 +403,10 @@ describe('assignRules — ported from AssignmentServiceTests', () => {
     expect(rules(JAN, NEXT_WEEK, queue(MIKA, TODAY, ['Seaside Residences 2BR', 'Not Shared'])).check(named('Seaside Residences 2BR')).canAdd).toBe(true); // another week
   });
 
-  it("judges the cooldown on the week's first day still to come, and says when it was posted against today", () => {
-    // Next week, judged on its Monday, 2 Nov: a day short.
-    const nextWeek = rules(JAN, NEXT_WEEK).check(named('Verdant Hills Lot 7'));
-    expect(nextWeek).toMatchObject({ canAdd: false, nextAllowed: '2026-11-03', daysLeft: 1 });
-    expect(nextWeek.reason).toBe('Posted 2 days ago by Jan. It can go in a queue from Tue 3 Nov.');
-    // Any day of a week names that week: Thursday 5 Nov is still the week of 2 Nov.
-    expect(rules(JAN, '2026-11-05').check(named('Verdant Hills Lot 7'))).toMatchObject({ canAdd: false, daysLeft: 1 });
-
-    const weekAfter = rules(JAN, '2026-11-09').check(named('Verdant Hills Lot 7'));
-    expect(weekAfter).toMatchObject({ canAdd: true, due: false, reason: '' });
-
-    // Inside the week, judged on today: from Tuesday 3 Nov it may go in.
-    const tuesday = assignRules({ intern: JAN, week: NEXT_WEEK, today: '2026-11-03', posts: HISTORY, assignments: [], properties: LISTINGS, settings: RULES });
-    expect(tuesday.check(named('Verdant Hills Lot 7')).canAdd).toBe(true);
-    expect(tuesday.check(named('Verdant Hills Lot 7')).reason).toBe('');
+  it('lets a listing posted days ago into any week (1.1.9): nothing waits between posts', () => {
+    for (const week of [TODAY, NEXT_WEEK, '2026-11-05', '2026-11-09']) {
+      expect(rules(JAN, week).check(named('Verdant Hills Lot 7'))).toMatchObject({ canAdd: true, due: false, reason: '' });
+    }
   });
 
   it('needs a week or a date, and a real today', () => {
@@ -442,9 +433,9 @@ describe('assignRules — ported from AssignmentServiceTests', () => {
     const r = rules(JAN, TODAY);
     const found = searchProperties(LISTINGS, 'verdant');
     expect(found.map((p) => `${p.name}:${r.check(p).canAdd}`).join(',')).toBe(
-      'Verdant Hills Lot 3:true,Verdant Hills Lot 7:false,Verdant Hills Lot 12:true',
+      'Verdant Hills Lot 3:true,Verdant Hills Lot 7:true,Verdant Hills Lot 12:true',
     );
-    expect(r.check(found[1]!).block).toBe('cooldown');
+    expect(r.check(found[1]!).block).toBeUndefined();
   });
 
   it('cleans, matches and checks a pasted list', () => {
@@ -463,7 +454,7 @@ describe('assignRules — ported from AssignmentServiceTests', () => {
 
     const r = rules(JAN, TODAY);
     expect(r.check(matches[3]!.property!).canAdd).toBe(true);
-    expect(r.check(matches[4]!.property!).block).toBe('cooldown');
+    expect(r.check(matches[4]!.property!).canAdd).toBe(true);
   });
 
   it('never suggests a listing with a different lot number', () => {
@@ -497,16 +488,14 @@ describe('assignRules — ported from AssignmentServiceTests', () => {
     expect(result.items[0]?.propertyId).toBe('House & Lot/Casa Amara House & Lot');
   });
 
-  it("refuses unknown names, listings in their cooldown, and someone else's", () => {
+  it("refuses unknown names and someone else's, and takes one posted days ago (1.1.9)", () => {
     const r = rules(JAN, TODAY, queue(MIKA, TODAY, ['Seaside Residences 2BR', 'Not Shared']));
 
     const unknown = r.validate(['Verdant Hills Lot 12', 'Nowhere Lot 1 '].map(r.entryNamed));
     expect(unknown.ok).toBe(false);
     expect(unknown.problems).toEqual(['No listing is called “Nowhere Lot 1”. Check the spelling, or find it by searching.']);
 
-    expect(r.validate([r.entryNamed('Verdant Hills Lot 7')]).problems).toEqual([
-      "Verdant Hills Lot 7 can't go in this queue. Posted 2 days ago by Jan. It can go in a queue from Tue 3 Nov.",
-    ]);
+    expect(r.validate([r.entryNamed('Verdant Hills Lot 7')]).problems).toEqual([]);
     expect(r.validate([r.entryNamed('Seaside Residences 2BR')]).problems).toEqual([
       "Seaside Residences 2BR can't go in this queue. Already in Mika's queue (due Fri 30 Oct).",
     ]);
@@ -524,10 +513,10 @@ describe('assignRules — ported from AssignmentServiceTests', () => {
 describe('the draft — ported from AssignViewModelTests', () => {
   it('judges a candidate on its week: this week from today, the next from its Monday', () => {
     const r = rules(JAN, TOMORROW, queue(MIKA, TOMORROW, ['Seaside Residences 2BR', 'Not Shared']));
-    expect(r.check(named('Verdant Hills Lot 7'))).toMatchObject({ canAdd: false, daysLeft: 5, nextAllowed: '2026-11-03' });
+    expect(r.check(named('Verdant Hills Lot 7'))).toMatchObject({ canAdd: true, daysLeft: 0 });
     expect(r.check(named('Seaside Residences 2BR')).reason).toBe("Already in Mika's queue (due Fri 30 Oct).");
-    // Saturday 31 Oct is next week's: judged on Monday 2 Nov.
-    expect(rules(JAN, '2026-10-31').check(named('Verdant Hills Lot 7')).daysLeft).toBe(1);
+    // Saturday 31 Oct is next week's: free there too.
+    expect(rules(JAN, '2026-10-31').check(named('Verdant Hills Lot 7')).canAdd).toBe(true);
   });
 
   it('reorders with up and down, and never past either end', () => {

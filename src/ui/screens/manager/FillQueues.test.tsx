@@ -64,7 +64,8 @@ describe('Assign → Fill queues', () => {
 
     const preview = within(dialog).getByRole('region', { name: 'Preview' });
     expect(within(preview).getByText('4 listings')).toBeTruthy();
-    expect(within(preview).getByText('In cooldown').nextElementSibling?.textContent).toBe('1');
+    // 1.1.9: nothing is left out for a recent post.
+    expect(within(preview).queryByText('In cooldown')).toBeNull();
     // Open one intern's list.
     await userEvent.click(within(preview).getByText('Mika Reyes'));
     expect(within(within(preview).getByRole('list', { name: "Mika's queue" })).getAllByRole('listitem')).toHaveLength(2);

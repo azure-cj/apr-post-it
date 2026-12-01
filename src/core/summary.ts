@@ -622,22 +622,8 @@ export function assignRules(input: AssignInput): AssignRules {
 
   function check(property: Pick<Property, 'id' | 'name'>): AssignCheck {
     const lastPost = lastPostOf(posts, property);
-    const state = cooldown(lastPost?.date, date, settings);
+    // 1.1.9: a recent post no longer keeps a listing out of a queue. Only someone else's queue does.
     const due = isDueForRepost(lastPost?.date, date, settings);
-    if (state.blocked && lastPost) {
-      const nextAllowed = state.nextAllowed ?? date;
-      const by = lastPost.postedBy.trim() ? ` by ${firstName(lastPost.postedBy)}` : '';
-      const since = Math.max(0, mustDay(today) - mustDay(lastPost.date));
-      return {
-        canAdd: false,
-        block: 'cooldown',
-        lastPost,
-        due,
-        nextAllowed,
-        daysLeft: daysLeft(state, date),
-        reason: `Posted ${ago(since)}${by}. It can go in a queue from ${shortDate(nextAllowed)}.`,
-      };
-    }
     const holder = holderOf(others, property);
     if (holder) {
       return {

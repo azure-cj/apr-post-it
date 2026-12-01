@@ -207,8 +207,9 @@ describe('Find, each row', () => {
 
     const pill = (name: string) => row(name).querySelector('.pill')!.textContent;
     expect(pill('Alabang Loft 2BR')).toBe('Ready');
-    // Posted on Fri 30 Oct, with a seven-day cooldown.
-    expect(pill('Bonifacio Tower 12F')).toBe('In cooldown until Fri 6 Nov');
+    // Posted on Fri 30 Oct: said as information (1.1.9). It can still be posted.
+    expect(pill('Bonifacio Tower 12F')).toBe('Posted yesterday');
+    expect(row('Bonifacio Tower 12F').querySelector('.pill')!.classList.contains('pill--info')).toBe(true);
     expect(pill('Cubao Corner Lot')).toBe('Sold');
     expect(pill('Dasma Warehouse 1')).toBe('No separator');
     expect(pill('Ermita Studio')).toBe('No document');
@@ -271,9 +272,8 @@ describe('Find, narrowing and ordering', () => {
     await openFind();
     await filter('Ready to post');
     expect(filterChip('Ready to post').getAttribute('aria-pressed')).toBe('true');
-    // Not sold, not in cooldown, has a document: one with no separator counts.
-    expect(names().slice(0, 2)).toEqual(['Alabang Loft 2BR', 'Dasma Warehouse 1']);
-    expect(names()).not.toContain('Bonifacio Tower 12F');
+    // Not sold, has a document: one with no separator counts, and so does one posted yesterday (1.1.9).
+    expect(names().slice(0, 3)).toEqual(['Alabang Loft 2BR', 'Bonifacio Tower 12F', 'Dasma Warehouse 1']);
     expect(names()).not.toContain('Cubao Corner Lot');
     expect(names()).not.toContain('Ermita Studio');
 

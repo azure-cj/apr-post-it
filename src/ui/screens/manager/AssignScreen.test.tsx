@@ -323,11 +323,12 @@ describe('Assign, step two: the library by category', () => {
   it('counts what can go in, per category, and filters by tab and the Filter menu', async () => {
     render(<Harness />);
     expect(screen.getByText('Due Fri 30 Oct')).toBeTruthy();
-    // Lot 12 and Sta. Rosa are Jan's this week; Casa Amara is free. Lot 7 is cooling, Seaside is Mika's.
-    expect(chip(/^All/).textContent).toContain('6');
+    // Lot 12 and Sta. Rosa are Jan's this week; Casa Amara is free. Seaside is Mika's.
+    // 1.1.9: Lot 7 and Ortigas Office, posted yesterday, count too: nothing waits between posts.
+    expect(chip(/^All/).textContent).toContain('8');
     expect(chip(/Warehouse/).textContent).toContain('3');
-    expect(chip(/Condo/).textContent).toContain('3');
-    expect(chip(/Office space/).textContent).toContain('0');
+    expect(chip(/Condo/).textContent).toContain('4');
+    expect(chip(/Office space/).textContent).toContain('1');
 
     await userEvent.click(chip(/Warehouse/));
     expect(chip(/Warehouse/).getAttribute('aria-pressed')).toBe('true');

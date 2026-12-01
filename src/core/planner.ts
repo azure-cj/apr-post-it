@@ -274,10 +274,6 @@ function candidatesOf(
     }
     const last = lastPosted.get(id, row.name);
     const highlighted = id !== '' && (input.highlighted?.has(id) ?? false);
-    if (!highlighted && last !== undefined && cooldown(last, date, rules).blocked) {
-      skip('cooldown');
-      continue;
-    }
     candidates.push({ row, last, nameKey: lastPosted.key(row.name), highlighted });
   }
   candidates.sort(byPriority);

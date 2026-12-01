@@ -434,7 +434,7 @@ describe("Help's guide (1.1.8)", () => {
   it('search finds a topic by any of its words', () => {
     const titlesFor = (q: string) => guideFor(true).filter((t) => matchesTopic(t, q)).map((t) => t.title);
     expect(titlesFor('poster')).toContain('Make a poster');
-    expect(titlesFor('cooldown')).toContain("Why can't I post this one yet? (cooldown)");
+    expect(titlesFor('cooldown')).toContain('Can I post a listing that was just posted?');
     expect(titlesFor('zzz')).toEqual([]);
   });
 

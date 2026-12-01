@@ -85,9 +85,9 @@ describe('planning queues', () => {
       { reason: 'sold', count: 1 },
       { reason: 'noSeparator', count: 1 },
       { reason: 'held', count: 2 },
-      { reason: 'cooldown', count: 1 },
     ]);
-    expect(ids(result.queues.get('Jan'))).toEqual(['flagged', 'fresh', 'old']);
+    // 1.1.9: one posted three days ago is planned too, after those never posted and the longest unposted.
+    expect(ids(result.queues.get('Jan'))).toEqual(['flagged', 'fresh', 'old', 'recent']);
   });
 
   it("reads BuildDirectory.gs's own Issues wording for no separator and no document, in any case", () => {
@@ -109,13 +109,13 @@ describe('planning queues', () => {
     expect(ids(result.queues.get('Jan'))).toEqual(['empty', 'photos']);
   });
 
-  it('counts a pending post toward the cooldown, and lets one outside it through', () => {
+  it('leaves nothing out for a recent post (1.1.9): the longest unposted first, a pending post counted as a post', () => {
     const result = plan({
       properties: [prop('a'), prop('b')],
       posts: [posted('a', '2026-10-27', { status: 'Pending' }), posted('b', '2026-10-26')],
     });
-    expect(result.skipped).toEqual([{ reason: 'cooldown', count: 1 }]);
-    expect(ids(result.queues.get('Jan'))).toEqual(['b']);
+    expect(result.skipped).toEqual([]);
+    expect(ids(result.queues.get('Jan'))).toEqual(['b', 'a']);
   });
 
   it('puts never-posted first, then the oldest last post, then by name', () => {
@@ -344,14 +344,14 @@ describe('planForIntern (Assign 20)', () => {
     posted('c1', '2026-09-01'),
     posted('w1', '2026-08-01'),
     posted('l1', '2026-10-01'),
-    posted('c3', '2026-10-30'), // in cooldown
+    posted('c3', '2026-10-30'), // posted days ago: still planned, last (1.1.9)
   ];
 
   it('puts never posted first, then the longest since posted, with a mix of categories', () => {
     const picked = forIntern({ properties, posts });
 
     // Categories by their best listing: CONDO (c2, never), WAREHOUSE (w2, never), LOT.
-    expect(ids(picked)).toEqual(['c2', 'w2', 'l1', 'c1', 'w1']);
+    expect(ids(picked)).toEqual(['c2', 'w2', 'l1', 'c1', 'w1', 'c3']);
     expect(picked[0]).toEqual({ propertyName: 'Listing c2', propertyId: 'c2' });
   });
 
@@ -377,7 +377,7 @@ describe('planForIntern (Assign 20)', () => {
       ],
       exclude: [{ propertyName: 'Listing c1' }], // on screen, not saved yet
     });
-    expect(ids(picked)).toEqual(['w1']);
+    expect(ids(picked)).toEqual(['w1', 'c3']);
   });
 
   it('refuses a date that is not yyyy-MM-dd', () => {
@@ -394,15 +394,11 @@ describe('planForIntern (Assign 20)', () => {
     expect(forIntern({ properties: many, count: undefined, rules: { ...RULES, perWeek: 5, perIntern: 12 } })).toHaveLength(5);
   });
 
-  it('judges the cooldown on the week\'s first day still to come: planning ahead, its Monday', () => {
-    // Posted Friday 30 Oct, cooldown 7 days: allowed again from Friday 6 Nov.
+  it('plans a listing posted days ago for any week (1.1.9): nothing waits between posts', () => {
     const p = [posted('c1', '2026-10-30')];
     const one = [prop('c1')];
-    expect(ids(forIntern({ properties: one, posts: p, week: '2026-11-02', date: undefined, today: '2026-11-02' }))).toEqual([]);
+    expect(ids(forIntern({ properties: one, posts: p, week: '2026-11-02', date: undefined, today: '2026-11-02' }))).toEqual(['c1']);
     expect(ids(forIntern({ properties: one, posts: p, week: '2026-11-09', date: undefined, today: '2026-11-02' }))).toEqual(['c1']);
-    // Thursday of that week: still in it. Friday: free.
-    expect(ids(forIntern({ properties: one, posts: p, week: '2026-11-02', date: undefined, today: '2026-11-05' }))).toEqual([]);
-    expect(ids(forIntern({ properties: one, posts: p, week: '2026-11-02', date: undefined, today: '2026-11-06' }))).toEqual(['c1']);
   });
 });
 
@@ -464,9 +460,9 @@ describe('highlighted listings (1.1.6)', () => {
     expect(firsts.sort()).toEqual(['P10', 'P11']);
   });
 
-  it('still skips a cooling listing that is not highlighted', () => {
+  it('plans one posted yesterday that is not highlighted too (1.1.9)', () => {
     const result = plan({ properties, posts: [posted('P10', '2026-11-01')], perIntern: 12 });
-    expect(ids(result.queues.get('Jan'))).not.toContain('P10');
+    expect(ids(result.queues.get('Jan'))).toContain('P10');
   });
 
   it('never gives a highlighted listing out twice, nor one that is sold', () => {

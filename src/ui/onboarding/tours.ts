@@ -105,7 +105,7 @@ const WELCOME_ADMIN: Tour = {
     {
       target: 'nav-settings',
       title: 'Settings',
-      body: 'The team and their keys, the listing library, and the rules: cooldown and listings a week.',
+      body: 'The team and their keys, the listing library, and the rules: listings a week and the queue length.',
     },
     HELP_STEP,
   ],
@@ -118,7 +118,7 @@ const LISTING: Tour = {
     {
       target: 'listing-verdict',
       title: 'Ready to post?',
-      body: 'This says if you can post it now. Posted recently means it is in its cooldown: pick another listing.',
+      body: 'This says if you can post it now. A listing posted recently can still be posted.',
       optional: true,
     },
     {
@@ -229,7 +229,7 @@ const FIND: Tour = {
     {
       target: 'find-results',
       title: 'Open a listing',
-      body: "Click a row to open it. Its pill says if it's Ready, in its cooldown, Sold, or missing its document.",
+      body: "Click a row to open it. Its pill says if it's Ready, when it was last posted, Sold, or missing its document.",
     },
   ],
 };
@@ -336,7 +336,7 @@ const SETTINGS: Tour = {
       route: '/settings',
       target: 'settings-tabs',
       title: 'Four tabs',
-      body: 'Team: people and keys. Listings: rebuild the directory. Rules: cooldown and listings a week. App: theme and reminders.',
+      body: 'Team: people and keys. Listings: rebuild the directory. Rules: listings a week and the queue length. App: theme and reminders.',
       adminOnly: true,
     },
     {

@@ -6,7 +6,7 @@
  * passes the list, the posts and queues it may see, and the day.
  */
 
-import { cooldown } from '@/core/cooldown';
+import { cooldown, RECENT_POST_DAYS } from '@/core/cooldown';
 import { normalizeForSearch } from '@/core/directory';
 import { normalize } from '@/core/matcher';
 import { ago, daysBetween, firstName, heldBy, heldListings, lastPostOf, postingProblem, samePerson } from '@/core/summary';
@@ -121,11 +121,13 @@ export function statusOf(
   const problem = postingProblem(property);
   if (problem === 'noDocument') return { kind: 'noDocument', text: 'No document', tone: 'danger' };
   if (problem === 'wordFile') return { kind: 'noDocument', text: 'Word file', tone: 'danger' };
-  const cool = cooldown(lastPosted, today, rules);
-  if (cool.blocked && cool.nextAllowed) {
-    return { kind: 'cooldown', text: `In cooldown until ${shortDate(cool.nextAllowed)}`, tone: 'danger' };
-  }
   if (problem === 'noSeparator') return { kind: 'noSeparator', text: 'No separator', tone: 'warn' };
+  // 1.1.9: a recent post stops nothing. It is said, as information: still ready, posted so long ago.
+  const recent = cooldown(lastPosted, today, { cooldownDays: RECENT_POST_DAYS });
+  if (recent.blocked && recent.daysAgo !== undefined) {
+    const n = recent.daysAgo;
+    return { kind: 'ready', text: `Posted ${n === 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`}`, tone: 'info' };
+  }
   return { kind: 'ready', text: 'Ready', tone: 'ok' };
 }
 
