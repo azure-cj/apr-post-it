@@ -475,7 +475,7 @@ export function FlyerDialog({ detail, text, onClose }: FlyerDialogProps) {
           {poster || office ? null : <section className="flyer__grp" aria-labelledby="flyer-map">
             <h3 id="flyer-map">
               <span className="flyer__step" aria-hidden="true">5</span>
-              Add a map <small>Optional</small>
+              Add a map <small className="flyer__optional">Optional</small>
             </h3>
             <label className="flyer__check">
               <input type="checkbox" checked={withMap} onChange={(e) => setWithMap(e.target.checked)} />
