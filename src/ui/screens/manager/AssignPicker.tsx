@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type ReactNode } from 'react';
-import { Card, Chip, EmptyState, Icon, Pill, SearchBox, type Tone } from '../../components';
+import { Card, Chip, EmptyState, Pill, SearchBox, type Tone } from '../../components';
 import { plural, samePerson, shortDate, teamWeek, type TeamWeekRow } from '@/core/summary';
 import type { Assignment, PostLogEntry } from '@/core/types';
 
@@ -37,8 +37,8 @@ export const STATUS: Record<CardStatus, { readonly label: string; readonly tone:
   done: { label: 'Done', tone: 'ok' },
 };
 
-/** Who needs a look first: behind, then not started, missed, no queue, on track, done. */
-const ORDER: readonly CardStatus[] = ['behind', 'not-started', 'missed', 'no-queue', 'on-track', 'done'];
+/** Who needs a look first: behind, then not started, missed, on track, done; those with no queue last, as small cards. */
+const ORDER: readonly CardStatus[] = ['behind', 'not-started', 'missed', 'on-track', 'done', 'no-queue'];
 
 /** A team the size of a screen needs no search. */
 const SEARCH_FROM = 9;
@@ -167,8 +167,20 @@ function InternCard({ row, you, onPick }: { readonly row: TeamWeekRow; readonly 
   const done = row.posted + row.pending;
   const of = Math.max(row.target, 1);
   const has = row.target > 0;
+  // No queue: a small card, the name and that there is none. Nothing else to say about it.
+  if (!has) {
+    return (
+      <button type="button" className="assign-pick__card assign-pick__card--none" onClick={onPick}>
+        <span className="assign-pick__who">
+          <span className="assign-pick__name">{row.name}</span>
+          {you ? <span className="assign-pick__you">You</span> : null}
+        </span>
+        <span className="assign-pick__none-word">No queue</span>
+      </button>
+    );
+  }
   return (
-    <button type="button" className={`assign-pick__card assign-pick__card--${has ? 'assigned' : 'none'}`} onClick={onPick}>
+    <button type="button" className="assign-pick__card assign-pick__card--assigned" onClick={onPick}>
       <span className="assign-pick__top">
         <span className="assign-pick__who">
           <span className="assign-pick__name">{row.name}</span>
@@ -178,22 +190,6 @@ function InternCard({ row, you, onPick }: { readonly row: TeamWeekRow; readonly 
           {status.label}
         </Pill>
       </span>
-      {has ? (
-        <span className="assign-pick__queue assign-pick__queue--assigned">
-          <Icon name="pass" size={18} className="assign-pick__queue-icon" />
-          <span>
-            Queue assigned · {plural(row.target, 'listing', 'listings')}
-            {row.period ? ` · due ${shortDate(row.period.due)}` : ''}
-          </span>
-        </span>
-      ) : (
-        <span className="assign-pick__queue">
-          <span className="assign-pick__queue-plus" aria-hidden="true">
-            +
-          </span>
-          <span>Nothing assigned yet</span>
-        </span>
-      )}
       <span className="assign-pick__progress">
         <span className="assign-pick__bar" aria-hidden="true">
           <span className="assign-pick__bar-posted" style={{ width: `${(Math.min(row.posted, of) / of) * 100}%` }} />
@@ -203,19 +199,14 @@ function InternCard({ row, you, onPick }: { readonly row: TeamWeekRow; readonly 
           />
         </span>
         <span className="assign-pick__count tabular">
-          {row.target === 0 ? (
-            '–'
-          ) : (
-            <>
-              {done} / {row.target}
-              <span className="visually-hidden">
-                {' '}
-                posted{row.pending > 0 ? `, ${row.pending} pending` : ''}
-              </span>
-            </>
-          )}
+          {done} / {row.target}
+          <span className="visually-hidden">
+            {' '}
+            posted{row.pending > 0 ? `, ${row.pending} pending` : ''}
+          </span>
         </span>
       </span>
+      {row.period ? <span className="assign-pick__queue">Due {shortDate(row.period.due)}</span> : null}
     </button>
   );
 }

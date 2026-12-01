@@ -485,8 +485,8 @@
 
 .assign-pick__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: var(--space-6);
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -553,52 +553,47 @@
   transition: transform var(--dur-press) var(--ease-out);
 }
 
-/* Has a queue or not, told apart at a glance: a solid, lit card with a ticked line, or a dashed, quiet one. */
+/* Has a queue: a lit card with the pace, the bar and the deadline. No queue: one quiet line, a third the height. */
 .assign-pick__card--assigned {
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-8);
   border-color: var(--border);
   background: var(--surface-raised);
 }
 
 .assign-pick__card--none {
-  border-style: dashed;
-  border-color: var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  height: auto;
+  padding: var(--space-4) var(--space-8);
+  border-color: var(--border-soft);
   background: none;
+}
+
+.assign-pick__grid > li:has(.assign-pick__card--none) {
+  align-self: start;
 }
 
 .assign-pick__card--none .assign-pick__name {
   color: var(--text-label);
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  font-weight: var(--weight-label);
 }
 
-.assign-pick__card--none .assign-pick__progress {
-  display: none;
-}
-
-.assign-pick__queue {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  min-width: 0;
+.assign-pick__none-word {
+  flex: none;
   color: var(--text-muted);
   font-size: var(--text-caption);
   line-height: var(--lh-caption);
 }
 
-.assign-pick__queue--assigned {
-  color: var(--text);
-}
-
-.assign-pick__queue-icon {
-  flex: none;
-  color: var(--ok-strong);
-}
-
-.assign-pick__queue-plus {
-  flex: none;
-  width: 18px;
-  color: var(--text-label);
-  font-family: var(--heading-font);
-  font-weight: var(--weight-heading);
-  text-align: center;
+.assign-pick__queue {
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
 }
 
 .assign-pick__show {
@@ -1192,7 +1187,7 @@
 /* Queues whose deadline passed with listings left: one line each, with Review. */
 .assign-unfinished__list {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;

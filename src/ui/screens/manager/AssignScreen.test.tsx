@@ -142,11 +142,11 @@ describe('Assign, step one: the interns this week', () => {
     expect(weekShown()).toBe('26–30 Oct');
 
     const cards = within(screen.getByRole('list', { name: 'Agents' })).getAllByRole('button');
-    expect(cards.map((c) => c.querySelector('.assign-pick__name')?.textContent)).toEqual([JAN, MIKA, BEA, DANA]);
-    expect(cards.map((c) => c.querySelector('.pill')?.textContent)).toEqual(['Behind', 'Not started', 'No queue', 'Done']);
+    expect(cards.map((c) => c.querySelector('.assign-pick__name')?.textContent)).toEqual([JAN, MIKA, DANA, BEA]);
+    expect(cards.map((c) => c.querySelector('.pill')?.textContent ?? c.querySelector('.assign-pick__none-word')?.textContent)).toEqual(['Behind', 'Not started', 'Done', 'No queue']);
     // Posted and pending against the week's queue: Ortigas posted, Lot 7 pending, two to go.
     expect(cards[0]?.querySelector('.assign-pick__count')?.textContent).toContain('2 / 4');
-    expect(cards[3]?.querySelector('.assign-pick__count')?.textContent).toContain('1 / 1');
+    expect(cards[2]?.querySelector('.assign-pick__count')?.textContent).toContain('1 / 1');
     // Nothing else is said on a card.
     expect(cards[0]?.textContent).not.toMatch(/FB|not shared|today/i);
 
@@ -155,7 +155,7 @@ describe('Assign, step one: the interns this week', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(JAN);
   });
 
-  it('sorts every status: behind, not started, missed, no queue, on track, done', () => {
+  it('sorts every status: behind, not started, missed, on track, done, then no queue', () => {
     const r = (name: string, pace: TeamWeekRow['pace'], target = 5): TeamWeekRow => ({
       name,
       pace,
@@ -169,7 +169,7 @@ describe('Assign, step one: the interns this week', () => {
       byDay: [0, 0, 0, 0, 0],
     });
     const rows = [r('a', 'done'), r('b', 'on-track'), r('c', 'on-track', 0), r('d', 'missed'), r('e', 'not-started'), r('f', 'behind')];
-    expect(cardOrder(rows).map(cardStatus)).toEqual(['behind', 'not-started', 'missed', 'no-queue', 'on-track', 'done']);
+    expect(cardOrder(rows).map(cardStatus)).toEqual(['behind', 'not-started', 'missed', 'on-track', 'done', 'no-queue']);
   });
 
   it('with no agents, still says so, above the admins (D31)', () => {
@@ -722,9 +722,12 @@ describe('Assign, step one: who has a queue, and who did not finish one', () => 
     render(<Harness intern={null} />);
     const card = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
     expect(card(JAN).className).toContain('assign-pick__card--assigned');
-    expect(card(JAN).textContent).toContain('Queue assigned · 4 listings · due Fri 30 Oct');
+    expect(card(JAN).textContent).toContain('Due Fri 30 Oct');
+    expect(card(JAN).textContent).toContain('/ 4');
     expect(card(BEA).className).toContain('assign-pick__card--none');
-    expect(card(BEA).textContent).toContain('Nothing assigned yet');
+    expect(card(BEA).textContent).toContain('No queue');
+    // No pill, bar or second line on a card with no queue.
+    expect(card(BEA).querySelector('.pill, .assign-pick__bar')).toBeNull();
 
     const show = screen.getByRole('group', { name: 'Show' });
     expect(within(show).getByRole('button', { name: /^Has a queue/ }).textContent).toContain('3');

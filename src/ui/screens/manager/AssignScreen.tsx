@@ -956,14 +956,15 @@ export function AssignScreen({
             tone="warn"
             className="assign__notice assign-unfinished"
             title={unfinished.length === 1 ? "A queue wasn't finished" : `${unfinished.length} queues weren't finished`}
+            aria-description="What was missed was cleared from each queue and can be assigned again."
           >
             <ul className="assign-unfinished__list">
               {unfinished.map((u) => (
                 <li key={u.name} className="assign-unfinished__item">
                   <span>
-                    <strong>{u.name}</strong> missed {u.missed} of {u.total}, due {shortDate(u.period.due)}. They were cleared from the queue.
+                    <strong>{u.name}</strong> missed {u.missed} of {u.total}, due {shortDate(u.period.due)}
                   </span>
-                  <Button size="small" onClick={() => review(u.name, u.period.key)} aria-label={`Review ${u.name}'s missed listings`}>
+                  <Button variant="link" size="small" onClick={() => review(u.name, u.period.key)} aria-label={`Review ${u.name}'s missed listings`}>
                     Review
                   </Button>
                 </li>
