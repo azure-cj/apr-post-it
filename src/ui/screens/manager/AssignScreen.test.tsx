@@ -141,7 +141,7 @@ describe('Assign, step one: the interns this week', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Assign');
     expect(weekShown()).toBe('26–30 Oct');
 
-    const cards = within(screen.getByRole('list', { name: 'Agents' })).getAllByRole('button');
+    const cards = within(screen.getByRole('list', { name: 'Agents' })).getAllByRole('button').filter((b) => b.classList.contains('assign-pick__card'));
     expect(cards.map((c) => c.querySelector('.assign-pick__name')?.textContent)).toEqual([JAN, MIKA, DANA, BEA]);
     expect(cards.map((c) => c.querySelector('.pill')?.textContent ?? c.querySelector('.assign-pick__none-word')?.textContent)).toEqual(['Behind', 'Not started', 'Done', 'No queue']);
     // Posted and pending against the week's queue: Ortigas posted, Lot 7 pending, two to go.
@@ -178,7 +178,7 @@ describe('Assign, step one: the interns this week', () => {
     expect(agents.nextElementSibling?.textContent).toBe('No agents yet. Add them in Settings → Team.');
     const admins = screen.getByRole('list', { name: 'Admins' });
     expect(agents.compareDocumentPosition(admins) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const cards = within(admins).getAllByRole('button');
+    const cards = within(admins).getAllByRole('button').filter((b) => b.classList.contains('assign-pick__card'));
     expect(cards.map((c) => c.querySelector('.assign-pick__name')?.textContent)).toEqual(['Ana Reyes']);
     expect(cards[0]?.querySelector('.assign-pick__you')?.textContent).toBe('You');
 
@@ -205,7 +205,7 @@ describe('Assign, step one: the interns this week', () => {
     render(<Harness intern={null} />);
     await userEvent.click(screen.getByRole('button', { name: 'Week before' }));
     expect(weekShown()).toBe('19–23 Oct');
-    const cards = within(screen.getByRole('list', { name: 'Agents' })).getAllByRole('button');
+    const cards = within(screen.getByRole('list', { name: 'Agents' })).getAllByRole('button').filter((b) => b.classList.contains('assign-pick__card'));
     expect(cards[0]?.querySelector('.assign-pick__name')?.textContent).toBe(JAN);
     expect(cards[0]?.querySelector('.pill')?.textContent).toBe('Missed');
   });
@@ -250,7 +250,7 @@ describe('Assign, the week picker and the link', () => {
     expect(weekShown()).toBe('26–30 Oct');
     expect(screen.getByRole('button', { name: 'This week' }).getAttribute('aria-pressed')).toBe('true');
 
-    await userEvent.click(await within(list).findByRole('button', { name: new RegExp(janUser.name) }));
+    await userEvent.click(await within(list).findByRole('button', { name: new RegExp(`^${janUser.name}`) }));
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(janUser.name);
     expect(new URLSearchParams(path().split('?')[1]).get('intern')).toBe(janUser.name);
     expect(week(path())).toBe(WEEK);
@@ -733,7 +733,7 @@ describe('Assign, step one: who has a queue, and who did not finish one', () => 
     const show = screen.getByRole('group', { name: 'Show' });
     expect(within(show).getByRole('button', { name: /^Has a queue/ }).textContent).toContain('3');
     await userEvent.click(within(show).getByRole('button', { name: /^No queue yet/ }));
-    expect(within(screen.getByRole('list', { name: 'Agents' })).getAllByRole('button').map((b) => b.querySelector('.assign-pick__name')?.textContent)).toEqual([BEA]);
+    expect(within(screen.getByRole('list', { name: 'Agents' })).getAllByRole('button').filter((b) => b.classList.contains('assign-pick__card')).map((b) => b.querySelector('.assign-pick__name')?.textContent)).toEqual([BEA]);
   });
 
   it('reminds the admin of a queue whose deadline passed with listings left, and Review opens it', async () => {
@@ -746,6 +746,32 @@ describe('Assign, step one: who has a queue, and who did not finish one', () => 
     expect(onInternChange).toHaveBeenCalledWith(JAN);
     expect(screen.getByText('Ended Fri 23 Oct')).toBeTruthy();
     expect(screen.getByText(/the 2 missed listings were cleared from Jan's queue/)).toBeTruthy();
+  });
+
+  it('clears a queue from its card, after asking: what is not shared goes, what is posted or pending stays', async () => {
+    const onSaveSpy = vi.fn();
+    render(<Harness intern={null} onSaveSpy={onSaveSpy} />);
+    // Bea has no queue, Dana's is all posted: nothing to clear on theirs.
+    expect(screen.queryByRole('button', { name: `Clear ${BEA}'s queue` })).toBeNull();
+    expect(screen.queryByRole('button', { name: `Clear ${DANA}'s queue` })).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: `Clear ${JAN}'s queue` }));
+    const dialog = screen.getByRole('dialog', { name: "Clear Jan's queue?" });
+    expect(dialog.textContent).toContain('2 listings not shared yet will be taken out');
+    expect(dialog.textContent).toContain('2 listings already posted or pending stay.');
+    // Focus starts on Cancel, and Cancel saves nothing.
+    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onSaveSpy).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: `Clear ${JAN}'s queue` }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Clear 2' }));
+    await waitFor(() => expect(onSaveSpy).toHaveBeenCalledTimes(1));
+    const save = onSaveSpy.mock.calls[0]![0] as QueueSave;
+    expect(save).toMatchObject({ week: WEEK, assignedTo: JAN, when: { start: WEEK, due: '2026-10-30' } });
+    expect(save.items.map((i) => `${i.propertyName}:${i.status}`)).toEqual(['Verdant Hills Lot 7:Pending', 'Ortigas Office 9F:Posted']);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('says nothing once a week has gone by since the deadline', () => {

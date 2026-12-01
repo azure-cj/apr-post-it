@@ -161,6 +161,8 @@ describe('the sidebar', () => {
       expect(
         within(picker)
           .getAllByRole('button')
+          // The cards themselves: one with listings to share has a Clear queue button beside it.
+          .filter((b) => b.classList.contains('assign-pick__card'))
           .map((b) => b.querySelector('.assign-pick__name')?.textContent)
           .sort(),
       ).toEqual([intern.name, 'Mika Reyes'].sort()),

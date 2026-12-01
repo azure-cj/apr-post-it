@@ -23,6 +23,8 @@ export interface AssignPickerProps {
   /** yyyy-MM-dd */
   readonly today: string;
   readonly onPick: (intern: string) => void;
+  /** Asks to clear someone's queue of what isn't shared yet. With it, a card with such listings has Clear queue. */
+  readonly onClear?: ((row: TeamWeekRow) => void) | undefined;
 }
 
 /** The one word a card says about an intern's week. */
@@ -64,7 +66,7 @@ export function cardOrder(rows: readonly TeamWeekRow[]): TeamWeekRow[] {
  * Step one: whose queue. A card per agent: their name, the week's progress, one
  * word. With admins (D31), a second group of the same cards after the agents'.
  */
-export function AssignPicker({ interns, admins = NONE, me, managedInHub = false, week, assignments, posts, today, onPick }: AssignPickerProps) {
+export function AssignPicker({ interns, admins = NONE, me, managedInHub = false, week, assignments, posts, today, onPick, onClear }: AssignPickerProps) {
   const [query, setQuery] = useState('');
   const [show, setShow] = useState<Show>('all');
   const agentRows = useMemo(
@@ -90,7 +92,13 @@ export function AssignPicker({ interns, admins = NONE, me, managedInHub = false,
   const found = agentsShown.length + adminsShown.length;
   const card = (row: TeamWeekRow) => (
     <li key={row.name}>
-      <InternCard row={row} you={me !== undefined && samePerson(row.name, me)} onPick={() => onPick(row.name)} />
+      <InternCard
+        row={row}
+        you={me !== undefined && samePerson(row.name, me)}
+        onPick={() => onPick(row.name)}
+        // Only while there is something to clear: listings not shared yet, in a queue still running.
+        onClear={onClear && row.notShared > 0 && row.pace !== 'missed' ? () => onClear(row) : undefined}
+      />
     </li>
   );
 
@@ -162,7 +170,17 @@ function Group({ title, empty, children }: { readonly title: string; readonly em
   );
 }
 
-function InternCard({ row, you, onPick }: { readonly row: TeamWeekRow; readonly you: boolean; readonly onPick: () => void }) {
+function InternCard({
+  row,
+  you,
+  onPick,
+  onClear,
+}: {
+  readonly row: TeamWeekRow;
+  readonly you: boolean;
+  readonly onPick: () => void;
+  readonly onClear?: (() => void) | undefined;
+}) {
   const status = STATUS[cardStatus(row)];
   const done = row.posted + row.pending;
   const of = Math.max(row.target, 1);
@@ -180,6 +198,7 @@ function InternCard({ row, you, onPick }: { readonly row: TeamWeekRow; readonly 
     );
   }
   return (
+    <div className="assign-pick__cell">
     <button type="button" className="assign-pick__card assign-pick__card--assigned" onClick={onPick}>
       <span className="assign-pick__top">
         <span className="assign-pick__who">
@@ -206,8 +225,14 @@ function InternCard({ row, you, onPick }: { readonly row: TeamWeekRow; readonly 
           </span>
         </span>
       </span>
-      {row.period ? <span className="assign-pick__queue">Due {shortDate(row.period.due)}</span> : null}
+      <span className="assign-pick__queue">{row.period ? `Due ${shortDate(row.period.due)}` : '\u00a0'}</span>
     </button>
+      {onClear ? (
+        <button type="button" className="assign-pick__clear" aria-label={`Clear ${row.name}'s queue`} onClick={onClear}>
+          Clear queue
+        </button>
+      ) : null}
+    </div>
   );
 }
 

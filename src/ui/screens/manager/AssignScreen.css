@@ -596,6 +596,33 @@
   line-height: var(--lh-caption);
 }
 
+/* A card and, over its last line's end, Clear queue: two buttons side by side, never one inside the other. */
+.assign-pick__cell {
+  position: relative;
+  height: 100%;
+}
+
+.assign-pick__clear {
+  position: absolute;
+  inset-inline-end: var(--space-6);
+  bottom: var(--space-4);
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.assign-pick__clear:hover {
+  color: var(--danger-text);
+}
+
 .assign-pick__show {
   display: flex;
   flex-wrap: wrap;

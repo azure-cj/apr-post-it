@@ -23,7 +23,7 @@ import {
   type Rules,
 } from '@/core/summary';
 import type { QueueItemInput, QueueWhen } from '@/core/tracker';
-import { DEFAULT_RULES, UserFacingError, type Assignment, type PostLogEntry, type Property } from '@/core/types';
+import { DEFAULT_RULES, queueStatus, UserFacingError, type Assignment, type PostLogEntry, type Property } from '@/core/types';
 import {
   chooseQueue,
   currentQueue,
@@ -31,7 +31,9 @@ import {
   isQueueOver,
   periodLabel,
   queuesOf,
+  queueInWeek,
   queueWeeksOf,
+  rowsOf,
   unfinishedQueues,
   weeksLabel,
   withWeeks,
@@ -42,6 +44,7 @@ import { LibraryPanel, QuickFill, tabLabel, type CategoryTab } from './AssignLib
 import { PastePanel, type Matched } from './AssignPaste';
 import { AssignPicker, NoInterns } from './AssignPicker';
 import { heldWords, listingState, type ListingState } from './assignListing';
+import { Dialog } from './Dialog';
 import { FillQueues, type FillQueuesProps } from './FillQueues';
 import { ManagerIcon } from './ManagerIcon';
 import { DoneRow, QueueRow } from './QueueRow';
@@ -253,6 +256,9 @@ export function AssignScreen({
   onRemoveHighlight,
 }: AssignScreenProps) {
   const [filling, setFilling] = useState(false);
+  // Clear queue, from a card: whose, asked first, then saved.
+  const [clearing, setClearing] = useState<{ readonly name: string; readonly busy: boolean; readonly error: string | null } | null>(null);
+  const cancelClearRef = useRef<HTMLButtonElement>(null);
   const highlighted = useMemo(() => highlightedIds(highlights), [highlights]);
   const { cooldownDays, repostDueDays } = settings;
   const perWeek = settings.perWeek ?? settings.perIntern ?? DEFAULT_RULES.perWeek;
@@ -908,6 +914,35 @@ export function AssignScreen({
   // Step one: whose queue.
   if (intern === null) {
     const unfinished = unfinishedQueues([...interns, ...admins], assignments, today);
+    // What Clear queue would do for the person asked about: their queue running that week, less what isn't shared yet.
+    const clearPlan = (() => {
+      if (!clearing) return null;
+      const period = queueInWeek(clearing.name, week, assignments, today);
+      if (!period) return null;
+      const rows = rowsOf(clearing.name, period.key, assignments);
+      const keep = rows.filter((r) => queueStatus(r.status) !== 'Not Shared');
+      return { period, keep, remove: rows.length - keep.length };
+    })();
+    const confirmClear = async () => {
+      if (!clearing || !clearPlan || clearing.busy) return;
+      const { name } = clearing;
+      setClearing({ name, busy: true, error: null });
+      try {
+        await onSave({
+          week: clearPlan.period.key,
+          when: { start: clearPlan.period.start, due: clearPlan.period.due },
+          assignedTo: name,
+          items: clearPlan.keep.map((r) => ({ propertyName: r.propertyName, ...(r.propertyId ? { propertyId: r.propertyId } : {}), status: queueStatus(r.status) })),
+        });
+        if (!mounted.current) return;
+        setClearing(null);
+        const note = `Cleared ${plural(clearPlan.remove, 'listing', 'listings')} from ${firstName(name)}'s queue.`;
+        announce(note);
+        onQueuesSaved?.(note);
+      } catch (e) {
+        if (mounted.current) setClearing({ name, busy: false, error: e instanceof UserFacingError ? e.message : "Couldn't clear the queue. Check your connection, then try again." });
+      }
+    };
     const review = (name: string, key: string) => {
       if (onOpenQueue) onOpenQueue(name, key);
       else {
@@ -986,8 +1021,43 @@ export function AssignScreen({
             posts={posts}
             today={today}
             onPick={(name) => onInternChange(name)}
+            onClear={(row) => setClearing({ name: row.name, busy: false, error: null })}
           />
         )}
+        {clearing && clearPlan ? (
+          <Dialog
+            title={`Clear ${firstName(clearing.name)}'s queue?`}
+            onClose={() => setClearing(null)}
+            busy={clearing.busy}
+            initialFocus={cancelClearRef}
+            actions={
+              <>
+                <Button ref={cancelClearRef} onClick={() => setClearing(null)} disabled={clearing.busy}>
+                  Cancel
+                </Button>
+                <Button busy={clearing.busy} onClick={() => void confirmClear()}>
+                  {clearing.busy ? 'Clearing…' : `Clear ${clearPlan.remove}`}
+                </Button>
+              </>
+            }
+          >
+            <p>
+              {plural(clearPlan.remove, 'listing', 'listings')} not shared yet will be taken out of {clearing.name}'s queue ({periodLabel(clearPlan.period)}) and can be given
+              to someone else.
+            </p>
+            <p>
+              {clearPlan.keep.length > 0
+                ? `${plural(clearPlan.keep.length, 'listing', 'listings')} already posted or pending ${clearPlan.keep.length === 1 ? 'stays' : 'stay'}.`
+                : 'Nothing is posted or pending yet, so the queue will be empty.'}{' '}
+              This can't be undone.
+            </p>
+            {clearing.error ? (
+              <Notice tone="danger" live>
+                {clearing.error}
+              </Notice>
+            ) : null}
+          </Dialog>
+        ) : null}
         {announcer}
       </div>
     );
