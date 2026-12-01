@@ -260,7 +260,7 @@ export function FlyerDialog({ detail, text, onClose }: FlyerDialogProps) {
       initialFocus={copyRef}
       actions={
         <>
-          <p className="flyer__safe meta">Only the text Copy takes: nothing below the line.</p>
+          <p className="flyer__safe meta">When it looks right, copy it or save it. Only the posting text is used, nothing internal.</p>
           <Button onClick={onClose} disabled={busy}>
             Close
           </Button>
@@ -314,7 +314,11 @@ export function FlyerDialog({ detail, text, onClose }: FlyerDialogProps) {
 
         <div className="flyer__panel">
           <section className="flyer__grp" aria-labelledby="flyer-look">
-            <h3 id="flyer-look">Look</h3>
+            <h3 id="flyer-look">
+              <span className="flyer__step" aria-hidden="true">1</span>
+              Pick a design
+            </h3>
+            <p className="flyer__help">Click the one you like. You can change it any time.</p>
             <div className="flyer__looks">
               {LOOK_ORDER.map((l) => (
                 <button key={l} type="button" className="flyer__look" aria-pressed={look === l} onClick={() => setLook(l)}>
@@ -351,31 +355,14 @@ export function FlyerDialog({ detail, text, onClose }: FlyerDialogProps) {
 
           <section className="flyer__grp" aria-labelledby="flyer-photos">
             <h3 id="flyer-photos">
-              Photos to post <small>{picked.length} of {photos.length}</small>
+              <span className="flyer__step" aria-hidden="true">2</span>
+              Choose the photos <small>{picked.length} of {photos.length} chosen</small>
             </h3>
-            <div className="flyer__row">
-              {poster ? null : (
-                <>
-                  <Button size="small" onClick={() => setPicked(photos.map((p) => p.id))}>
-                    All {photos.length}
-                  </Button>
-                  <Button size="small" onClick={() => setPicked((before) => before.slice(0, LOOKS[look].photos))}>
-                    Flyer only
-                  </Button>
-                </>
-              )}
-              {poster ? null : <span className="flyer__per">
-                Later pages
-                <span className="flyer__seg" role="group" aria-label="Photos on each later page">
-                  {PER_PAGE_CHOICES.map((n) => (
-                    <button key={n} type="button" aria-pressed={per === n} onClick={() => setPer(n)}>
-                      {n}
-                    </button>
-                  ))}
-                </span>
-              </span>}
-            </div>
-            <p className="flyer__plan">{plan}</p>
+            <p className="flyer__help">
+              {poster
+                ? 'Click the photo the poster should use. Post the poster first, then the photos.'
+                : 'Click a photo to add it or take it out. The numbers are the order they are posted in; ★ makes one the big photo.'}
+            </p>
             <div className="flyer__picks">
               {photos.map((photo: Photo, i) => {
                 const k = picked.indexOf(photo.id);
@@ -396,14 +383,41 @@ export function FlyerDialog({ detail, text, onClose }: FlyerDialogProps) {
                 );
               })}
             </div>
-            <p className="flyer__hint meta">
-              {poster ? 'Post the poster first, then the photos.' : "Click a photo to add it or take it out. The numbers are the order they're posted in."}
-            </p>
+            <p className="flyer__plan">{plan}</p>
+            <div className="flyer__row">
+              {poster ? null : (
+                <>
+                  <Button size="small" onClick={() => setPicked(photos.map((p) => p.id))}>
+                    Use all {photos.length}
+                  </Button>
+                  <Button size="small" onClick={() => setPicked((before) => before.slice(0, LOOKS[look].photos))}>
+                    First page only
+                  </Button>
+                </>
+              )}
+              {poster ? null : <span className="flyer__per">
+                Photos on each extra page
+                <span className="flyer__seg" role="group" aria-label="Photos on each later page">
+                  {PER_PAGE_CHOICES.map((n) => (
+                    <button key={n} type="button" aria-pressed={per === n} onClick={() => setPer(n)}>
+                      {n}
+                    </button>
+                  ))}
+                </span>
+              </span>}
+            </div>
           </section>
 
           <section className="flyer__grp" aria-labelledby="flyer-heading">
-            <h3 id="flyer-heading">Heading</h3>
-            <input className="flyer__in" aria-label="What it is" value={kind} onChange={(e) => setKind(e.target.value)} />
+            <h3 id="flyer-heading">
+              <span className="flyer__step" aria-hidden="true">3</span>
+              Check the heading
+            </h3>
+            <p className="flyer__help">The big words at the top of the flyer. Change them if they read wrong.</p>
+            <label className="flyer__field">
+              <span>What it is</span>
+              <input className="flyer__in" aria-label="What it is" value={kind} onChange={(e) => setKind(e.target.value)} />
+            </label>
             <span className="flyer__seg flyer__seg--full" role="group" aria-label={office ? 'Deal' : 'Sale or lease'}>
               {(office ? OFFICE_DEALS : FLYER_DEALS).map((d) => (
                 <button key={d} type="button" aria-pressed={deal === d} onClick={() => setDeal(d)}>
@@ -411,13 +425,20 @@ export function FlyerDialog({ detail, text, onClose }: FlyerDialogProps) {
                 </button>
               ))}
             </span>
-            {look === 'big' ? <input className="flyer__in" aria-label="Title, for Big photo" value={title} onChange={(e) => setTitle(e.target.value)} /> : null}
+            {look === 'big' ? (
+              <label className="flyer__field">
+                <span>Title on the photo</span>
+                <input className="flyer__in" aria-label="Title, for Big photo" value={title} onChange={(e) => setTitle(e.target.value)} />
+              </label>
+            ) : null}
           </section>
 
           <section className="flyer__grp" aria-labelledby="flyer-facts">
             <h3 id="flyer-facts">
-              From the post <small>{max === 0 ? `${LOOKS[look].name} shows no highlights` : `${Math.min(highlightCount, max)} of ${max} highlights fit`}</small>
+              <span className="flyer__step" aria-hidden="true">4</span>
+              Tick what to show <small>{max === 0 ? `${LOOKS[look].name} shows no highlights` : `${Math.min(highlightCount, max)} of ${max} highlights fit`}</small>
             </h3>
+            <p className="flyer__help">Taken from the posting text. Untick anything you don't want on the flyer.</p>
             <ul className="flyer__facts">
               {content.size ? <Fact label={content.sizeLabel} value={`${content.size} sqm`} checked={on.size} onChange={(v) => setOn({ ...on, size: v })} /> : null}
               {content.lease ? (
@@ -452,7 +473,10 @@ export function FlyerDialog({ detail, text, onClose }: FlyerDialogProps) {
           </section>
 
           {poster || office ? null : <section className="flyer__grp" aria-labelledby="flyer-map">
-            <h3 id="flyer-map">Location map</h3>
+            <h3 id="flyer-map">
+              <span className="flyer__step" aria-hidden="true">5</span>
+              Add a map <small>Optional</small>
+            </h3>
             <label className="flyer__check">
               <input type="checkbox" checked={withMap} onChange={(e) => setWithMap(e.target.checked)} />
               <span>

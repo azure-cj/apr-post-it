@@ -358,7 +358,11 @@ describe('one gold button', () => {
     const platform = fakeServer();
     renderApp({ platform, path: PATH });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Copy' }).hasAttribute('disabled')).toBe(false));
-    const gold = () => Array.from(document.querySelectorAll('.button--primary')).map((b) => b.textContent);
+    // The next step's button is the gold one. Make a flyer is gold too, by the owner's choice (1.1.9): it is set apart in its own card.
+    const gold = () =>
+      Array.from(document.querySelectorAll('.button--primary'))
+        .map((b) => b.textContent)
+        .filter((t) => t !== 'Make a flyer');
     expect(gold()).toEqual(['Copy']);
 
     await userEvent.click(screen.getByRole('button', { name: 'Copy' }));

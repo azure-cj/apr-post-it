@@ -670,7 +670,7 @@ function PropertyPage({ id }: { readonly id: string }) {
                 <h2 id={flyerTitleId} className="section-title">
                   Flyer <span className="flyer-offer__new">New</span>
                 </h2>
-                <Button ref={flyerRef} size="small" aria-keyshortcuts="Alt+F" onClick={() => setFlyering(true)}>
+                <Button ref={flyerRef} variant="primary" size="small" aria-keyshortcuts="Alt+F" onClick={() => setFlyering(true)}>
                   Make a flyer
                 </Button>
               </div>
