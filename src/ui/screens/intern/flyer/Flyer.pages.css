@@ -103,6 +103,62 @@
 .fl.fc .info p { margin: 0 0 12px; font-size: 13px; font-weight: 700; line-height: 1.38; }
 .fl.fc .info p small { display: block; font-size: 11px; font-weight: 600; color: #4a4336; }
 
+/*
+ * ---- Fitting (1.1.9): a cover is a column. Its words flow at the size the page picks
+ * for how much there is to say; the photos take the room that is left. ----
+ */
+.fl.cover { display: flex; flex-direction: column; }
+
+.fl.fa.cover .top { flex: none; padding: 30px 124px 0 28px; }
+.fl.fa.cover .deal,
+.fl.fa.cover .where,
+.fl.fa.cover h2 { position: static; }
+.fl.fa.cover h2 { max-width: none; margin: 5px 0 0 -3px; white-space: normal; overflow: visible; text-overflow: clip; text-wrap: balance; }
+.fl.fa.cover .where { margin-top: 9px; align-items: flex-start; line-height: 1.3; }
+.fl.fa.cover .where svg { flex: none; margin-top: 1px; }
+.fl.fa.cover .shots { position: relative; flex: 1 1 0; min-height: 150px; margin: 20px 26px 0; }
+.fl.fa.cover .f1 { left: 0; top: 0; height: 100%; }
+.fl.fa.cover .f2 { left: 336px; top: 0; height: calc(50% - 6px); }
+.fl.fa.cover .f3 { left: 336px; top: auto; bottom: 0; height: calc(50% - 6px); }
+.fl.fa.cover .tag,
+.fl.fa.cover .tag.duo { left: -12px; top: auto; bottom: 0; }
+.fl.fa.cover .seal { top: auto; bottom: -40px; }
+.fl.fa.cover .ft { position: static; flex: none; margin: 22px 28px 0; }
+.fl.fa.cover .shots.sealed + .ft { margin-top: 48px; }
+.fl.fa.cover .ft li { font-size: inherit; overflow-wrap: anywhere; }
+.fl.fa.cover .foot { position: static; flex: none; margin-top: 18px; height: auto; min-height: 84px; padding-bottom: 8px; }
+.fl.fa.cover .shots.sealed + .foot { margin-top: 48px; }
+.fl.fa.cover .foot b { overflow-wrap: anywhere; }
+
+.fl.fb.cover .top { position: relative; flex: 1 1 0; min-height: 230px; }
+.fl.fb.cover .hero,
+.fl.fb.cover .shade { width: 100%; height: 100%; }
+.fl.fb.cover .words { position: absolute; left: 24px; right: 24px; bottom: 14px; }
+.fl.fb.cover .kind,
+.fl.fb.cover h2 { position: static; }
+.fl.fb.cover h2 { margin-top: 6px; overflow-wrap: anywhere; }
+.fl.fb.cover .stats { position: static; flex: none; margin: 6px 24px 0; }
+.fl.fb.cover .hl { position: static; flex: none; margin: 18px 24px 0; }
+.fl.fb.cover .hl li { font-size: inherit; overflow-wrap: anywhere; }
+.fl.fb.cover .foot { position: static; flex: none; margin-top: 20px; }
+
+.fl.fc.cover .top { position: relative; flex: none; padding: 26px 112px 0 30px; }
+.fl.fc.cover .brand,
+.fl.fc.cover .hd,
+.fl.fc.cover .money { position: static; }
+.fl.fc.cover .hd { margin-top: 14px; }
+.fl.fc.cover .hd .k,
+.fl.fc.cover .hd .d { font-size: inherit; overflow-wrap: anywhere; }
+.fl.fc.cover .money { display: table; margin-top: 14px; }
+.fl.fc.cover .zone { position: relative; flex: 1 1 0; min-height: 300px; margin-top: 14px; padding: 16px 0 22px 30px; display: grid; grid-template-columns: 232px 1fr; grid-template-rows: minmax(120px, 1fr) auto; }
+.fl.fc.cover .big { position: relative; left: auto; top: auto; width: 366px; height: auto; grid-column: 1 / -1; grid-row: 1; margin-left: 34px; }
+.fl.fc.cover .small { position: relative; left: auto; top: auto; grid-column: 2; grid-row: 2; margin-top: -64px; z-index: 1; }
+.fl.fc.cover .badge { top: 0; z-index: 2; }
+.fl.fc.cover .info { position: static; width: auto; grid-column: 1; grid-row: 2; align-self: start; padding: 18px 14px 0 0; overflow-wrap: anywhere; }
+.fl.fc.cover .info p:last-child { margin-bottom: 0; }
+
+.fl.fp h2.two { white-space: normal; text-wrap: balance; line-height: 1.02; }
+
 /* ---- More pages: the photos that don't fit on the flyer, in the same look ---- */
 .fl .tile { position: absolute; overflow: hidden; background: #222; }
 .fl .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }

@@ -189,6 +189,25 @@ function Arc() {
 }
 
 const sizeIsLong = (size: string) => size.length > 5;
+
+/**
+ * Fitting (1.1.9): a cover is a column. Its words take the room they need, at a
+ * size chosen from how much there is to say, and the photos take what is left,
+ * so nothing is cut off and nothing is left empty.
+ */
+/** The first size whose limit the text is within: `steps` are [most characters, size], shortest first; `least` beyond them. */
+const sizeFor = (length: number, steps: readonly (readonly [number, number])[], least: number): number => steps.find(([most]) => length <= most)?.[1] ?? least;
+/** The highlights' size: bigger when there is little to say, smaller when there is a lot. */
+const bulletSize = (highlights: readonly string[]): number =>
+  sizeFor(
+    highlights.reduce((n, h) => n + h.length, 0) + Math.max(0, ...highlights.map((h) => h.length)),
+    [
+      [110, 14],
+      [190, 12.5],
+      [270, 11.5],
+    ],
+    10.5,
+  );
 const contactLine = (m: FlyerModel) => (m.numbers.length > 0 ? m.numbers.join(' · ') : (m.email ?? 'Alpha Premier Realty'));
 /** What the contact strip asks for: a viewing, or for a virtual office, which has no site to view, an inquiry. */
 const forWhat = (m: FlyerModel) => (m.virtualOffice ? 'to inquire' : 'for a viewing');
@@ -213,56 +232,74 @@ function FramedCover({ m, photos }: { readonly m: FlyerModel; readonly photos: r
   const one = photos.length <= 1;
   const money = prices(m);
   return (
-    <div className="fl fa">
+    <div className="fl fa cover">
       <Arc />
       <div className="badge">
         <Roof h={30} />
         <em>REALTY</em>
       </div>
-      <div className="deal">{m.deal}</div>
-      <h2 style={{ fontSize: m.kind.length > 11 ? 40 : 52 }}>{m.kind}</h2>
-      {m.place ? (
-        <div className="where">
-          <Pin />
-          {m.place}
-        </div>
-      ) : null}
-      {photos[0] ? (
-        <div className={`frame f1${one ? ' only' : ''}`}>
-          <Ph src={photos[0]} />
-        </div>
-      ) : null}
-      {!one && photos[1] ? (
-        <div className="frame f2">
-          <Ph src={photos[1]} />
-        </div>
-      ) : null}
-      {!one && photos[2] ? (
-        <div className="frame f3">
-          <Ph src={photos[2]} />
-        </div>
-      ) : null}
-      {money.length > 0 ? (
-        <div className={`tag${money.length > 1 ? ' duo' : ''}`}>
-          {money.map((p) => (
-            <div key={p.key}>
-              <b>{p.amount}</b>
-              {p.unit ? <span>{p.unit}</span> : null}
-            </div>
-          ))}
-        </div>
-      ) : null}
-      {m.size ? (
-        <div className="seal" style={{ left: one ? 400 : 290 }}>
-          <b className={sizeIsLong(m.size) ? 'long' : undefined}>{m.size}</b>
-          <span>SQM</span>
-          <small>{m.sizeLabel.toUpperCase()}</small>
-        </div>
-      ) : null}
+      <div className="top">
+        <div className="deal">{m.deal}</div>
+        <h2
+          style={{
+            fontSize: sizeFor(
+              m.kind.length,
+              [
+                [11, 52],
+                [16, 40],
+                [26, 32],
+              ],
+              26,
+            ),
+          }}
+        >
+          {m.kind}
+        </h2>
+        {m.place ? (
+          <div className="where">
+            <Pin />
+            <span>{m.place}</span>
+          </div>
+        ) : null}
+      </div>
+      <div className={`shots${m.size ? ' sealed' : ''}`}>
+        {photos[0] ? (
+          <div className={`frame f1${one ? ' only' : ''}`}>
+            <Ph src={photos[0]} />
+          </div>
+        ) : null}
+        {!one && photos[1] ? (
+          <div className="frame f2">
+            <Ph src={photos[1]} />
+          </div>
+        ) : null}
+        {!one && photos[2] ? (
+          <div className="frame f3">
+            <Ph src={photos[2]} />
+          </div>
+        ) : null}
+        {money.length > 0 ? (
+          <div className={`tag${money.length > 1 ? ' duo' : ''}`}>
+            {money.map((p) => (
+              <div key={p.key}>
+                <b>{p.amount}</b>
+                {p.unit ? <span>{p.unit}</span> : null}
+              </div>
+            ))}
+          </div>
+        ) : null}
+        {m.size ? (
+          <div className="seal" style={{ left: one ? 374 : 264 }}>
+            <b className={sizeIsLong(m.size) ? 'long' : undefined}>{m.size}</b>
+            <span>SQM</span>
+            <small>{m.sizeLabel.toUpperCase()}</small>
+          </div>
+        ) : null}
+      </div>
       {m.highlights.length > 0 ? (
         <div className="ft">
           <h4>What you get</h4>
-          <ul>
+          <ul style={{ fontSize: bulletSize(m.highlights) }}>
             {m.highlights.map((h) => (
               <li key={h}>
                 <i>
@@ -289,7 +326,9 @@ function FramedMore({ m, no, map, children }: { readonly m: FlyerModel; readonly
         <Roof h={24} />
       </div>
       <div className="deal">{m.deal}</div>
-      <div className="mk">{m.kind}</div>
+      <div className="mk" style={{ fontSize: m.kind.length > 18 ? 24 : 32 }}>
+        {m.kind}
+      </div>
       {where ? (
         <div className="where">
           <Pin />
@@ -332,25 +371,42 @@ function BigCover({ m, photos }: { readonly m: FlyerModel; readonly photos: read
     ) : null,
   ].filter(Boolean);
   return (
-    <div className="fl fb">
-      {photos[0] ? <Ph src={photos[0]} className="hero" /> : null}
-      <div className="shade" />
-      <div className="brand">
-        <Roof h={34} />
-        <div>
-          <b>Alpha Premier Realty</b>
-          <small>and Construction Services</small>
+    <div className="fl fb cover">
+      <div className="top">
+        {photos[0] ? <Ph src={photos[0]} className="hero" /> : null}
+        <div className="shade" />
+        <div className="brand">
+          <Roof h={34} />
+          <div>
+            <b>Alpha Premier Realty</b>
+            <small>and Construction Services</small>
+          </div>
+        </div>
+        <span className="deal">{m.deal}</span>
+        <div className="words">
+          <div className="kind">
+            {m.kind}
+            {m.shortPlace ? ` · ${m.shortPlace}` : ''}
+          </div>
+          <h2
+            style={{
+              fontSize: sizeFor(
+                m.title.length,
+                [
+                  [44, 29],
+                  [80, 25],
+                ],
+                21,
+              ),
+            }}
+          >
+            {m.title}
+          </h2>
         </div>
       </div>
-      <span className="deal">{m.deal}</span>
-      <div className="kind">
-        {m.kind}
-        {m.shortPlace ? ` · ${m.shortPlace}` : ''}
-      </div>
-      <h2>{m.title}</h2>
       {stats.length > 0 ? <div className="stats">{stats}</div> : null}
       {m.highlights.length > 0 ? (
-        <ul className="hl" style={{ top: stats.length > 0 ? 488 : 420 }}>
+        <ul className="hl" style={{ fontSize: bulletSize(m.highlights) }}>
           {m.highlights.map((h) => (
             <li key={h}>{h}</li>
           ))}
@@ -400,53 +456,69 @@ function BigMore({ m, no, total, children }: { readonly m: FlyerModel; readonly 
 function LightCover({ m, photos }: { readonly m: FlyerModel; readonly photos: readonly string[] }) {
   const money = prices(m);
   return (
-    <div className="fl fc">
+    <div className="fl fc cover">
       <div className="bars" />
       <div className="hatch" />
       <div className="corner" />
-      <div className="brand">
-        <Roof h={30} />
-        <b>Alpha Premier Realty</b>
-      </div>
-      <div className="hd">
-        <span className="k">{m.kind}</span>
-        <span className="d">{m.deal}</span>
-      </div>
-      {money.length > 0 ? (
-        <div className="money">
-          {money.map((p, i) => (
-            <span key={p.key}>
-              {i > 0 ? <span> · </span> : null}
-              {p.amount} {p.unit ? <span>{p.unit}</span> : null}
-            </span>
-          ))}
+      <div className="top">
+        <div className="brand">
+          <Roof h={30} />
+          <b>Alpha Premier Realty</b>
         </div>
-      ) : null}
-      {photos[0] ? <Ph src={photos[0]} className="big" /> : null}
-      {photos[1] ? <Ph src={photos[1]} className="small" /> : null}
-      {m.size ? (
-        <div className="badge">
-          <b className={`gold-text${sizeIsLong(m.size) ? ' long' : ''}`}>{m.size}</b>
-          <span>SQM</span>
+        <div
+          className="hd"
+          style={{
+            fontSize: sizeFor(
+              Math.max(m.kind.length, m.deal.length),
+              [
+                [15, 45],
+                [22, 36],
+              ],
+              29,
+            ),
+          }}
+        >
+          <span className="k">{m.kind}</span>
+          <span className="d">{m.deal}</span>
         </div>
-      ) : null}
-      <div className="info">
-        <h5>CONTACT US:</h5>
-        <p>
-          {m.numbers.map((n) => (
-            <span key={n}>
-              {n}
-              <br />
-            </span>
-          ))}
-          {m.email ? <small>{m.email}</small> : null}
-        </p>
-        {m.shortPlace ? (
-          <>
-            <h5>LOCATION:</h5>
-            <p>{m.shortPlace}</p>
-          </>
+        {money.length > 0 ? (
+          <div className="money">
+            {money.map((p, i) => (
+              <span key={p.key}>
+                {i > 0 ? <span> · </span> : null}
+                {p.amount} {p.unit ? <span>{p.unit}</span> : null}
+              </span>
+            ))}
+          </div>
         ) : null}
+      </div>
+      <div className="zone">
+        {photos[0] ? <Ph src={photos[0]} className="big" /> : null}
+        {photos[1] ? <Ph src={photos[1]} className="small" /> : null}
+        {m.size ? (
+          <div className="badge">
+            <b className={`gold-text${sizeIsLong(m.size) ? ' long' : ''}`}>{m.size}</b>
+            <span>SQM</span>
+          </div>
+        ) : null}
+        <div className="info">
+          <h5>CONTACT US:</h5>
+          <p>
+            {m.numbers.map((n) => (
+              <span key={n}>
+                {n}
+                <br />
+              </span>
+            ))}
+            {m.email ? <small>{m.email}</small> : null}
+          </p>
+          {m.shortPlace ? (
+            <>
+              <h5>LOCATION:</h5>
+              <p>{m.shortPlace}</p>
+            </>
+          ) : null}
+        </div>
       </div>
     </div>
   );
@@ -488,6 +560,17 @@ const POSTER_LAYOUT: Readonly<Record<PosterSize, { brand: number; deal: number; 
 /** The headline as big as fits on one line, 492 wide: Montserrat Black in capitals is up to about 0.82 of its size a letter (W, M and O are wide). */
 const headlineSize = (text: string, most: number) => Math.max(28, Math.min(most, Math.floor(492 / (Math.max(text.length, 1) * 0.84))));
 
+/** The longer of a headline's two lines, broken at the space nearest its middle. */
+function longerHalf(text: string): string {
+  const mid = text.length / 2;
+  let at = -1;
+  for (let i = 0; i < text.length; i++) if (text[i] === ' ' && (at < 0 || Math.abs(i - mid) < Math.abs(at - mid))) at = i;
+  if (at < 0) return text;
+  const a = text.slice(0, at);
+  const b = text.slice(at + 1);
+  return a.length >= b.length ? a : b;
+}
+
 const PhoneIcon = () => (
   <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
     <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1Z" fill="#e0b84a" />
@@ -513,14 +596,22 @@ function Poster({ m, photo }: { readonly m: FlyerModel; readonly photo: string |
   const where = m.place && m.place.length <= (size === 'story' ? 26 : 34) ? m.place : m.shortPlace;
   const money = m.priceBadge ? prices(m) : [];
   // The photo starts under the headline and fades in from there, so the words sit on the dark and the photo rises out of it.
+  // One line when it reads at a good size; a long one takes two, and the photo starts that much lower.
+  const oneLine = headlineSize(headline, L.font);
+  const two = oneLine < L.font * 0.6 && headline.includes(' ');
+  const headSize = two ? Math.min(Math.round(L.font * 0.72), headlineSize(longerHalf(headline), L.font)) : oneLine;
+  const drop = two ? headSize : 0;
   const fade = Math.round(L.font * 1.1);
-  const photoTop = L.photo - fade;
+  const photoTop = L.photo + drop - fade;
   const mask = `linear-gradient(180deg, transparent 0, #000 ${fade}px)`;
   const rows = [
     m.numbers.length > 0 ? { key: 'tel', icon: <PhoneIcon />, text: m.numbers.join('  ·  ') } : null,
     m.email ? { key: 'mail', icon: <MailIcon />, text: m.email } : null,
     m.facebook ? { key: 'fb', icon: <FbIcon />, text: m.facebook } : null,
   ].filter((r) => r !== null);
+  // The rows beside the logo: as big as the longest of them fits, never bigger than the shape's text.
+  const reach = 540 - 44 - 16 - (L.foot - (size === 'story' ? 52 : 36)) * (626 / 374);
+  const rowSize = Math.max(9.5, Math.min(L.text, reach / (Math.max(1, ...rows.filter((r) => r.key !== 'tel').map((r) => r.text.length)) * 0.58)));
   return (
     <div className={`fl fp fp--${size}`} style={{ height: h }}>
       {photo ? (
@@ -528,7 +619,7 @@ function Poster({ m, photo }: { readonly m: FlyerModel; readonly photo: string |
           <img src={photo} alt="" />
         </div>
       ) : null}
-      <div className="glow" style={{ height: L.photo + 40 }} />
+      <div className="glow" style={{ height: L.photo + drop + 40 }} />
       <div className="brand" style={{ top: L.brand }}>
         <Roof h={size === 'story' ? 34 : 26} />
         <b>Alpha Premier Realty</b>
@@ -537,7 +628,9 @@ function Poster({ m, photo }: { readonly m: FlyerModel; readonly photo: string |
         <span>{m.deal}</span>
         {where ? <em>{where}</em> : null}
       </div>
-      <h2 style={{ top: L.head, fontSize: headlineSize(headline, L.font) }}>{headline}</h2>
+      <h2 className={two ? 'two' : undefined} style={{ top: L.head, fontSize: headSize }}>
+        {headline}
+      </h2>
       {m.size ? (
         <div className="chip" style={{ bottom: L.foot + 18, fontSize: L.text }}>
           <b>{m.size} sqm</b> {m.sizeLabel.toLowerCase()}
@@ -558,7 +651,7 @@ function Poster({ m, photo }: { readonly m: FlyerModel; readonly photo: string |
           <small>{m.numbers.length > 0 ? `Call or message ${forWhat(m)}` : `Message us ${forWhat(m)}`}</small>
           {rows.length > 0 ? (
             rows.map((r) => (
-              <span key={r.key} className={`row ${r.key}`}>
+              <span key={r.key} className={`row ${r.key}`} style={{ fontSize: rowSize }}>
                 {r.icon}
                 {r.text}
               </span>
