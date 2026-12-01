@@ -1,0 +1,128 @@
+/* The pre-post checks, across the top of a listing: a count, a bar of steps, then each check on the line. */
+.check-strip {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
+  padding: var(--space-6) var(--space-8);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-row);
+  background:
+    var(--card-bg) padding-box,
+    var(--card-edge) border-box;
+}
+
+.check-strip__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+}
+
+.check-strip__title {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--heading-font);
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--weight-heading);
+}
+
+.check-strip__count {
+  color: var(--text-label);
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+}
+
+.check-strip--pass .check-strip__count {
+  color: var(--ok-text);
+}
+
+.check-strip--warn .check-strip__count {
+  color: var(--warn-text);
+}
+
+.check-strip--fail .check-strip__count {
+  color: var(--danger-text);
+}
+
+/* A step per check, in the checks' order. */
+.check-strip__bar {
+  display: flex;
+  flex: 1 1 120px;
+  gap: var(--space-2);
+  max-width: 260px;
+}
+
+.check-strip__step {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--neutral-soft);
+}
+
+.check-strip__step--pass {
+  background: var(--ok-strong);
+}
+
+.check-strip__step--warn {
+  background: var(--warn-text);
+}
+
+.check-strip__step--fail {
+  background: var(--danger-strong);
+}
+
+.check-strip__note,
+.check-strip__waiting {
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.check-strip__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-10);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check-strip__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.check-strip__icon {
+  flex: none;
+}
+
+.check-strip__item--pass .check-strip__icon {
+  color: var(--ok-strong);
+}
+
+.check-strip__item--warn .check-strip__icon {
+  color: var(--warn-text);
+}
+
+.check-strip__item--fail .check-strip__icon {
+  color: var(--danger-strong);
+}
+
+.check-strip__name {
+  color: var(--text);
+}
+
+.check-strip__detail {
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.check-strip__item--fail .check-strip__name,
+.check-strip__item--fail .check-strip__detail {
+  color: var(--danger-text);
+}

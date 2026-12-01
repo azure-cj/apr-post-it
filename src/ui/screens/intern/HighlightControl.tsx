@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { HIGHLIGHT_NOTE_MAX } from '@/core/highlights';
-import { Button, Card, Notice, TextInput } from '../../components';
+import { Button, Notice, TextInput } from '../../components';
 import { sentenceOf, useApp, useHighlights, useNotify } from '../../state';
 import { useOnboarding } from '../../onboarding';
 
@@ -76,7 +76,7 @@ export function HighlightControl({ propertyId, property, manager, onRequest = fa
   };
 
   return (
-    <Card title="Highlight" headingLevel={2} padding="tight" className="highlight-control" data-tour="listing-highlight">
+    <section className={`highlight-control highlight-bar${current ? ' highlight-bar--on' : ''}`} aria-label="Highlight" data-tour="listing-highlight">
       {editing ? (
         <form className="highlight-control__form" onSubmit={submit}>
           <TextInput
@@ -112,12 +112,12 @@ export function HighlightControl({ propertyId, property, manager, onRequest = fa
         </>
       ) : (
         <>
-          <p className="highlight-control__line meta">Tops every agent's My queue and goes out first in Fill queues.</p>
           <div className="highlight-control__actions">
             <Button size="small" onClick={startEditing}>
               Highlight
             </Button>
           </div>
+          <p className="highlight-control__line meta">Tops every agent's My queue and goes out first in Fill queues.</p>
         </>
       )}
       {error ? (
@@ -125,6 +125,6 @@ export function HighlightControl({ propertyId, property, manager, onRequest = fa
           {error}
         </Notice>
       ) : null}
-    </Card>
+    </section>
   );
 }

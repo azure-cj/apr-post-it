@@ -48,6 +48,8 @@ import { HighlightControl } from './HighlightControl';
 import { LogStep } from './LogStep';
 import { PhotoPicker, Thumb } from './PhotoPicker';
 import { FlyerDialog } from './flyer/FlyerDialog';
+import { FlyerPreview } from './flyer/FlyerPreview';
+import { CheckStrip } from './CheckStrip';
 import { PhotoViewer } from './PhotoViewer';
 import { BackLink, Key, Waiting } from './shared';
 import './PropertyScreen.css';
@@ -299,6 +301,7 @@ function PropertyPage({ id }: { readonly id: string }) {
   const [picking, setPicking] = useState(false);
   const [flyering, setFlyering] = useState(false);
   const flyerRef = useRef<HTMLButtonElement>(null);
+  const flyerTitleId = useId();
   const mayFlyer = detail !== null && canCopy && app.platform.hasFileSystem && photos.length > 0;
 
   const download = async (chosen: readonly Photo[]) => {
@@ -429,12 +432,21 @@ function PropertyPage({ id }: { readonly id: string }) {
     <div className="page property">
       <BackLink to={backPaths[section]}>{backLabels[section]}</BackLink>
 
-      <header className="page-header property__header">
-        <h1 className="page-header__title" tabIndex={-1}>
-          {name || 'Opening…'}
-        </h1>
-        {known ? <Facts property={known} checker={summary} /> : null}
+      <header className="page-header property__header property__header--top">
+        <div className="property__heading">
+          <h1 className="page-header__title" tabIndex={-1}>
+            {name || 'Opening…'}
+          </h1>
+          {known ? <Facts property={known} checker={summary} /> : null}
+        </div>
+        {id && name ? <HighlightControl propertyId={id} property={name} manager={manager} onRequest={Boolean(detail?.onRequest ?? summary?.onRequest)} /> : null}
       </header>
+
+      <CheckStrip
+        checks={chosenChecks}
+        note={usingReword ? 'On the reword' : undefined}
+        waiting={detail === null ? <Waiting>Waiting for the document…</Waiting> : withheld ? 'Run once the document is separated.' : undefined}
+      />
 
       {sold ? (
         <Notice tone="danger" title="Sold" className="property__sold">
@@ -653,7 +665,21 @@ function PropertyPage({ id }: { readonly id: string }) {
         <aside className="two-pane__side" aria-label="Before you post">
           <Verdict gate={gate} cool={cool} manager={manager} />
 
-          {id && name ? <HighlightControl propertyId={id} property={name} manager={manager} onRequest={Boolean(detail?.onRequest ?? summary?.onRequest)} /> : null}
+          {/* ---- the flyer, first: the picture that leads the post ---- */}
+          {mayFlyer && detail ? (
+            <section data-tour="listing-flyer" className="flyer-offer" aria-labelledby={flyerTitleId}>
+              <FlyerPreview detail={detail} text={copyText} />
+              <div className="flyer-offer__body">
+                <h2 id={flyerTitleId} className="section-title">
+                  Flyer <span className="flyer-offer__new">New</span>
+                </h2>
+                <p className="meta">The main facts and your choice of photos as pictures to post first, with a map if you like. Optional.</p>
+                <Button ref={flyerRef} size="small" aria-keyshortcuts="Alt+F" onClick={() => setFlyering(true)}>
+                  Make a flyer
+                </Button>
+              </div>
+            </section>
+          ) : null}
 
           {/* ---- photos ---- */}
           <section className="photos" aria-labelledby={photosTitleId} data-tour="listing-photos">
@@ -712,31 +738,7 @@ function PropertyPage({ id }: { readonly id: string }) {
                 ))}
               </ul>
             )}
-            {mayFlyer ? (
-              <div data-tour="listing-flyer" className="flyer-offer">
-                <p>
-                  <b>Flyer</b> <span className="flyer-offer__new">New</span>
-                  <span className="meta">The main facts and your choice of photos as pictures to post, with a map if you like. Optional.</span>
-                </p>
-                <Button ref={flyerRef} size="small" aria-keyshortcuts="Alt+F" onClick={() => setFlyering(true)}>
-                  Make a flyer
-                </Button>
-              </div>
-            ) : null}
           </section>
-
-          <Card title="Pre-post checks" headingLevel={2} padding="tight">
-            {detail === null ? (
-              <Waiting>Waiting for the document…</Waiting>
-            ) : withheld ? (
-              <p className="meta">Run once the document is separated.</p>
-            ) : (
-              <>
-                {usingReword ? <p className="meta">On the reword</p> : null}
-                <CheckList checks={chosenChecks} label="Pre-post checks" />
-              </>
-            )}
-          </Card>
 
           <Card data-tour="listing-cooldown" title="Cooldown" headingLevel={2} padding="tight">
             <CooldownLines

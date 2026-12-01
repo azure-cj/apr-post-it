@@ -673,7 +673,8 @@ describe('highlights (1.1.6)', () => {
     const { unmount } = renderApp({ platform: quiet, path: PATH });
     await settled();
     expect(await screen.findByText('Post this only when an admin highlights it.')).toBeTruthy();
-    expect(within(screen.getByRole('main')).getByText('Virtual office')).toBeTruthy();
+    // In the header's facts (the flyer's small preview says it too).
+    expect(within(document.querySelector('.property__heading') as HTMLElement).getByText('Virtual office')).toBeTruthy();
     unmount();
 
     const asked = fakeServer({ properties: listWith(vo), property: propertyReply(vo), highlights: { ok: true, highlights: [HIGHLIGHT] } });

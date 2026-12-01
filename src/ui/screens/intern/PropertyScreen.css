@@ -661,31 +661,86 @@
   margin-block-start: 0;
 }
 
-/* The flyer's offer, under the photos (1.1.8). */
-.flyer-offer {
+/* The title and its facts, and Highlight beside them at the far end. */
+.property__header--top {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-6) var(--space-12);
+}
+
+.property__heading {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+/* Highlight as a bar: the button, then what it does, on one line. */
+.highlight-bar {
+  display: flex;
+  flex: 0 1 420px;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3) var(--space-5);
-  margin-top: var(--space-5);
-  padding: var(--space-4) var(--space-5);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-input);
-  background: var(--row-hover);
+  gap: var(--space-3) var(--space-6);
+  padding: var(--space-4) var(--space-6);
+  border: var(--border-width) solid var(--border-soft);
+  border-radius: var(--radius-row);
+  background: var(--inset);
 }
 
-.flyer-offer p {
-  flex: 1 1 200px;
+.highlight-bar--on {
+  border-color: var(--info-edge);
+  background: var(--info-bg);
+}
+
+.highlight-bar .highlight-control__line {
+  flex: 1 1 180px;
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.highlight-bar .highlight-control__actions {
+  margin-block-start: 0;
+}
+
+.highlight-bar .highlight-control__form,
+.highlight-bar > .notice {
+  flex: 1 1 100%;
+}
+
+.property__header--top > .notice.highlight-control {
+  flex: 0 1 420px;
+}
+
+/* The flyer, above the photos (1.1.8): what it will look like, then the way to make it. */
+.flyer-offer {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  padding: var(--space-8);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-card);
+  background:
+    var(--card-bg) padding-box,
+    var(--card-edge) border-box;
+}
+
+.flyer-offer__body {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.flyer-offer__body p {
   margin: 0;
-  font-size: var(--text-meta);
 }
 
-.flyer-offer b {
-  font: 600 var(--text-meta) / 1.3 var(--heading-font);
-}
-
-.flyer-offer .meta {
-  display: block;
+.flyer-preview {
+  border-radius: var(--radius-chip);
+  outline: var(--border-width) solid var(--border);
 }
 
 .flyer-offer__new {

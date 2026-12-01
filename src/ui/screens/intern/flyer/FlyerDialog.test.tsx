@@ -103,3 +103,14 @@ describe('the flyer', () => {
     expect(platform.imageSaves).toHaveLength(0);
   });
 });
+
+describe('the flyer on the listing', () => {
+  it('sits above the photos, with a small picture of what it makes', async () => {
+    renderApp({ platform: fakeServer({ property: propertyReply({}) }), user: manager, path: PATH });
+    await screen.findByRole('button', { name: 'Make a flyer' }, { timeout: 5000 });
+    const offer = document.querySelector('.flyer-offer') as HTMLElement;
+    const photos = document.querySelector('.photos') as HTMLElement;
+    expect(offer.compareDocumentPosition(photos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(offer.querySelector('.flyer-preview')!.getAttribute('aria-hidden')).toBe('true');
+  });
+});

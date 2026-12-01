@@ -122,7 +122,7 @@ export const GUIDE: readonly GuideTopic[] = [
     title: 'Make a flyer',
     keywords: 'flyer picture image design map satellite',
     steps: [
-      'On the listing, press Make a flyer under the photos (Alt+F).',
+      'On the listing, press Make a flyer above the photos (Alt+F).',
       'Pick a look: Framed, Big photo or Light.',
       'Click photos to add them or take them out. The numbers are the order they are posted in.',
       'Tick the facts and highlights to show. Add a satellite map page rings the area, never the exact spot.',
