@@ -395,7 +395,7 @@ export function FlyerDialog({ detail, text, onClose }: FlyerDialogProps) {
                   </Button>
                 </>
               )}
-              {poster ? null : <span className="flyer__per">
+              {poster || later.length === 0 ? null : <span className="flyer__per">
                 Photos on each extra page
                 <span className="flyer__seg" role="group" aria-label="Photos on each later page">
                   {PER_PAGE_CHOICES.map((n) => (
