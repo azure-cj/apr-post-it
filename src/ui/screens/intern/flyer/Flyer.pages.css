@@ -33,13 +33,23 @@
 .fl.fa .seal::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; border: 1.2px dashed rgba(26,20,8,.5); }
 .fl.fa .seal b { font-size: 29px; font-weight: 900; line-height: 1; letter-spacing: -.8px; }
 .fl.fa .seal b.long { font-size: 21px; }
+/* A range of sizes: a bigger seal, its two ends on a line each with "to" between. */
+.fl.fa .seal.range { width: 122px; height: 122px; }
+.fl.fa .seal b.span { display: flex; flex-direction: column; align-items: center; font-size: 21px; line-height: 1; letter-spacing: -.5px; }
+.fl.fa .seal b.span i { margin: 1px 0; font-style: normal; font-size: 8.5px; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; opacity: .7; }
+.fl.fa.cover .seal.range { bottom: -52px; }
+.fl.fa.cover .shots.sealed:has(.seal.range) + .ft,
+.fl.fa.cover .shots.sealed:has(.seal.range) + .foot { margin-top: 60px; }
 .fl.fa .seal span { margin-top: 1px; font-size: 10.5px; font-weight: 800; letter-spacing: 2.5px; }
 .fl.fa .seal small { margin-top: 2px; font-size: 7px; font-weight: 800; letter-spacing: 1.2px; opacity: .75; }
-.fl.fa .tag { position: absolute; left: 14px; top: 398px; padding: 8px 16px 8px 13px; border-left: 4px solid #e0b84a; border-radius: 0 6px 6px 0; background: #0b0906; box-shadow: 0 10px 22px rgba(0,0,0,.55); white-space: nowrap; }
-.fl.fa .tag b { font-size: 20px; font-weight: 800; letter-spacing: -.3px; color: #f2d377; }
-.fl.fa .tag span { margin-left: 5px; font-size: 11px; font-weight: 600; color: #d9d2c4; }
+/* The price: a gold plate over the big photo's corner, its number the biggest thing on the photos. */
+.fl.fa .tag { position: absolute; left: 14px; top: 398px; padding: 9px 18px 10px 16px; border-radius: 0 8px 8px 0; background: linear-gradient(135deg, #f8e3a0 0%, #e0b84a 50%, #b98a26 100%); box-shadow: 0 12px 26px rgba(0,0,0,.6); white-space: nowrap; color: #1a1408; }
+.fl.fa .tag div { display: flex; align-items: baseline; gap: 7px; }
+.fl.fa .tag b { font-size: 30px; font-weight: 900; line-height: 1; letter-spacing: -.8px; color: #1a1408; }
+.fl.fa .tag span { font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: #1a1408; opacity: .78; }
 .fl.fa .tag.duo { top: 372px; }
-.fl.fa .tag.duo div + div { margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(224,184,74,.25); }
+.fl.fa .tag.duo b { font-size: 24px; }
+.fl.fa .tag.duo div + div { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(26,20,8,.25); }
 .fl.fa .ft { position: absolute; left: 28px; right: 28px; top: 482px; }
 .fl.fa .ft h4 { display: flex; align-items: center; gap: 10px; margin: 0 0 11px; font-size: 10.5px; font-weight: 800; letter-spacing: 2.6px; text-transform: uppercase; color: #e0b84a; }
 .fl.fa .ft h4::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(224,184,74,.55), transparent); }

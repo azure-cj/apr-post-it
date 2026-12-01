@@ -189,6 +189,11 @@ function Arc() {
 }
 
 const sizeIsLong = (size: string) => size.length > 5;
+/** A size that is a range, "1,000-2,000", as its two ends: the seal says them on two lines. */
+const sizeRange = (size: string): readonly [string, string] | null => {
+  const m = /^\s*([\d.,]+)\s*(?:-|–|—|to)\s*([\d.,]+)\s*$/i.exec(size);
+  return m ? [m[1]!, m[2]!] : null;
+};
 
 /**
  * Fitting (1.1.9): a cover is a column. Its words take the room they need, at a
@@ -289,8 +294,16 @@ function FramedCover({ m, photos }: { readonly m: FlyerModel; readonly photos: r
           </div>
         ) : null}
         {m.size ? (
-          <div className="seal" style={{ left: one ? 374 : 264 }}>
-            <b className={sizeIsLong(m.size) ? 'long' : undefined}>{m.size}</b>
+          <div className={`seal${sizeRange(m.size) ? ' range' : ''}`} style={{ left: one ? 374 : sizeRange(m.size) ? 252 : 264 }}>
+            {sizeRange(m.size) ? (
+              <b className="span">
+                {sizeRange(m.size)![0]}
+                <i>to</i>
+                {sizeRange(m.size)![1]}
+              </b>
+            ) : (
+              <b className={sizeIsLong(m.size) ? 'long' : undefined}>{m.size}</b>
+            )}
             <span>SQM</span>
             <small>{m.sizeLabel.toUpperCase()}</small>
           </div>
