@@ -29,19 +29,20 @@
 .fl.fa .f1.only { width: 488px; }
 .fl.fa .f2 { left: 362px; top: 150px; width: 152px; height: 136px; }
 .fl.fa .f3 { left: 362px; top: 298px; width: 152px; height: 136px; }
-.fl.fa .seal { position: absolute; top: 374px; width: 100px; height: 100px; border-radius: 50%; background: radial-gradient(circle at 30% 25%, #fbe7a6 0%, #e0b84a 45%, #b98a26 100%); color: #1a1408; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-10deg); box-shadow: 0 10px 24px rgba(0,0,0,.55); }
+.fl.fa .seal { position: absolute; top: 374px; width: 100px; height: 100px; border-radius: 50%; background: radial-gradient(circle at 30% 25%, #fbe7a6 0%, #e0b84a 45%, #b98a26 100%); color: #1a1408; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; box-shadow: 0 10px 24px rgba(0,0,0,.55); }
 .fl.fa .seal::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; border: 1.2px dashed rgba(26,20,8,.5); }
-.fl.fa .seal b { font-size: 29px; font-weight: 900; line-height: 1; letter-spacing: -.8px; }
-.fl.fa .seal b.long { font-size: 21px; }
+/* Tracking is added after every letter, the last too: each line is nudged back by it, so it sits on the seal's centre. */
+.fl.fa .seal b { margin-left: -.8px; font-size: 24px; font-weight: 900; line-height: 1; letter-spacing: -.8px; }
+.fl.fa .seal b.long { font-size: 19px; }
 /* A range of sizes: a bigger seal, its two ends on a line each with "to" between. */
 .fl.fa .seal.range { width: 122px; height: 122px; }
-.fl.fa .seal b.span { display: flex; flex-direction: column; align-items: center; font-size: 21px; line-height: 1; letter-spacing: -.5px; }
-.fl.fa .seal b.span i { margin: 1px 0; font-style: normal; font-size: 8.5px; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; opacity: .7; }
+.fl.fa .seal b.span { display: flex; flex-direction: column; align-items: center; margin-left: -.5px; font-size: 21px; line-height: 1; letter-spacing: -.5px; }
+.fl.fa .seal b.span i { margin: 1px 0; padding-left: 2.1px; font-style: normal; font-size: 8.5px; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; opacity: .7; }
 .fl.fa.cover .seal.range { bottom: -52px; }
 .fl.fa.cover .shots.sealed:has(.seal.range) + .ft,
 .fl.fa.cover .shots.sealed:has(.seal.range) + .foot { margin-top: 60px; }
-.fl.fa .seal span { margin-top: 1px; font-size: 10.5px; font-weight: 800; letter-spacing: 2.5px; }
-.fl.fa .seal small { margin-top: 2px; font-size: 7px; font-weight: 800; letter-spacing: 1.2px; opacity: .75; }
+.fl.fa .seal span { margin-top: 3px; padding-left: 2.5px; font-size: 10.5px; font-weight: 800; letter-spacing: 2.5px; }
+.fl.fa .seal small { margin-top: 3px; padding-left: 1.2px; font-size: 7px; font-weight: 800; letter-spacing: 1.2px; opacity: .75; }
 /* The price: a gold plate over the big photo's corner, its number the biggest thing on the photos. */
 .fl.fa .tag { position: absolute; left: 14px; top: 398px; padding: 9px 18px 10px 16px; border-radius: 0 8px 8px 0; background: linear-gradient(135deg, #f8e3a0 0%, #e0b84a 50%, #b98a26 100%); box-shadow: 0 12px 26px rgba(0,0,0,.6); white-space: nowrap; color: #1a1408; }
 .fl.fa .tag div { display: flex; align-items: baseline; gap: 7px; }
