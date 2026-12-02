@@ -7,13 +7,17 @@
  * document never go into the post. Make it new swaps the words: Claude writes
  * them for the kind, and the written list stands in when it can't. Virtual
  * office uses the office's own photos and leads to the full offer page.
+ * Warehouse picks one of the big warehouses at random, and one of its photos,
+ * each time the page opens; Another warehouse picks again. The listings each
+ * kind uses are read ahead, and the posters get Drive's 1600 px copy of the
+ * photo, not the original upload, so the picture is ready sooner.
  * What's chosen and made new is kept on this PC.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Chip, Notice, categoryKind } from '../../../components';
 import type { Photo, Property, PropertyDetail } from '@/core/types';
-import { paths, sentenceOf, useApp, useDirectoryList, useNotify } from '../../../state';
+import { paths, sentenceOf, useApp, useDirectoryList, useNotify, usePrefetch } from '../../../state';
 import { dealOf, dealWords } from '../../intern/findListing';
 import { photoUrl } from '../shared';
 import { BackToMarketing, PhotoPicker, PillRow, Posters, PostingText, Sparkle, useFill, type Art } from '../parts';
@@ -64,6 +68,44 @@ export function listingsOf(list: readonly Property[] | null, kind: ShowcaseKind)
     .filter((p) => categoryKind(p.category) === kind && p.photoCount > 0 && p.availability !== 'Sold')
     .sort((a, b) => a.name.localeCompare(b.name));
 }
+
+/** A size in square metres: "1,200 sqm" → 1200, "2.5 hectares" → 25000. Null when it gives no number. */
+export function areaOf(size: string | undefined): number | null {
+  const t = (size ?? '').replace(/,/g, '').toLowerCase();
+  const m = /\d+(?:\.\d+)?/.exec(t);
+  if (!m) return null;
+  const n = Number(m[0]);
+  return /hectare|\bha\b/.test(t) ? n * 10_000 : n;
+}
+
+/** A warehouse this big or bigger is a big one (sqm). */
+export const BIG_WAREHOUSE_SQM = 1000;
+
+/**
+ * The big warehouses, biggest first: 1,000 sqm and up, or, when fewer than
+ * three are, the five biggest that give their size. All of them when none does.
+ */
+export function bigWarehouses(list: readonly Property[]): Property[] {
+  const sized = list
+    .map((p) => ({ p, area: areaOf(p.size) }))
+    .filter((x): x is { p: Property; area: number } => x.area !== null)
+    .sort((a, b) => b.area - a.area);
+  const big = sized.filter((x) => x.area >= BIG_WAREHOUSE_SQM);
+  const chosen = (big.length >= 3 ? big : sized.slice(0, 5)).map((x) => x.p);
+  return chosen.length ? chosen : [...list];
+}
+
+/** The photo for the posters: Drive's own 1600 px copy, much quicker to fetch than the upload itself. */
+export function posterPhotoUrl(photo: Photo): string {
+  return /^https:\/\/drive\.google\.com\/thumbnail\?/.test(photo.thumb) && /[?&]sz=w\d+/.test(photo.thumb)
+    ? photo.thumb.replace(/([?&]sz=)w\d+/, '$1w1600')
+    : photo.url;
+}
+
+const anyOf = <T,>(items: readonly T[], not?: T): T | undefined => {
+  const pool = items.length > 1 && not !== undefined ? items.filter((x) => x !== not) : items;
+  return pool[Math.floor(Math.random() * pool.length)];
+};
 
 /** "120" → "120 sqm"; a size with its own unit stays as it is. */
 const sizeText = (size: string | undefined): string | null => {
@@ -117,8 +159,37 @@ export function ShowcaseScreen() {
   const type = typeOf(kind);
   const post = data.posts[kind];
   const virtual = kind === 'virtual';
-  const listings = useMemo(() => (virtual ? [] : listingsOf(list, kind)), [list, kind, virtual]);
+  const warehouse = kind === 'warehouse';
+  const listings = useMemo(() => {
+    if (virtual) return [];
+    const all = listingsOf(list, kind);
+    return warehouse ? bigWarehouses(all) : all;
+  }, [list, kind, virtual, warehouse]);
   const listing = listings.find((p) => p.id === data.listing[kind]) ?? listings[0];
+
+  // Warehouse: a big one at random each time the page opens, and again on Another warehouse.
+  const rolled = useRef(false);
+  const anotherWarehouse = (not?: string) => {
+    const next = anyOf(listings.map((p) => p.id), not);
+    if (!next) return;
+    setData(({ photo: { warehouse: _was, ...photo }, ...d }) => ({ ...d, listing: { ...d.listing, warehouse: next }, photo }));
+  };
+  useEffect(() => {
+    if (!warehouse || rolled.current || listings.length === 0) return;
+    rolled.current = true;
+    anotherWarehouse();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [warehouse, listings]);
+
+  // Each kind's listing is read ahead, the one shown first, so switching kinds doesn't wait.
+  const ahead = useMemo(() => {
+    const ids = SHOWCASE_TYPES.filter((t) => t.kind !== 'virtual').map((t) => {
+      const of = t.kind === 'warehouse' ? bigWarehouses(listingsOf(list, t.kind)) : listingsOf(list, t.kind);
+      return (of.find((p) => p.id === data.listing[t.kind]) ?? of[0])?.id;
+    });
+    return [listing?.id, ...ids].filter((id, i, all): id is string => Boolean(id) && all.indexOf(id) === i);
+  }, [list, data.listing, listing?.id]);
+  usePrefetch('showcase', ahead);
 
   // The listing's photos, read when it's chosen.
   const listingId = listing?.id;
@@ -139,13 +210,21 @@ export function ShowcaseScreen() {
     };
   }, [listingId, openProperty]);
   const photos: readonly Photo[] = detail.status === 'ready' && detail.id === listing?.id ? detail.detail.photos : [];
-  const photo = photos.find((p) => p.id === data.photo[kind]) ?? photos[0];
+  // A warehouse's photo is one of its own at random, until one is picked.
+  const photoKey = photos.map((p) => p.id).join(' ');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const randomPhoto = useMemo(() => anyOf(photos), [photoKey]);
+  const photo = photos.find((p) => p.id === data.photo[kind]) ?? (warehouse ? randomPhoto : photos[0]);
 
   // The chosen photo as pixels the poster can be made from (a Drive link can't be drawn on a canvas).
   useEffect(() => {
     if (!photo || pixels.has(photo.id) || asked.current.has(photo.id)) return;
     asked.current.add(photo.id);
-    app.platform.photoData(photo.url, `${type.label} photo`).then(
+    const name = `${type.label} photo`;
+    const quick = posterPhotoUrl(photo);
+    // Drive's 1600 px copy first; the upload itself only when that can't be had.
+    const read = quick === photo.url ? app.platform.photoData(photo.url, name) : app.platform.photoData(quick, name).catch(() => app.platform.photoData(photo.url, name));
+    read.then(
       (src) => setPixels((m) => new Map(m).set(photo.id, src)),
       (err: unknown) => {
         asked.current.delete(photo.id);
@@ -288,10 +367,17 @@ export function ShowcaseScreen() {
                       ))}
                     </select>
                     <span className="field__hint">
-                      {listings.length === 1 ? 'The one' : `${listings.length}`} {type.label.toLowerCase()} {listings.length === 1 ? 'listing' : 'listings'} with photos. Its name
-                      never goes in the post.
+                      {warehouse
+                        ? `Picked at random from ${listings.length === 1 ? 'the one' : `${listings.length}`}${listings.some((p) => areaOf(p.size) !== null) ? ' big' : ''} ${listings.length === 1 ? 'warehouse' : 'warehouses'} with photos.`
+                        : `${listings.length === 1 ? 'The one' : `${listings.length}`} ${type.label.toLowerCase()} ${listings.length === 1 ? 'listing' : 'listings'} with photos.`}{' '}
+                      Its name never goes in the post.
                     </span>
                   </label>
+                  {warehouse && listings.length > 1 ? (
+                    <Button size="small" onClick={() => anotherWarehouse(listing?.id)}>
+                      Another warehouse
+                    </Button>
+                  ) : null}
                   <fieldset className="mk-choice">
                     <legend className="field__label">Photo</legend>
                     {detail.status === 'failed' ? (

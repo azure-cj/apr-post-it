@@ -14,6 +14,8 @@ import { createFakePlatform } from '@/platform/fake';
 import type { FirebaseAccess } from '@/platform/firebase';
 import { fakeServer, intern, PROPERTIES, propertyReply, renderApp, TEAM } from '../../../state/testing';
 import { paths } from '../../../state';
+import { areaOf, BIG_WAREHOUSE_SQM, bigWarehouses, posterPhotoUrl } from './ShowcaseScreen';
+import type { Property } from '@/core/types';
 
 vi.mock('html-to-image', () => ({
   toBlob: async () => new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])], { type: 'image/png' }),
@@ -174,5 +176,58 @@ describe('Property showcase', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Open the Virtual office offer' }));
     expect(await screen.findByRole('heading', { name: 'Virtual office', level: 1 })).toBeTruthy();
     expect(document.querySelector('.back-link')?.textContent).toBe('Property showcase');
+  });
+
+  it('picks a big warehouse at random, one of its photos, and another on asking, from Drive’s quick copy', async () => {
+    const wh = (id: string, size: string) => ({ id, name: `Warehouse ${id}`, category: 'WAREHOUSE', listingType: 'FOR LEASE/ FOR RENT', subCategory: '', photoCount: 2, hasIssues: false, size });
+    const properties = {
+      ...PROPERTIES,
+      properties: [...PROPERTIES.properties, wh('1Small', '400 sqm'), wh('1Mid', '1,200 sqm'), wh('1Big', '5,000 sqm'), wh('1Huge', '2 hectares')],
+    };
+    const shot = (id: string, n: number) => ({ id: `${id}-${n}`, name: `photo ${n}`, url: `https://drive.google.com/uc?export=download&id=${id}-${n}`, thumb: `https://drive.google.com/thumbnail?id=${id}-${n}&sz=w640` });
+    const platform = fakeServer({
+      properties,
+      property: (body) => propertyReply({ id: body['id'], name: `Warehouse ${String(body['id'])}`, category: 'WAREHOUSE', photos: [shot(String(body['id']), 1), shot(String(body['id']), 2)] }),
+    });
+    renderApp({ platform, path: paths.showcase });
+    await openOn('Warehouse');
+    const listing = screen.getByRole('combobox', { name: /Listing/ }) as HTMLSelectElement;
+    // Only the big ones, biggest first; the 400 sqm one is left out.
+    expect([...listing.options].map((o) => o.value)).toEqual(['1Huge', '1Big', '1Mid']);
+    expect(screen.getByText(/Picked at random from 3 big warehouses/)).toBeTruthy();
+    const first = listing.value;
+    // The photo comes from Drive's 1600 px copy, not the upload.
+    await waitFor(() => expect(platform.photosRead.some((u) => u.includes(`id=${first}-`) && u.includes('sz=w1600'))).toBe(true));
+    expect(platform.photosRead.some((u) => u.includes('uc?export=download'))).toBe(false);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Another warehouse' }));
+    expect(listing.value).not.toBe(first);
+    expect(['1Huge', '1Big', '1Mid']).toContain(listing.value);
+  });
+});
+
+describe('big warehouses', () => {
+  const p = (id: string, size?: string): Property => ({ id, name: id, category: 'WAREHOUSE', listingType: '', subCategory: '', photoCount: 1, hasIssues: false, ...(size ? { size } : {}) }) as Property;
+
+  it('reads sizes in sqm and hectares', () => {
+    expect(areaOf('1,200 sqm')).toBe(1200);
+    expect(areaOf('2.5 hectares')).toBe(25_000);
+    expect(areaOf('3 ha')).toBe(30_000);
+    expect(areaOf('800')).toBe(800);
+    expect(areaOf('Ask')).toBeNull();
+    expect(areaOf(undefined)).toBeNull();
+  });
+
+  it(`keeps ${BIG_WAREHOUSE_SQM} sqm and up, else the five biggest, else all`, () => {
+    expect(bigWarehouses([p('a', '900'), p('b', '1,000'), p('c', '4000'), p('d', '1 hectare')]).map((x) => x.id)).toEqual(['d', 'c', 'b']);
+    expect(bigWarehouses([p('a', '100'), p('b', '300'), p('c')]).map((x) => x.id)).toEqual(['b', 'a']);
+    expect(bigWarehouses([p('a'), p('b')]).map((x) => x.id)).toEqual(['a', 'b']);
+  });
+
+  it('asks Drive for a 1600 px copy of a photo, and the upload when there is no thumbnail', () => {
+    expect(posterPhotoUrl({ id: 'x', name: 'x', url: 'https://drive.google.com/uc?export=download&id=x', thumb: 'https://drive.google.com/thumbnail?id=x&sz=w640' })).toBe(
+      'https://drive.google.com/thumbnail?id=x&sz=w1600',
+    );
+    expect(posterPhotoUrl({ id: 'x', name: 'x', url: 'https://drive.google.com/uc?export=download&id=x', thumb: '' })).toBe('https://drive.google.com/uc?export=download&id=x');
   });
 });
