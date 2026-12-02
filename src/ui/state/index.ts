@@ -13,6 +13,7 @@
 export {
   AppStateProvider,
   DIRECTORY_REFRESH_MS,
+  listingOf,
   useApp,
   useNotify,
   type AppState,
@@ -27,6 +28,7 @@ export {
   useDirectoryStatus,
   useFindState,
   usePosts,
+  usePrefetch,
   useSavedFolder,
   useHighlights,
   useRefusedPosts,

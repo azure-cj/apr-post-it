@@ -28,6 +28,7 @@ import {
   useDirectoryStatus,
   useFindState,
   usePosts,
+  usePrefetch,
   useUser,
   type FindFilters,
   type FindSort,
@@ -60,6 +61,10 @@ const FILTERS: readonly { readonly key: keyof FindFilters; readonly label: strin
   { key: 'fresh', label: 'Never posted' },
   { key: 'photos', label: 'Has photos' },
 ];
+
+/** Find's top rows read ahead of a click (D45), and how long typing must stop first (ms). */
+const FIND_AHEAD = 5;
+const FIND_AHEAD_DELAY_MS = 600;
 
 /**
  * Find a listing among all of them, for interns and admins alike. The search
@@ -140,6 +145,8 @@ export function FindScreen() {
     onPageChange: (page) => setFind({ page }),
   });
   const { topRef } = paged;
+  // Read ahead (D45): the top rows of the page shown, once typing has stopped.
+  usePrefetch('find', paged.items.slice(0, FIND_AHEAD).map((f) => f.property.id), FIND_AHEAD_DELAY_MS);
   const attachList = (el: HTMLUListElement | null) => {
     listRef.current = el;
     topRef(el);

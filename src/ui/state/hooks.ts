@@ -105,3 +105,27 @@ export function useSavedFolder(propertyId: string): readonly [string | null, (fo
   );
   return [folders.get(propertyId) ?? null, remember] as const;
 }
+
+/**
+ * Reads these listings ahead of their being opened, a few at a time, most
+ * likely first (D45). `source` names the list (one screen's wishes replace
+ * its earlier ones), and its wishes go when the screen does. With `delayMs`,
+ * only ids that stay put that long are asked for: Find waits for typing to stop.
+ */
+export function usePrefetch(source: string, ids: readonly string[], delayMs = 0): void {
+  const { prefetch, user } = useApp();
+  const key = ids.join('\n');
+  useEffect(() => {
+    if (!user) return undefined;
+    const wanted = key ? key.split('\n') : [];
+    if (delayMs <= 0) {
+      prefetch.want(source, wanted);
+      return () => prefetch.want(source, []);
+    }
+    const timer = setTimeout(() => prefetch.want(source, wanted), delayMs);
+    return () => {
+      clearTimeout(timer);
+      prefetch.want(source, []);
+    };
+  }, [prefetch, user, source, key, delayMs]);
+}

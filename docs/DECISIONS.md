@@ -638,3 +638,19 @@ page until then. Its photos are the office's own, from the posters, built in; a 
 add their own, which stay on that PC. Copy image puts the chosen design on the clipboard to
 paste into a post; Save PNG puts it in Downloads\APG Post-It\Virtual office. Nothing is sent
 to the server or written to Drive, and posting stays as D35 has it: when an admin asks.
+
+### D45. Listings are read ahead, and open on what was read (Dec 2, 2026)
+
+Opening a listing waited for the server every time: its text and photos were read only
+when it was opened. Now the app reads them ahead. My queue reads Next up first, then the
+rest to post, then what waits for a link; it also reads the first three highlighted
+listings. Find reads its top five rows once typing has stopped. Pointing at any listing's
+link reads it before the rest. At most two reads go to the server at a time, ten at most
+for each list, and a listing already kept is never read ahead again. One whose read failed
+is left for five minutes. Each read also starts loading its first four thumbnails.
+
+A listing kept shows at once. When it was read more than 30 seconds ago, it is read again
+behind what is shown and replaces it only if it changed. A failed read leaves it as it was,
+except when the listing is gone. A refresh of the list no longer drops what was read: it
+marks it stale, so it still opens at once and is read again. What is kept stays in memory
+only, up to 200 listings, and sign-out clears it (D1). Nothing is written or posted.

@@ -15,6 +15,7 @@ import {
   useHighlights,
   useNotify,
   usePosts,
+  usePrefetch,
   useUser,
   type FromList,
 } from '../../state';
@@ -82,6 +83,12 @@ export function QueueScreen() {
   const rest = items.filter((i) => i !== next);
   // A week can hold forty: ten a page. The page stays put as items move between groups.
   const paged = usePaged(rest);
+
+  // Read ahead (D45): Next up first, then the rest to post, then what waits for a link.
+  // The hook compares the ids, not the array, so a new one each render costs nothing.
+  const ahead = [next, ...toPost, ...pending].filter((i): i is QueueItem => i !== undefined && openable(i, list !== null)).map(idOf);
+  usePrefetch('queue', ahead);
+  usePrefetch('highlights', (highlights.data ?? []).slice(0, 3).map((h) => h.propertyId));
 
   const reload = () => {
     queue.reload();

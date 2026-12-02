@@ -57,7 +57,7 @@ export type Session =
   | { readonly status: 'account'; readonly error?: string | undefined }
   | { readonly status: 'signed-in'; readonly user: User };
 
-export interface AppState extends Omit<Services, 'openProperty' | 'forget'> {
+export interface AppState extends Omit<Services, 'openProperty' | 'keptProperty' | 'forget'> {
   readonly platform: Platform;
   readonly settings: AppSettings;
   /** Changes and keeps settings. Rejects with a sentence when they could not be kept. */
@@ -103,8 +103,18 @@ export interface AppState extends Omit<Services, 'openProperty' | 'forget'> {
    * from this PC.
    */
   signOut(): Promise<void>;
-  /** A listing as the signed-in person may see it: an intern never gets internal text (see forViewer). */
-  openProperty(id: string): Promise<PropertyDetail>;
+  /**
+   * A listing as the signed-in person may see it: an intern never gets
+   * internal text (see forViewer). What is kept is used unless a refresh made
+   * it stale or it is older than `maxAgeMs`.
+   */
+  openProperty(id: string, maxAgeMs?: number): Promise<PropertyDetail>;
+  /**
+   * The listing already kept, as the signed-in person may see it, with no
+   * request: null when none is (or nobody is signed in). Not `fresh` once older
+   * than `maxAgeMs`, or after a refresh of the list: show it, then read it again.
+   */
+  keptProperty(id: string, maxAgeMs: number): { readonly detail: PropertyDetail; readonly fresh: boolean } | null;
   /** Today on the tracker's calendar (Manila), yyyy-MM-dd. */
   today(): string;
   now(): number;
@@ -424,19 +434,40 @@ export function AppStateProvider({ platform, initialUser, initialSettings, now =
   const showSignIn = useCallback(() => setSession({ status: 'signed-out' }), []);
 
   const openProperty = useCallback(
-    (id: string): Promise<PropertyDetail> => {
+    (id: string, maxAgeMs?: number): Promise<PropertyDetail> => {
       if (!user) return Promise.reject(new Error('Nobody is signed in.'));
-      return services.openProperty(id, user);
+      return services.openProperty(id, user, maxAgeMs);
     },
     [services, user],
   );
+  const keptProperty = useCallback(
+    (id: string, maxAgeMs: number) => (user ? services.keptProperty(id, user, maxAgeMs) : null),
+    [services, user],
+  );
+
+  // A listing's link pointed at or tabbed to, anywhere: read it ahead of the
+  // click (D45). Only links to a listing's own page, never its log page.
+  useEffect(() => {
+    if (!user) return undefined;
+    const onPoint = (event: Event) => {
+      const link = (event.target as Element | null)?.closest?.('a[href]');
+      const id = link ? listingOf(link.getAttribute('href') ?? '') : null;
+      if (id) services.prefetch.soon(id);
+    };
+    document.addEventListener('pointerover', onPoint);
+    document.addEventListener('focusin', onPoint);
+    return () => {
+      document.removeEventListener('pointerover', onPoint);
+      document.removeEventListener('focusin', onPoint);
+    };
+  }, [user, services]);
 
   // The server's rules win once a ping has brought them; until then the kept ones.
   const serverRules = useStore(services.server).rules;
   const effectiveSettings = useMemo(() => withServerRules(settings, serverRules), [settings, serverRules]);
 
   const value = useMemo<AppState>(() => {
-    const { openProperty: _forAnyViewer, forget: _forget, ...shared } = services;
+    const { openProperty: _forAnyViewer, keptProperty: _keptForAnyViewer, forget: _forget, ...shared } = services;
     return {
       ...shared,
       platform,
@@ -453,6 +484,7 @@ export function AppStateProvider({ platform, initialUser, initialSettings, now =
       showSignIn,
       signOut,
       openProperty,
+      keptProperty,
       today: () => manilaDate(clock()),
       now: clock,
     };
@@ -472,6 +504,7 @@ export function AppStateProvider({ platform, initialUser, initialSettings, now =
     showSignIn,
     signOut,
     openProperty,
+    keptProperty,
     clock,
   ]);
 
@@ -538,4 +571,15 @@ export function useNotify(): Notify {
   const notify = useContext(NotifyContext);
   if (!notify) throw new Error('useNotify() needs an <AppStateProvider> above it.');
   return notify;
+}
+
+/** The listing a link opens, from its href ("/property/<id>", or with a "#" router's prefix); null for any other page. */
+export function listingOf(href: string): string | null {
+  const match = /(?:^|[/#])property\/([^/?#]+)\/?(?:[?#].*)?$/.exec(href);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]!);
+  } catch {
+    return null;
+  }
 }

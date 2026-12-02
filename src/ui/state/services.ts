@@ -1,5 +1,6 @@
 import { createBackend, type Action, type Backend, type Payload, type Reply } from '@/core/backend';
 import { createDirectory, type Directory } from '@/core/directory';
+import { createPrefetcher, type Prefetcher } from '@/core/prefetch';
 import { readServerInfo, serverVersionStatus } from '@/core/session';
 import { createTracker, type Tracker } from '@/core/tracker';
 import type { Highlight } from '@/core/highlights';
@@ -123,8 +124,19 @@ export interface Services {
    * Never rejects.
    */
   startDirectory(): Promise<void>;
-  /** A listing as this person may see it: see `forViewer`. */
-  openProperty(id: string, viewer: User): Promise<PropertyDetail>;
+  /**
+   * A listing as this person may see it: see `forViewer`. What is kept is
+   * used unless a refresh made it stale or it is older than `maxAgeMs`.
+   */
+  openProperty(id: string, viewer: User, maxAgeMs?: number): Promise<PropertyDetail>;
+  /**
+   * The listing kept in memory, as this person may see it, without asking the
+   * server: null when none is. `fresh` is false once it is older than
+   * `maxAgeMs` or a refresh made it stale: show it, and read it again.
+   */
+  keptProperty(id: string, viewer: User, maxAgeMs: number): { readonly detail: PropertyDetail; readonly fresh: boolean } | null;
+  /** Reads listings ahead of their being opened, a few at a time (D45). */
+  readonly prefetch: Prefetcher;
   /**
    * Claude's reword of a posting text (AID-129), through Post-It's `paraphrase`
    * function on the hub's key and within the hub's limits. Send only what Copy
@@ -142,6 +154,8 @@ export function createServices(
   now: () => number,
   /** Firebase, when sign-in goes by account: its token is sent instead of a key. Null: by key. */
   getFirebase: () => FirebaseAccess | null = () => null,
+  /** Starts a photo thumbnail loading ahead of its page. Default: an Image, so the WebView caches it. */
+  loadImage: ((url: string) => void) | undefined = defaultLoadImage,
 ): Services {
   // The link and the credential are read before every call, so a new sign-in's
   // apply at once and neither lives in React state.
@@ -190,6 +204,12 @@ export function createServices(
     }
   }
   const directory = createDirectory({ backend, store: p, now });
+  const prefetch = createPrefetcher({
+    read: (id) => directory.detail(id),
+    has: (id) => directory.peekDetail(id) !== undefined,
+    loadImage,
+    now,
+  });
   const raw = createTracker({ backend });
 
   const posts = createRemote(() => raw.posts(), now);
@@ -326,9 +346,17 @@ export function createServices(
       await refreshDirectory();
     },
 
-    async openProperty(id, viewer) {
-      return forViewer(await directory.detail(id), viewer);
+    async openProperty(id, viewer, maxAgeMs) {
+      return forViewer(await directory.detail(id, maxAgeMs), viewer);
     },
+
+    keptProperty(id, viewer, maxAgeMs) {
+      const kept = directory.peekDetail(id);
+      if (!kept) return null;
+      return { detail: forViewer(kept.detail, viewer), fresh: !kept.stale && now() - kept.fetchedAt < maxAgeMs };
+    },
+
+    prefetch,
 
     async reword(text) {
       const firebase = getFirebase();
@@ -346,6 +374,7 @@ export function createServices(
     },
 
     forget() {
+      prefetch.clear();
       directory.clear();
       posts.reset();
       assignments.reset();
@@ -359,6 +388,14 @@ export function createServices(
       savedFolders.set(new Map());
     },
   };
+}
+
+/** A thumbnail asked for by an Image the page never shows: the WebView keeps it for when the page does. */
+function defaultLoadImage(url: string): void {
+  if (typeof Image === 'undefined') return;
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = url;
 }
 
 function sameRules(a: ServerRules | null, b: ServerRules | null): boolean {

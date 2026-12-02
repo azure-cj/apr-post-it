@@ -9,7 +9,7 @@ Neither, uniformly. There are four kinds of data and they want three different a
 | Data | Size | Policy | Why |
 |---|---|---|---|
 | Property index (id, name, category, photo count) | ~200 KB for 1,474 listings | **Cached on disk**, refreshed on launch and every 15 min | The search box has to be instant as you type. A network round trip per keystroke is not an option. |
-| Posting text | 1–3 KB each | **Kept in memory only**, until the list is next refreshed | Fetched when a property is opened, and the server re-reads the document live, so a typo fixed in Drive a minute ago is already gone. Never written to disk: it includes the internal section (D1, D16). |
+| Posting text | 1–3 KB each | **Kept in memory only**, until sign-out | Read ahead for the listings likely opened next, shown at once when opened, and read again behind it when older than 30 s (D45). The server re-reads the document live, so a typo fixed in Drive a minute ago is already gone. Never written to disk: it includes the internal section (D1, D16). |
 | Photos — thumbnails | ~50 KB each | **Cached on disk, keyed by Drive file id** | Shown while browsing. Re-downloading 15 thumbnails every time someone opens a property is pure waste; they almost never change. |
 | Photos — full size | 2–5 MB each | **Not cached. Downloaded on demand** to `Downloads\APG Post-It\<property>\` | This is not a cache, it is the deliverable: the intern picks those files in the Facebook upload dialog. Caching 60 MB per property to also copy it elsewhere would be silly. |
 | Tracker rows (Posts, Assignments) | small | **Never cached authoritatively.** Read on open, poll while a screen is up | These change because of *other people's* actions. A stale queue or tracker is worse than a slow one. Nothing is lost by not caching: the cooldown decision is made server-side, so a stale local copy can never cause a wrong write — only a briefly stale view. |
@@ -24,20 +24,21 @@ that is in the operating system's credential store.
 follow a roaming profile around.
 
 **Invalidation** is by time. The list is refreshed on launch and every 15 minutes, and a refresh
-that succeeds drops every property detail held in memory, so the next one opened is fetched
-again (`src/core/directory.ts`). The directory sheet carries no `modifiedTime` to compare.
+that succeeds marks every property detail held in memory stale: it still opens at once, and is
+read again behind it (`src/core/directory.ts`, D45). The directory sheet carries no `modifiedTime` to compare.
 
 **Size** is capped — prune the oldest thumbnails past ~500 MB. Nothing else is big enough to matter.
 
 **Internal text never reaches the disk.** An intern's reply never contains it: the server leaves
 it out, decided by the key's role and never by the request (see `server/README.md`).
-A manager's is held in memory only, forgotten when the list is refreshed or the key changes, so
+A manager's is held in memory only, forgotten on sign-out or when the key changes, so
 a stolen laptop does not hand over every commission figure.
 
 ### What this buys
 
 The app opens showing yesterday's index immediately, then quietly refreshes. Search never waits
-on the network. Opening a property costs one small request. The connection dropping means
+on the network. Opening a property shows what was read ahead at once, then costs one
+small request behind it (D45). The connection dropping means
 "photos unavailable", not a dead app.
 
 ## 2. Getting the information out of the document

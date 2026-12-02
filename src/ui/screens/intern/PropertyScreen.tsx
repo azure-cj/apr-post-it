@@ -87,6 +87,14 @@ const backPaths: Record<NavKey, string> = {
   settings: paths.settings,
 };
 
+/** A listing read less than this long ago (ms) is shown without asking the server again (D45). */
+const DETAIL_FRESH_MS = 30_000;
+
+/** The same listing, field for field: a read behind the kept copy that changed nothing re-renders nothing. */
+function sameDetail(a: PropertyDetail, b: PropertyDetail): boolean {
+  return a === b || JSON.stringify(a) === JSON.stringify(b);
+}
+
 /** Alt+key shortcuts, by KeyboardEvent.code so they hold whatever the keyboard layout. */
 const SHORTCUTS = { copy: 'KeyC', photos: 'KeyP', log: 'KeyL', flyer: 'KeyF' } as const;
 
@@ -119,26 +127,36 @@ function PropertyPage({ id }: { readonly id: string }) {
   useDirectoryList(); // re-render when the list arrives, for the name below
   const summary = app.directory.get(id);
 
-  const [load, setLoad] = useState<Load>({ status: 'loading' });
+  // What is kept (read ahead, or opened before) shows at once; the server is
+  // asked again behind it when it is older than DETAIL_FRESH_MS (D45).
+  const { openProperty, keptProperty } = app;
+  const [load, setLoad] = useState<Load>(() => {
+    const kept = keptProperty(id, DETAIL_FRESH_MS);
+    return kept ? { status: 'ready', detail: kept.detail } : { status: 'loading' };
+  });
   const [attempt, setAttempt] = useState(0);
-  const { openProperty } = app;
   useEffect(() => {
     let current = true;
-    setLoad({ status: 'loading' });
-    openProperty(id).then(
+    // Try again asks the server, whatever is kept.
+    const kept = attempt === 0 ? keptProperty(id, DETAIL_FRESH_MS) : null;
+    setLoad((shown) => (kept ? (shown.status === 'ready' ? shown : { status: 'ready', detail: kept.detail }) : { status: 'loading' }));
+    openProperty(id, DETAIL_FRESH_MS).then(
       (detail) => {
-        if (current) setLoad({ status: 'ready', detail });
+        // The same as shown: nothing moves under the person's hands.
+        if (current) setLoad((shown) => (shown.status === 'ready' && sameDetail(shown.detail, detail) ? shown : { status: 'ready', detail }));
       },
       (err: unknown) => {
-        if (current) {
-          setLoad({ status: 'failed', error: sentenceOf(err), gone: err instanceof BackendError && err.code === 'notfound' });
-        }
+        if (!current) return;
+        const gone = err instanceof BackendError && err.code === 'notfound';
+        // A read behind a kept copy that failed leaves the copy: the next open tries again.
+        if (kept && !gone) return;
+        setLoad({ status: 'failed', error: sentenceOf(err), gone });
       },
     );
     return () => {
       current = false;
     };
-  }, [openProperty, id, attempt]);
+  }, [openProperty, keptProperty, id, attempt]);
 
   const posts = usePosts();
   const loaded = load.status === 'ready' ? load.detail : null;

@@ -11,6 +11,7 @@ import type { Platform } from '../platform';
 import { createBackend, type BackendDeps } from './backend';
 import {
   CACHE_KEY,
+  MAX_KEPT_DETAILS,
   createDirectory,
   folderLine,
   normalizeForSearch,
@@ -482,6 +483,55 @@ describe('a property\'s detail', () => {
     await directory.detail('1AbC');
 
     expect(sent.map((s) => s['action'])).toEqual(['property', 'properties', 'property']);
+  });
+
+  it('is still there to show after a refresh, marked stale, and read again when asked for (D45)', async () => {
+    let clock = 1_000;
+    const { post, sent } = scripted((body: Wire) => (body['action'] === 'properties' ? TWO : MANAGER_DETAIL));
+    const directory = directoryOver(post, { now: () => clock });
+
+    expect(directory.peekDetail('1AbC')).toBeUndefined();
+    const first = await directory.detail('1AbC');
+    expect(directory.peekDetail('1AbC')).toEqual({ detail: first, fetchedAt: 1_000, stale: false });
+
+    clock = 2_000;
+    await directory.refresh();
+    expect(directory.peekDetail('1AbC')).toEqual({ detail: first, fetchedAt: 1_000, stale: true });
+
+    await directory.detail('1AbC');
+    expect(directory.peekDetail('1AbC')).toMatchObject({ fetchedAt: 2_000, stale: false });
+    expect(sent.map((s) => s['action'])).toEqual(['property', 'properties', 'property']);
+  });
+
+  it('is read again when older than asked for, and kept as it was otherwise', async () => {
+    let clock = 0;
+    const { post, sent } = scripted(MANAGER_DETAIL);
+    const directory = directoryOver(post, { now: () => clock });
+
+    await directory.detail('1AbC');
+    clock = 20_000;
+    await directory.detail('1AbC', 30_000);
+    expect(sent).toHaveLength(1);
+
+    clock = 30_000;
+    await directory.detail('1AbC', 30_000);
+    expect(sent).toHaveLength(2);
+    await directory.detail('1AbC'); // no age given: whatever is kept
+    expect(sent).toHaveLength(2);
+  });
+
+  it('keeps only the most recently read when there are very many', async () => {
+    const { post } = scripted((body: Wire) => ({
+      ok: true,
+      property: { ...(MANAGER_DETAIL.property as Wire), id: body['id'] },
+    }));
+    const directory = directoryOver(post);
+
+    for (let i = 0; i <= MAX_KEPT_DETAILS; i++) await directory.detail(`id${i}`);
+
+    expect(directory.peekDetail('id0')).toBeUndefined();
+    expect(directory.peekDetail('id1')).toBeDefined();
+    expect(directory.peekDetail(`id${MAX_KEPT_DETAILS}`)).toBeDefined();
   });
 
   it('is never handed to the next person on this PC', async () => {

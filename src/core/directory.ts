@@ -12,9 +12,11 @@
  *   that does not parse — or an empty list where there was a full one, which is
  *   what the directory sheet looks like mid-rebuild — leaves the old list in
  *   memory and on disk.
- * - A property's detail is fetched once and kept in memory until the next
- *   successful refresh, or until the key changes. It never goes to disk: for a
- *   manager it carries the internal text (DECISIONS D1).
+ * - A property's detail is fetched once and kept in memory until sign-out, or
+ *   until the key changes. A successful refresh marks every kept detail stale:
+ *   it can still be shown at once, and the next `detail()` reads it again
+ *   (D45). It never goes to disk: for a manager it carries the internal text
+ *   (DECISIONS D1).
  * - Search runs over a haystack built once per list, so a keystroke costs a few
  *   `includes` per row and allocates little more than the result.
  */
@@ -64,7 +66,7 @@ export interface Directory {
   /**
    * Fetches the list from the server now. Replaces what is kept only when the
    * new list was read in full; otherwise rejects and the old list stays.
-   * A successful refresh also forgets every fetched detail.
+   * A successful refresh also marks every kept detail stale (D45).
    */
   refresh(): Promise<readonly Property[]>;
 
@@ -96,8 +98,18 @@ export interface Directory {
   /** The categories and listing types in the list, for the filter chips. */
   facets(): Facets;
 
-  /** A property's text, photos and checks. Fetched once, then kept until a refresh. */
-  detail(id: string): Promise<PropertyDetail>;
+  /**
+   * A property's text, photos and checks. Fetched once, then kept: read again
+   * when a refresh has made it stale, or when it is older than `maxAgeMs`.
+   */
+  detail(id: string, maxAgeMs?: number): Promise<PropertyDetail>;
+
+  /**
+   * The detail kept in memory, stale or not, with when it was read; undefined
+   * when none is. Never makes a request. Kept details are the signed-in
+   * person's: every sign-in and sign-out clears them.
+   */
+  peekDetail(id: string): KeptDetail | undefined;
 
   /** Called whenever the list in memory changes. Returns the way to stop. */
   subscribe(listener: () => void): () => void;
@@ -105,6 +117,18 @@ export interface Directory {
   /** Forgets everything in memory — on sign-out. The disk copy holds nothing private and stays. */
   clear(): void;
 }
+
+/** A detail held in memory, and how old it is. */
+export interface KeptDetail {
+  readonly detail: PropertyDetail;
+  /** When it was read (ms since 1970). */
+  readonly fetchedAt: number;
+  /** A refresh of the list came after it: show it, but read it again. */
+  readonly stale: boolean;
+}
+
+/** Details kept in memory at most: the oldest read is dropped first. */
+export const MAX_KEPT_DETAILS = 200;
 
 /** Where the list is kept, and the shape it is kept in. Bump the version to drop old copies. */
 export const CACHE_KEY = 'postit.directory';
@@ -420,7 +444,8 @@ export function createDirectory(deps: DirectoryDeps): Directory {
     readonly result: readonly Property[];
   } | null = null;
 
-  const details = new Map<string, PropertyDetail>();
+  /** In the order they were read: the first is the oldest. */
+  const details = new Map<string, KeptDetail>();
   const detailsInFlight = new Map<string, Promise<PropertyDetail>>();
   /** Whose details those are: backend.identity() when they were fetched. */
   let detailsOwner: string | null = null;
@@ -507,8 +532,8 @@ export function createDirectory(deps: DirectoryDeps): Directory {
           );
         }
       }
-      // A new list: details are fetched again when next opened.
-      details.clear();
+      // A new list: details are read again when next opened, shown meanwhile.
+      for (const [key, kept] of details) if (!kept.stale) details.set(key, { ...kept, stale: true });
       detailsInFlight.clear();
       apply(next);
       if (next.list.length > 0) await writeDisk(next);
@@ -528,8 +553,18 @@ export function createDirectory(deps: DirectoryDeps): Directory {
     // Kept only if the same person is still asking — a manager's copy holds the
     // internal text and must never be handed to the next person on this PC.
     const stillAsking = await backend.identity();
-    if (stillAsking === who && detailsOwner === who) details.set(id, detail);
+    if (stillAsking === who && detailsOwner === who) keep(id, detail);
     return detail;
+  }
+
+  function keep(id: string, detail: PropertyDetail): void {
+    details.delete(id); // to the end: the newest
+    details.set(id, { detail, fetchedAt: now(), stale: false });
+    while (details.size > MAX_KEPT_DETAILS) {
+      const oldest = details.keys().next().value;
+      if (oldest === undefined) break;
+      details.delete(oldest);
+    }
   }
 
   /** The disk copy when there is one, else the server. */
@@ -596,7 +631,7 @@ export function createDirectory(deps: DirectoryDeps): Directory {
       return (index.facets ??= buildFacets(index.list));
     },
 
-    async detail(id): Promise<PropertyDetail> {
+    async detail(id, maxAgeMs = Infinity): Promise<PropertyDetail> {
       if (!id.trim()) throw new UserFacingError('Choose a property first.');
       const who = await backend.identity();
       if (who !== detailsOwner) {
@@ -604,7 +639,7 @@ export function createDirectory(deps: DirectoryDeps): Directory {
         detailsOwner = who;
       }
       const kept = details.get(id);
-      if (kept) return kept;
+      if (kept && !kept.stale && now() - kept.fetchedAt < maxAgeMs) return kept.detail;
       const pending = detailsInFlight.get(id);
       if (pending) return pending;
 
@@ -615,6 +650,8 @@ export function createDirectory(deps: DirectoryDeps): Directory {
       });
       return p;
     },
+
+    peekDetail: (id) => details.get(id),
 
     subscribe(listener): () => void {
       listeners.add(listener);
