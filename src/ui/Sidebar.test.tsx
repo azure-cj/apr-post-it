@@ -44,7 +44,7 @@ describe('the sidebar', () => {
 
   it('gives an admin Tracker, Assign, Records, Properties and Settings, and no list of people', async () => {
     renderApp({ platform: server(), user: admin, path: '/tracker' });
-    expect(navNames()).toEqual(['Tracker', 'Assign', 'Records', 'Properties', 'Virtual office', 'Settings']);
+    expect(navNames()).toEqual(['Tracker', 'Assign', 'Records', 'Properties', 'Marketing', 'Settings']);
     // The agents' week is in Records (1.1.10), not an item of its own.
     expect(screen.queryByRole('link', { name: 'Agents' })).toBeNull();
     const records = screen.getByRole('link', { name: 'Records' });
@@ -68,7 +68,7 @@ describe('the sidebar', () => {
     const platform = server();
     renderApp({ platform, user: intern, path: '/queue' });
     await screen.findByRole('heading', { level: 1, name: 'My queue' });
-    expect(navNames()).toEqual(['Tracker', 'My queue', 'Properties', 'Virtual office', 'Settings']);
+    expect(navNames()).toEqual(['Tracker', 'My queue', 'Properties', 'Marketing', 'Settings']);
     expect(screen.queryByRole('link', { name: 'Agents' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Collapse sidebar' })).toBeTruthy();
     expect(platform.posts.map((p) => p.action)).not.toContain('team');
@@ -84,7 +84,7 @@ describe('the sidebar', () => {
       ],
     };
     renderApp({ platform: server({ assignments: theirs }), user: admin, path: '/tracker' });
-    await waitFor(() => expect(navNames()).toEqual(['Tracker', 'Assign', 'Records', 'My queue', 'Properties', 'Virtual office', 'Settings']));
+    await waitFor(() => expect(navNames()).toEqual(['Tracker', 'Assign', 'Records', 'My queue', 'Properties', 'Marketing', 'Settings']));
     const link = within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: /My queue/ });
     expect(link.textContent).toContain('1 left in your queue this week');
 
@@ -118,7 +118,7 @@ describe('the sidebar', () => {
       },
     });
     renderApp({ platform, user: admin, path: '/tracker' });
-    await waitFor(() => expect(navNames()).toEqual(['Tracker', 'Assign', 'Records', 'My queue', 'Properties', 'Virtual office', 'Settings']));
+    await waitFor(() => expect(navNames()).toEqual(['Tracker', 'Assign', 'Records', 'My queue', 'Properties', 'Marketing', 'Settings']));
     const link = within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: /My queue/ });
     expect(link.textContent).not.toContain('left in your queue');
 
@@ -131,7 +131,7 @@ describe('the sidebar', () => {
     expect(navNames()).toContain('My queue');
     expect(screen.getByRole('link', { name: /My queue/ }).getAttribute('aria-current')).toBe('page');
     await userEvent.click(screen.getByRole('link', { name: 'Properties' }));
-    await waitFor(() => expect(navNames()).toEqual(['Tracker', 'Assign', 'Records', 'Properties', 'Virtual office', 'Settings']));
+    await waitFor(() => expect(navNames()).toEqual(['Tracker', 'Assign', 'Records', 'Properties', 'Marketing', 'Settings']));
   });
 
   it("feeds the team's admins to Assign's picker too, after the agents, and marks yours (D31)", async () => {

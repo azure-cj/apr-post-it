@@ -1,0 +1,232 @@
+// @vitest-environment jsdom
+/**
+ * Marketing (1.1.10): Virtual office, Hiring and Company under one sidebar
+ * item. Hiring's posts follow its roles and are edited by an admin only;
+ * Company's quotes and captions are written by Claude through `marketingWords`,
+ * and come from the written list when Claude can't. jsdom can't draw a poster,
+ * so the picture-making is stood in for by a tiny PNG.
+ */
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createFakePlatform } from '@/platform/fake';
+import type { FirebaseAccess } from '@/platform/firebase';
+import { fakeServer, intern, manager, renderApp, TEAM } from '../../state/testing';
+import { paths } from '../../state';
+
+vi.mock('html-to-image', () => ({
+  toBlob: async () => new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])], { type: 'image/png' }),
+}));
+
+/** This PC's storage, fresh for each test (the test window has none of its own). */
+function memoryStorage(): Storage {
+  const kept = new Map<string, string>();
+  return {
+    get length() {
+      return kept.size;
+    },
+    key: (i) => [...kept.keys()][i] ?? null,
+    getItem: (k) => kept.get(k) ?? null,
+    setItem: (k, v) => void kept.set(k, String(v)),
+    removeItem: (k) => void kept.delete(k),
+    clear: () => kept.clear(),
+  };
+}
+beforeEach(() => vi.stubGlobal('localStorage', memoryStorage()));
+afterEach(() => vi.unstubAllGlobals());
+
+const text = () => screen.getByRole('group', { name: 'The posting text' }).textContent!;
+const stage = () => document.querySelector<HTMLElement>('.mk-stage')!;
+
+type Words = (data: Record<string, unknown>) => Promise<unknown>;
+
+/** Firebase with one account signed in, whose `marketingWords` answers with `words`. Records what it was sent. */
+function fakeFirebase(words: Words): FirebaseAccess & { readonly sent: Record<string, unknown>[] } {
+  const sent: Record<string, unknown>[] = [];
+  return {
+    target: 'emulator',
+    sent,
+    watch(changed) {
+      queueMicrotask(() => changed({ uid: 'uid-jan', email: 'jan@example.com', name: intern.name }));
+      return () => undefined;
+    },
+    role: async () => 'agent',
+    signIn: async () => undefined,
+    signOut: async () => undefined,
+    changePassword: async () => undefined,
+    token: async () => ({ uid: 'uid-jan', token: 'token-for-jan' }),
+    async call<T>(name: string, data: object = {}) {
+      if (name !== 'marketingWords') throw new Error(`not used: ${name}`);
+      sent.push(data as Record<string, unknown>);
+      return (await words(data as Record<string, unknown>)) as T;
+    },
+  };
+}
+const withClaude = (words: Words) => {
+  const firebase = fakeFirebase(words);
+  const platform = createFakePlatform({ key: 'test-key', firebase, replies: { posts: { ok: true, posts: [] }, assignments: { ok: true, assignments: [] }, team: TEAM } });
+  return { firebase, platform };
+};
+/** A function's refusal, as Firebase's SDK throws it. */
+const refused = (code: string, message: string) => Object.assign(new Error(message), { code: `functions/${code}` });
+
+describe('Marketing', () => {
+  it('is one sidebar item with three places to make posts', async () => {
+    renderApp({ platform: fakeServer(), path: paths.marketing });
+    expect(await screen.findByRole('heading', { name: 'Marketing', level: 1 })).toBeTruthy();
+    const marketing = screen.getAllByRole('link', { name: 'Marketing' });
+    expect(marketing.some((l) => l.getAttribute('aria-current') === 'page')).toBe(true);
+    await userEvent.click(screen.getByRole('link', { name: /Hiring/ }));
+    expect(await screen.findByRole('heading', { name: 'Hiring', level: 1 })).toBeTruthy();
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', { name: 'Marketing' }));
+    await userEvent.click(await screen.findByRole('link', { name: /Company/ }));
+    expect(await screen.findByRole('heading', { name: 'Company', level: 1 })).toBeTruthy();
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', { name: 'Marketing' }));
+    await userEvent.click(await screen.findByRole('link', { name: /Virtual office/ }));
+    expect(await screen.findByRole('heading', { name: 'Virtual office', level: 1 })).toBeTruthy();
+  });
+});
+
+describe('Hiring', () => {
+  it("shows an agent each role's post as it ships, with no Edit", async () => {
+    renderApp({ platform: fakeServer(), path: paths.hiring });
+    expect(await screen.findByRole('heading', { name: 'Hiring', level: 1 })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Edit the post' })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Marketing Interns' }).getAttribute('aria-selected')).toBe('true');
+    expect(text().startsWith('LAUNCH YOUR MARKETING CAREER WITH US!')).toBe(true);
+    expect(text()).toContain('Send your resume to hrjheane@gmail.com');
+
+    await userEvent.click(screen.getByRole('tab', { name: 'IT Interns' }));
+    expect(text().startsWith('LEVEL UP YOUR TECH CAREER WITH US!')).toBe(true);
+    // IT's own posters, and the one with all three roles.
+    const designs = within(screen.getByRole('group', { name: 'Choose a design' })).getAllByRole('button');
+    expect(designs.length).toBeGreaterThan(1);
+    expect(stage().textContent).toContain('IT');
+  });
+
+  it('copies the text as shown, and ends it with hashtags when asked', async () => {
+    const platform = fakeServer();
+    renderApp({ platform, path: paths.hiring });
+    await screen.findByRole('heading', { name: 'Hiring', level: 1 });
+    const said = text();
+    await userEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    await waitFor(() => expect(platform.copied).toEqual([said]));
+    expect(await screen.findByText('Copied. Paste it into your post, then copy the picture.')).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'End with hashtags' }));
+    expect(text()).toContain('#WeAreHiring #Internship #MarketingIntern');
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy();
+  });
+
+  it('lets an admin edit a role once: the text and the posters follow, and this PC keeps it', async () => {
+    renderApp({ platform: fakeServer(), user: manager, path: paths.hiring });
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit the post' }));
+    const editor = screen.getByRole('region', { name: 'Edit the post' });
+    fireEvent.change(within(editor).getByLabelText('Role on the posters'), { target: { value: 'Design Interns' } });
+    fireEvent.change(within(editor).getByLabelText('Headline'), { target: { value: 'Design with us!' } });
+    expect(text().startsWith('DESIGN WITH US!')).toBe(true);
+    expect(screen.getByRole('tab', { name: 'Design Interns' })).toBeTruthy();
+    expect(stage().textContent).toMatch(/Design/);
+    expect(JSON.parse(localStorage.getItem('postit.hiring')!).roles.marketing.title).toBe('Design Interns');
+
+    await userEvent.click(within(editor).getByRole('button', { name: 'Back to the original' }));
+    expect(text().startsWith('LAUNCH YOUR MARKETING CAREER WITH US!')).toBe(true);
+  });
+
+  it("never shows an agent what an admin changed on this PC", async () => {
+    localStorage.setItem('postit.hiring', JSON.stringify({ roles: { marketing: { title: 'Changed', headline: 'Changed' } } }));
+    renderApp({ platform: fakeServer(), path: paths.hiring });
+    expect(await screen.findByRole('tab', { name: 'Marketing Interns' })).toBeTruthy();
+    expect(text().startsWith('LAUNCH YOUR MARKETING CAREER WITH US!')).toBe(true);
+  });
+
+  it('copies the chosen poster, and saves it in its own folder', async () => {
+    const platform = fakeServer();
+    renderApp({ platform, path: paths.hiring });
+    await screen.findByRole('heading', { name: 'Hiring', level: 1 });
+    await userEvent.click(screen.getByRole('button', { name: 'Copy image' }));
+    await waitFor(() => expect(platform.copiedImages).toHaveLength(1));
+    await userEvent.click(screen.getByRole('button', { name: 'Save PNG' }));
+    await waitFor(() => expect(platform.imageSaves).toHaveLength(1));
+    expect(platform.imageSaves[0]!.property).toBe('Hiring');
+    expect(platform.imageSaves[0]!.images[0]!.name).toMatch(/^Hiring – Marketing Interns – .+\.png$/);
+    expect(await screen.findByText(/saved\./)).toBeTruthy();
+  });
+});
+
+describe('Company', () => {
+  const QUOTE = { topic: 'Fresh start', headline: 'Your *fresh start* is here.', sub: 'A place that fits the life you want.', emoji: '🌿' };
+
+  it('has three captions per post to copy, and four posters', async () => {
+    const platform = fakeServer();
+    renderApp({ platform, path: paths.company });
+    expect(await screen.findByRole('heading', { name: 'Company', level: 1 })).toBeTruthy();
+    expect(text().startsWith('Every listing is someone’s next address. 🏡')).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: 'Short' }));
+    expect(text()).toContain('Yours could be one message away.');
+    await userEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    await waitFor(() => expect(platform.copied).toEqual([text()]));
+    expect(within(screen.getByRole('group', { name: 'Choose a design' })).getAllByRole('button')).toHaveLength(4);
+    expect(stage().textContent).toContain('next address');
+  });
+
+  it("asks Claude for a new quote that isn't in use, and the posters and captions take it; Undo puts it back", async () => {
+    const { firebase, platform } = withClaude(async () => QUOTE);
+    renderApp({ platform, path: paths.company });
+    await screen.findByRole('heading', { name: 'Company', level: 1 });
+    await userEvent.click(screen.getByRole('button', { name: 'New quote' }));
+    expect(await screen.findByText('New quote. The posters and captions use it now.')).toBeTruthy();
+    expect(firebase.sent[0]!.kind).toBe('quote');
+    expect(firebase.sent[0]!.avoid).toContain('Every listing is someone’s next address.');
+    expect(text().startsWith('Your fresh start is here. 🌿')).toBe(true);
+    expect(stage().textContent).toContain('fresh start');
+    expect(screen.getByRole('tab', { name: 'Fresh start' }).getAttribute('aria-selected')).toBe('true');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(text().startsWith('Every listing is someone’s next address. 🏡')).toBe(true);
+    expect((screen.getByRole('button', { name: 'Undo' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("asks Claude for a new caption in the style shown, for the post's quote", async () => {
+    const written = 'Every listing is someone’s next address. 🏡 Come and see.\n\nMessage us or email realty@alphapremiergroup.com.\n\n#AlphaPremierRealty #RealEstatePH #Home';
+    const { firebase, platform } = withClaude(async () => ({ text: written }));
+    renderApp({ platform, path: paths.company });
+    await screen.findByRole('heading', { name: 'Company', level: 1 });
+    await userEvent.click(screen.getByRole('button', { name: 'Short' }));
+    await userEvent.click(screen.getByRole('button', { name: 'New caption' }));
+    expect(await screen.findByText('New Short caption.')).toBeTruthy();
+    expect(firebase.sent).toEqual([{ kind: 'caption', style: 'short', headline: 'Every listing is someone’s next address.', sub: 'Post it like it matters. To someone, it does.', emoji: '🏡' }]);
+    expect(text()).toBe(written);
+  });
+
+  it("takes one from the written list when Claude can't, and says why", async () => {
+    const { platform } = withClaude(async () => {
+      throw refused('resource-exhausted', "This month's Claude budget is used up.");
+    });
+    renderApp({ platform, path: paths.company });
+    await screen.findByRole('heading', { name: 'Company', level: 1 });
+    const before = text();
+    await userEvent.click(screen.getByRole('button', { name: 'New quote' }));
+    expect(await screen.findByText("This month's Claude budget is used up. These words are from the list instead.")).toBeTruthy();
+    expect(text()).not.toBe(before);
+    expect(text().startsWith('Every listing is someone’s next address.')).toBe(false);
+  });
+
+  it('keeps what anyone made new on this PC, and leaves Edit to an admin', async () => {
+    const { platform } = withClaude(async () => QUOTE);
+    const first = renderApp({ platform, path: paths.company });
+    await screen.findByRole('heading', { name: 'Company', level: 1 });
+    expect(screen.queryByRole('button', { name: 'Edit the post' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'New photo' }));
+    const photo = JSON.parse(localStorage.getItem('postit.company')!).posts[0].photo as string;
+    expect(photo).not.toBe('coworking-wide');
+    first.unmount();
+
+    renderApp({ platform: fakeServer(), user: manager, path: paths.company });
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit the post' }));
+    const editor = screen.getByRole('region', { name: 'Edit the post' });
+    expect(within(editor).getByRole('button', { name: photo.replace(/-/g, ' ') }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.change(within(editor).getByLabelText('Line under it'), { target: { value: 'A new line.' } });
+    expect(stage().textContent).toContain('A new line.');
+  });
+});

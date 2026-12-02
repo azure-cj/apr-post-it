@@ -17,13 +17,21 @@ vi.mock('html-to-image', () => ({
 const stage = () => document.querySelector<HTMLElement>('.vo__stage')!;
 
 describe('Virtual office', () => {
-  it('is in every sidebar, and shows the designs with the editor closed', async () => {
+  it("is under Marketing in every sidebar, and shows the designs with the editor closed", async () => {
     renderApp({ platform: fakeServer(), path: paths.virtualOffice });
     expect(await screen.findByRole('heading', { name: 'Virtual office' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Virtual office' }).getAttribute('aria-current')).toBe('page');
+    // The sidebar's Marketing is the current section; the crumb's Marketing leads back to it.
+    const marketing = screen.getAllByRole('link', { name: 'Marketing' });
+    expect(marketing.some((l) => l.getAttribute('aria-current') === 'page')).toBe(true);
+    expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', { name: 'Marketing' })).toBeTruthy();
     expect(document.querySelectorAll('.vo__strip figure')).toHaveLength(12);
     expect(screen.queryByRole('complementary', { name: 'Edit the offer' })).toBeNull();
     expect(stage().textContent).toContain('Ortigas');
+  });
+
+  it('is still found at its old address, from before Marketing (1.1.10)', async () => {
+    renderApp({ platform: fakeServer(), path: '/virtual-office' });
+    expect(await screen.findByRole('heading', { name: 'Virtual office' })).toBeTruthy();
   });
 
   it('has the posting text, written from the offer, with one Copy (1.1.10)', async () => {

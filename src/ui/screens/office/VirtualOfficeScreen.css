@@ -3,12 +3,12 @@
 .page.vo { max-width: none; padding-bottom: 0; }
 .vo__header { margin-bottom: var(--space-8); }
 
-/* One screen, laid out as a listing's page is: the words left, the picture right. JS sets the height to fill the window. */
+/* One screen: the words in a slim column on the left, the picture as big as fits on the right. JS sets the height to fill the window. */
 .page-header.vo__header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-6) var(--space-10); }
 .vo__title { display: grid; gap: var(--space-2); min-width: 0; }
 .vo__body {
   display: grid;
-  grid-template-columns: minmax(340px, 5fr) minmax(0, 6fr);
+  grid-template-columns: minmax(320px, 380px) minmax(0, 1fr);
   gap: var(--space-10);
   min-height: 0;
 }
@@ -17,16 +17,18 @@
 @media (max-width: 959px) {
   .vo__body { grid-template-columns: 1fr; }
   .vo__main { overflow: visible; }
+  .vo__preview { display: flex; flex-direction: column; }
   .vo__stage { height: 60vh; }
+  .vo__strip { flex-direction: row; overflow-x: auto; overflow-y: hidden; }
 }
 
 /* ---- the posting text: a listing's, with its one gold Copy */
 .vo__text {
   display: grid;
-  gap: var(--space-6);
+  gap: var(--space-5);
   min-width: 0;
   flex: none;
-  padding: var(--space-12);
+  padding: var(--space-8);
   border: var(--border-width) solid transparent;
   border-radius: var(--radius-card);
   background: var(--card-bg) padding-box, var(--card-edge) border-box;
@@ -34,8 +36,11 @@
 .vo__text-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-6) var(--space-10); }
 .vo__text-copy { min-width: 132px; }
 .vo__text-status { margin: 0; color: var(--ok-text); font-size: var(--text-meta); }
+/* Compact: a smaller size, and paragraphs a short gap apart instead of an empty line. */
 .vo__text-body {
-  padding: var(--space-10) var(--space-12);
+  padding: var(--space-6) var(--space-7);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
   border: var(--border-width) solid var(--ok-line);
   border-radius: var(--radius-row);
   background: var(--input-bg);
@@ -43,6 +48,8 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.vo__text-body p { margin: 0; }
+.vo__text-body p:not(:first-child) { margin-top: var(--space-4); }
 .vo__text-body:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 
 /* ---- the editor: tabs, one section at a time */
@@ -125,9 +132,10 @@
   background: rgba(0, 0, 0, 0.8); color: #fff; font-size: 13px; line-height: 20px; cursor: pointer;
 }
 
-/* ---- the designs: the chosen one as big as fits, then the others to pick from */
-.vo__preview { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; min-height: 0; }
-.vo__strip { display: flex; gap: var(--space-4); overflow-x: auto; padding: var(--space-2) var(--space-2) var(--space-4); flex: none; }
+/* ---- the designs: the chosen one as big as fits, the others in a rail beside it */
+.vo__preview { display: grid; grid-template-columns: minmax(0, 1fr) 132px; grid-template-rows: auto minmax(0, 1fr); gap: var(--space-5) var(--space-6); min-width: 0; min-height: 0; }
+.vo__preview > .vo__bar { grid-column: 1 / -1; }
+.vo__strip { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); overflow-x: hidden; overflow-y: auto; padding: var(--space-2); min-height: 0; }
 .vo__strip figure {
   flex: none; margin: 0; padding: var(--space-2); border-radius: var(--radius-chip); cursor: pointer;
   border: 2px solid transparent; background: var(--surface);
@@ -137,7 +145,7 @@
 .vo__strip figure:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .vo__strip .frame { overflow: hidden; border-radius: var(--radius-sm); background: #000; }
 .vo__strip .frame > .art { transform-origin: 0 0; pointer-events: none; }
-.vo__strip figcaption { margin-top: var(--space-2); max-width: 100%; color: var(--text-muted); font-size: 11px; line-height: 14px; text-align: center; white-space: nowrap; }
+.vo__strip figcaption { margin-top: var(--space-2); max-width: 104px; overflow: hidden; color: var(--text-muted); font-size: 11px; line-height: 14px; text-align: center; white-space: nowrap; text-overflow: ellipsis; }
 .vo__strip figure[aria-pressed='true'] figcaption { color: var(--gold); }
 
 .vo__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); flex: none; }
@@ -145,7 +153,7 @@
 .vo__bar b { font-weight: 600; }
 .vo__actions { display: flex; gap: var(--space-4); }
 
-.vo__stage { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+.vo__stage { min-height: 0; display: grid; place-items: center; overflow: hidden; border-radius: var(--radius-card); background: radial-gradient(80% 80% at 50% 45%, color-mix(in srgb, var(--gold) 7%, transparent), transparent 70%); }
 .vo__stage-art { overflow: hidden; border-radius: var(--radius-chip); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
 .vo__stage-art > .art { transform-origin: 0 0; }
 

@@ -1,5 +1,5 @@
 /**
- * Virtual office: the month's virtual office post, made from one offer. Laid out as a listing's page
+ * Marketing › Virtual office: the month's virtual office post, made from one offer. Laid out as a listing's page
  * is (1.1.10): the posting text on the left with Copy, the design on the right with Copy image. Edit
  * opens the offer's editor above the text, and both the text and the designs follow it. Save PNG puts
  * the chosen design in Downloads\APG Post-It\Virtual office. The offer
@@ -14,6 +14,7 @@ import logo from '../../../assets/realty-on-dark.webp';
 import designsHtml from './designs.html?raw';
 import './designs.css';
 import './VirtualOfficeScreen.css';
+import { Crumb } from '../marketing/parts';
 import { decorate, fill, peso, plansOf, postingText, PHOTO_DEFAULT, SAMPLE, type Offer } from './offer';
 
 const KEY = 'postit.virtualOffice';
@@ -178,13 +179,15 @@ export function VirtualOfficeScreen() {
   }, []);
 
   const fit = useCallback(() => {
-    // Thumbnails: all the same height. The stage: as big as fits both ways.
+    // Thumbnails: in the rail beside the stage, all fit 104 × 120; in a row (narrow windows), all 78 high.
+    // The stage: as big as fits both ways.
+    const rail = strip.current ? getComputedStyle(strip.current).flexDirection === 'column' : false;
     strip.current?.querySelectorAll<HTMLElement>('.frame').forEach((frame) => {
       const art = frame.firstElementChild as HTMLElement;
-      const scale = 78 / art.offsetHeight;
+      const scale = rail ? Math.min(104 / art.offsetWidth, 120 / art.offsetHeight) : 78 / art.offsetHeight;
       art.style.transform = `scale(${scale})`;
       frame.style.width = `${art.offsetWidth * scale}px`;
-      frame.style.height = '78px';
+      frame.style.height = `${art.offsetHeight * scale}px`;
     });
     const box = stage.current;
     const art = box?.querySelector<HTMLElement>('.art');
@@ -360,6 +363,7 @@ export function VirtualOfficeScreen() {
 
   return (
     <div className="page vo">
+      <Crumb here="Virtual office" />
       <header className="page-header vo__header">
         <div className="vo__title">
           <h1 className="page-header__title" tabIndex={-1}>Virtual office</h1>
@@ -526,7 +530,9 @@ export function VirtualOfficeScreen() {
             <p className="vo__text-status" role="status">
               {textCopied ? 'Copied. Paste it into your post, then copy the picture.' : 'Written from the offer. Ready to copy.'}
             </p>
-            <div className="vo__text-body" tabIndex={0} role="group" aria-label="The posting text">{text}</div>
+            <div className="vo__text-body" tabIndex={0} role="group" aria-label="The posting text">
+              {text.split(/(\n{2,})/).map((part, i) => (i % 2 ? <span key={i} hidden>{part}</span> : <p key={i}>{part}</p>))}
+            </div>
           </section>
         </div>
 

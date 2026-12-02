@@ -15,13 +15,17 @@ export const paths = {
   records: '/records',
   settings: '/settings',
   help: '/help',
-  virtualOffice: '/virtual-office',
+  /** Marketing: Virtual office, Hiring and Company (1.1.10). */
+  marketing: '/marketing',
+  virtualOffice: '/marketing/virtual-office',
+  hiring: '/marketing/hiring',
+  company: '/marketing/company',
 } as const;
 
 /** The nav's destinations. */
-export type NavKey = 'queue' | 'find' | 'tracker' | 'assign' | 'interns' | 'records' | 'virtual-office' | 'settings';
+export type NavKey = 'queue' | 'find' | 'tracker' | 'assign' | 'interns' | 'records' | 'marketing' | 'settings';
 
-export const navKeys: readonly NavKey[] = ['queue', 'find', 'tracker', 'assign', 'interns', 'records', 'virtual-office', 'settings'];
+export const navKeys: readonly NavKey[] = ['queue', 'find', 'tracker', 'assign', 'interns', 'records', 'marketing', 'settings'];
 
 /**
  * What a property and its log page are told about how they were reached, as

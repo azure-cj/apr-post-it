@@ -144,9 +144,35 @@ export interface Services {
    * reached, Claude off or down).
    */
   reword(text: string): Promise<string>;
+  /**
+   * A new quote for a Company post, written by Claude through Post-It's
+   * `marketingWords` function, on the hub's key and within its limits. `avoid`
+   * is the headlines already in use. Rejects with a sentence.
+   */
+  marketingQuote(avoid: readonly string[]): Promise<MarketingQuote>;
+  /** A new caption in one style for a Company post's quote, written by Claude the same way. Rejects with a sentence. */
+  marketingCaption(ask: MarketingCaptionAsk): Promise<string>;
   /** Forgets everything held for the person signing out. The key is the caller's to remove. */
   forget(): void;
 }
+
+/** A Company post's quote: its name on the switch, the headline (*stars* are gold), the line under it, one emoji. */
+export interface MarketingQuote {
+  readonly topic: string;
+  readonly headline: string;
+  readonly sub: string;
+  readonly emoji: string;
+}
+
+/** What a new Company caption is written for. */
+export interface MarketingCaptionAsk {
+  readonly style: 'story' | 'short' | 'list';
+  readonly headline: string;
+  readonly sub: string;
+  readonly emoji: string;
+}
+
+const isText = (v: unknown, max: number): v is string => typeof v === 'string' && v.trim() !== '' && v.length <= max;
 
 export function createServices(
   p: Platform,
@@ -365,12 +391,41 @@ export function createServices(
       try {
         reply = await firebase.call<{ readonly text?: unknown }>('paraphrase', { text });
       } catch (err) {
-        throw new UserFacingError(rewordFailure(err), err);
+        throw new UserFacingError(claudeFailure(err, 'post the original'), err);
       }
       if (typeof reply.text !== 'string' || !reply.text.trim()) {
         throw new UserFacingError("Claude's reword came back empty. Try again, or post the original.");
       }
       return reply.text;
+    },
+
+    async marketingQuote(avoid) {
+      const firebase = getFirebase();
+      if (!firebase) throw new UserFacingError('New words from Claude need you signed in with your account.');
+      let reply: Partial<Record<keyof MarketingQuote, unknown>>;
+      try {
+        reply = await firebase.call<Partial<Record<keyof MarketingQuote, unknown>>>('marketingWords', { kind: 'quote', avoid: [...avoid] });
+      } catch (err) {
+        throw new UserFacingError(claudeFailure(err, 'pick another'), err);
+      }
+      const { topic, headline, sub, emoji } = reply;
+      if (!isText(topic, 40) || !isText(headline, 120) || !isText(sub, 160) || !isText(emoji, 16)) {
+        throw new UserFacingError("Claude's quote came back incomplete. Try again.");
+      }
+      return { topic: topic.trim(), headline: headline.trim(), sub: sub.trim(), emoji: emoji.trim() };
+    },
+
+    async marketingCaption(ask) {
+      const firebase = getFirebase();
+      if (!firebase) throw new UserFacingError('New words from Claude need you signed in with your account.');
+      let reply: { readonly text?: unknown };
+      try {
+        reply = await firebase.call<{ readonly text?: unknown }>('marketingWords', { kind: 'caption', ...ask });
+      } catch (err) {
+        throw new UserFacingError(claudeFailure(err, 'pick another'), err);
+      }
+      if (!isText(reply.text, 3000)) throw new UserFacingError("Claude's caption came back empty. Try again.");
+      return reply.text.trim();
     },
 
     forget() {
@@ -437,19 +492,20 @@ export function forViewer(detail: PropertyDetail, viewer: User): PropertyDetail 
 }
 
 /**
- * The sentence for a reword that didn't come back. The function's refusals (a
- * limit reached, Claude switched off) are written to be shown as they are.
- * Firebase's own failures on the way there say only their code ("internal").
+ * The sentence for words from Claude that didn't come back. The functions'
+ * refusals (a limit reached, Claude switched off) are written to be shown as
+ * they are. Firebase's own failures on the way there say only their code
+ * ("internal"). `instead` is what to do meanwhile: "post the original".
  */
-function rewordFailure(err: unknown): string {
+function claudeFailure(err: unknown, instead: string): string {
   const code = typeof err === 'object' && err !== null ? (err as { readonly code?: unknown }).code : undefined;
   // Firebase's SDK ends each message with the HTTP status: "Claude is busy. … [503]".
   const raw = err instanceof Error ? err.message.trim() : '';
   const status = /\[(\d+)\]$/.exec(raw)?.[1];
   // No answer the app could read: offline, or turned away before the function ran.
-  if (status === '0') return "Couldn't reach Claude. Try again, or post the original.";
+  if (status === '0') return `Couldn't reach Claude. Try again, or ${instead}.`;
   const message = raw.replace(/\s*\[\d+\]$/, '');
   const fromFunction =
     typeof code === 'string' && code.startsWith('functions/') && message !== '' && message.toLowerCase() !== code.slice('functions/'.length);
-  return fromFunction ? message : "Claude didn't answer. Try again, or post the original.";
+  return fromFunction ? message : `Claude didn't answer. Try again, or ${instead}.`;
 }

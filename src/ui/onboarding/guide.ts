@@ -84,11 +84,35 @@ export const GUIDE: readonly GuideTopic[] = [
     id: 'virtual-office',
     group: 'Posting',
     title: 'Post a virtual office',
-    keywords: 'virtual office vo optional highlight',
+    keywords: 'virtual office vo optional highlight marketing',
     steps: [
-      'Open Virtual office in the sidebar.',
+      'Open Marketing in the sidebar, then Virtual office.',
       'Press Copy above the posting text, and paste it into your Facebook post.',
       'Pick a design on the right, press Copy image, and paste it into the same post.',
+    ],
+  },
+  {
+    id: 'hiring',
+    group: 'Posting',
+    title: 'Post a hiring post',
+    keywords: 'hiring interns job jobs apply resume marketing it hr poster',
+    steps: [
+      'Open Marketing in the sidebar, then Hiring.',
+      'Pick the role at the top: Marketing, IT or HR.',
+      'Press Copy and paste the text into your Facebook post.',
+      'Pick a poster on the right, press Copy image, and paste it into the same post.',
+    ],
+  },
+  {
+    id: 'company',
+    group: 'Posting',
+    title: 'Post about the company',
+    keywords: 'company quote caption claude new shuffle brand marketing',
+    steps: [
+      'Open Marketing in the sidebar, then Company.',
+      'Pick a post at the top, then Story, Short or List for its caption. Press Copy.',
+      'Want something fresh? Under Make it new, press New quote or New caption: Claude writes one. Undo puts it back.',
+      'Pick a poster on the right, press Copy image, and paste it into the same post.',
     ],
   },
   {
@@ -410,8 +434,17 @@ export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
     { target: 'listing-cooldown', title: 'When it was last posted', body: 'Its last posts, the date and the account. It can be posted again at any time.' },
   ],
   'virtual-office': [
-    { route: '/virtual-office', target: 'vo-text', title: 'Copy the posting text', body: 'Press Copy and paste it into your Facebook post. It is written from the offer.' },
+    { route: '/marketing/virtual-office', target: 'vo-text', title: 'Copy the posting text', body: 'Press Copy and paste it into your Facebook post. It is written from the offer.' },
     { target: 'vo-design', title: 'Then the picture', body: 'Pick a design, press Copy image, and paste it into the same post.' },
+  ],
+  hiring: [
+    { route: '/marketing/hiring', target: 'mk-text', title: 'Copy the posting text', body: 'Pick the role at the top, press Copy, and paste it into your Facebook post.' },
+    { target: 'mk-design', title: 'Then the poster', body: 'Pick a poster, press Copy image, and paste it into the same post.' },
+  ],
+  company: [
+    { route: '/marketing/company', target: 'mk-text', title: 'Copy a caption', body: 'Pick a post at the top, then Story, Short or List. Press Copy and paste it into your post.' },
+    { target: 'mk-mix', title: 'Make it new', body: 'New quote and New caption ask Claude for fresh words. Undo puts the last ones back.' },
+    { target: 'mk-design', title: 'Then the poster', body: 'Pick a poster, press Copy image, and paste it into the same post.' },
   ],
   paste: [
     { route: L, target: 'paste-drive', title: '1. Open the document', body: 'No text on this listing? Press Open in Drive, open the document, then press Ctrl+A and Ctrl+C.', optional: true },

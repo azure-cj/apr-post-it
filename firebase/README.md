@@ -8,6 +8,10 @@ hub's repo. Each repo deploys only its own codebase, so neither deletes the othe
 | Function | What it does |
 |---|---|
 | `paraphrase` | Rewords a post with Claude (`claude-haiku-5-5`) as a fresh Facebook caption in Alpha Premier Realty's style (`functions/src/prompt.ts`), on the hub's `CLAUDE_API_KEY` and within the hub's limits in `config/claude`. Each call is added to `claudeUsage` under the job `paraphrase`. |
+| `marketingWords` | Writes new words for Marketing › Company, the brand posts about Alpha Premier Realty itself (`functions/src/marketing-prompt.ts`): `{ kind: "quote", avoid? }` returns a poster quote `{ topic, headline, sub, emoji }`, and `{ kind: "caption", style, headline, sub, emoji }` (style `story`, `short` or `list`) returns `{ text }`, its Facebook caption. Same model, key and limits as `paraphrase`; each call is added to `claudeUsage` under the job `marketing`. Claude's words are checked before they are returned (no digits, one gold part, the email line, `#AlphaPremierRealty`), and words that break a rule are refused but still counted, as they were paid for. |
+
+What every function that asks Claude shares (who may call, the limits, the call, the record) is in
+`functions/src/claude.ts`.
 
 The caption ends with the agency's phone numbers and may show a per-sqm rate, and the app only accepts those
 new numbers from version 1.1.5's rebuild on (`src/core/reword.ts`). Deploy a prompt change after the app that
@@ -26,6 +30,9 @@ npm ci
 npm --prefix functions ci
 npm test
 ```
+
+`tests/limits.test.ts` and `tests/marketing-checks.test.ts` need no emulator: `npx vitest run
+tests/limits.test.ts tests/marketing-checks.test.ts` runs them without Java.
 
 `npm test` builds the functions and runs them on the emulator (project `demo-apr-listing`, which
 never reaches a real one). Claude is a stand-in on port 8799, started by the tests:
@@ -55,11 +62,11 @@ firebase deploy --only functions:post-it --project apr-listing-live
 Post-It's are ever deleted. The hub's (`default`) are left as they are.
 
 After a new `CLAUDE_API_KEY` is set (`firebase functions:secrets:set CLAUDE_API_KEY --project
-apr-listing-live`), deploy Post-It's functions again too, or Reword keeps the old key: a function
+apr-listing-live`), deploy Post-It's functions again too, or Reword and Marketing keep the old key: a function
 gets the secret's version from when it was deployed. The hub's `npm run deploy:live` only
 deploys the hub's. Revoke the old key only after both are deployed.
 
-`paraphrase` is deployed with `invoker: "public"`, so Cloud Run lets the app's call in; the
+`paraphrase` and `marketingWords` are deployed with `invoker: "public"`, so Cloud Run lets the app's call in; the
 function itself then refuses anyone not signed in as an agent or admin. It asks Firebase about
 the account on every call, so an account turned off, signed out everywhere or stripped of its
 role on the hub's People screen is refused at once, not when its sign-in runs out (D30). Every
@@ -67,6 +74,6 @@ new Post-It function should do the same. Without it, Cloud Run
 turns every call away before the function runs ("The request was not authenticated" in the
 function's log), and the app can only say it couldn't reach Claude.
 
-Before the first deploy, check the hub has no function called `paraphrase` of its own (the
-Functions list in the Firebase console). The limits are set on the hub, in `config/claude`:
+Before the first deploy, check the hub has no function called `paraphrase` or `marketingWords`
+of its own (the Functions list in the Firebase console). The limits are set on the hub, in `config/claude`:
 `on`, `dailyUsd` (per person per Manila day, default 5) and `monthlyBudgetUsd` (default 50).

@@ -1,0 +1,57 @@
+/* Company posts: the company's black and gold, after the "next address" quote post. Built on .hp-art (posters.css). */
+
+.cp { font-family: 'Montserrat', 'Poppins', sans-serif; }
+.cp h2, .cp p { text-wrap: balance; }
+.cp h2 .cp-gold--keep { white-space: nowrap; }
+.cp-gold { background: var(--hp-gold); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cp-photo { position: absolute; inset: 0; background-size: cover; background-position: center; filter: grayscale(.35); }
+.cp-dots { position: absolute; inset: 0; background-image: radial-gradient(rgba(217, 178, 90, .12) 2.5px, transparent 3px); background-size: 34px 34px; }
+.cp-mark { display: block; height: 96px; overflow: visible; background: var(--hp-gold); -webkit-background-clip: text; background-clip: text; color: transparent; font-family: 'Montserrat', sans-serif; font-size: 210px; font-weight: 900; line-height: .9; }
+.cp-mark--small { height: 64px; font-size: 150px; }
+.cp-divider { display: flex; align-items: center; gap: 14px; }
+.cp-divider i { width: 96px; height: 2px; background: linear-gradient(90deg, transparent, #d9b25a); }
+.cp-divider i:last-child { background: linear-gradient(270deg, transparent, #d9b25a); }
+.cp-divider b { width: 11px; height: 11px; border-radius: 50%; background: #d9b25a; }
+
+/* ---- Quote (square): the post you shared ---- */
+.cp-quote__shade { position: absolute; inset: 0; background: radial-gradient(75% 65% at 50% 48%, rgba(10, 10, 10, .62), rgba(10, 10, 10, .88)); }
+.cp-quote__frame { position: absolute; inset: 52px; border: 2px solid rgba(217, 178, 90, .5); border-radius: 30px; }
+.cp-quote__body { position: absolute; inset: 130px 120px 270px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; text-align: center; }
+.cp-quote__title { margin: 0; color: #fff; font-size: 80px; font-weight: 800; line-height: 1.08; letter-spacing: -1px; }
+.cp-quote__sub { margin: 0; color: #e9e2d0; font-family: 'Poppins', sans-serif; font-size: 32px; }
+.cp-quote__logo { position: absolute; bottom: 86px; left: 50%; width: 150px; transform: translateX(-50%); }
+
+/* ---- Arch (feed): the office in a gold-ringed arch, on black ---- */
+.cp-arch { background: radial-gradient(90% 60% at 50% 30%, #1d1a14, #0e0e0e 70%); color: #fff; }
+.cp-arch__photo { position: absolute; top: 110px; left: 50%; width: 720px; height: 540px; transform: translateX(-50%); border-radius: 360px 360px 28px 28px; background-size: cover; background-position: center; box-shadow: 0 0 0 14px #0e0e0e, 0 0 0 17px #d9b25a, 0 30px 80px rgba(0, 0, 0, .6); }
+.cp-arch__badge { top: 590px; left: 50%; right: auto; transform: translateX(-50%); }
+.cp-arch__body { position: absolute; top: 730px; bottom: 140px; left: 90px; right: 90px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; text-align: center; }
+.cp-arch__title { margin: 0; font-family: 'Playfair Display', serif; font-size: 76px; font-weight: 700; line-height: 1.08; }
+.cp-arch .cp-gold { font-style: italic; }
+.cp-arch__sub { margin: 0; color: #cfc6b3; font-family: 'Poppins', sans-serif; font-size: 30px; }
+.cp-arch__foot { position: absolute; left: 0; right: 0; bottom: 64px; display: flex; align-items: center; justify-content: center; gap: 14px; font-family: 'Poppins', sans-serif; font-size: 28px; font-weight: 600; }
+.cp-arch__foot { color: #f6e7a9; }
+.cp-arch__foot svg { width: 34px; height: 34px; color: #d9b25a; }
+
+/* ---- Split (square): the office on the left, the words on black ---- */
+.cp-split { background: #0e0e0e; }
+.cp-split__photo { position: absolute; inset: 0 auto 0 0; width: 500px; background-size: cover; background-position: center; filter: grayscale(.3); }
+.cp-split__fade { position: absolute; inset: 0 auto 0 0; width: 500px; background: linear-gradient(90deg, rgba(14, 14, 14, .1) 40%, #0e0e0e); }
+.cp-split__rule { position: absolute; top: 80px; bottom: 80px; left: 535px; width: 3px; background: linear-gradient(transparent, #d9b25a, transparent); }
+.cp-split__body { position: absolute; top: 90px; bottom: 170px; left: 590px; right: 70px; display: flex; flex-direction: column; justify-content: center; gap: 28px; }
+.cp-split__title { margin: 0; color: #fff; font-family: 'Playfair Display', serif; font-size: 62px; font-weight: 700; line-height: 1.12; }
+.cp-split .cp-gold { font-style: italic; }
+.cp-split__sub { margin: 0; color: #cfc6b3; font-family: 'Poppins', sans-serif; font-size: 26px; line-height: 1.35; }
+.cp-split__mail { display: inline-flex; align-items: center; gap: 10px; color: #f6e7a9; font-family: 'Poppins', sans-serif; font-size: 23px; font-weight: 600; }
+.cp-split__mail svg { flex: none; width: 28px; height: 28px; color: #d9b25a; }
+.cp-split__logo { position: absolute; right: 70px; bottom: 60px; width: 120px; }
+
+/* ---- Story: the office above, the quote below. Clear of the top 250px and bottom 300px ---- */
+.cp-story { background: #0e0e0e; }
+.cp-story__photo { position: absolute; inset: 0 0 auto 0; height: 1150px; background-size: cover; background-position: center; filter: grayscale(.3); }
+.cp-story__shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14, 14, 14, .35) 0%, rgba(14, 14, 14, .62) 35%, #0e0e0e 62%); }
+.cp-story__logo { position: absolute; top: 270px; left: 50%; width: 190px; transform: translateX(-50%); filter: drop-shadow(0 0 28px rgba(0, 0, 0, .85)); }
+.cp-story__body { position: absolute; inset: 700px 80px 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px; text-align: center; }
+.cp-story__title { margin: 0; color: #fff; font-size: 92px; font-weight: 800; line-height: 1.08; letter-spacing: -1px; }
+.cp-story__sub { margin: 0; color: #e9e2d0; font-family: 'Poppins', sans-serif; font-size: 36px; }
+.cp-story__contact strong { font-size: 42px; }

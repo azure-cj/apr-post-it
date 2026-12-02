@@ -72,7 +72,7 @@ const backLabels: Record<NavKey, string> = {
   assign: 'Assign',
   interns: 'Agents',
   records: 'Records',
-  'virtual-office': 'Virtual office',
+  marketing: 'Marketing',
   settings: 'Settings',
 };
 
@@ -83,7 +83,7 @@ const backPaths: Record<NavKey, string> = {
   assign: paths.assign,
   interns: paths.interns,
   records: paths.records,
-  'virtual-office': paths.virtualOffice,
+  marketing: paths.marketing,
   settings: paths.settings,
 };
 
