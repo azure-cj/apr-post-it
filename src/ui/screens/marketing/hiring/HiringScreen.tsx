@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button, TextInput } from '../../../components';
 import { canManage } from '@/core/types';
 import { useNotify, useUser } from '../../../state';
-import { Area, Crumb, PhotoPicker, PillRow, Posters, PostingText, useFill, type Art } from '../parts';
+import { Area, BackToMarketing, PhotoPicker, PillRow, Posters, PostingText, useFill, type Art } from '../parts';
 import { DESIGNS, RoleIcon } from './designs';
 import { caption, ORDER, ROLES, SHARED, type Role, type RoleKey, type Shared } from './roles';
 import '../marketing.css';
@@ -89,7 +89,7 @@ export function HiringScreen() {
 
   return (
     <div className="page mk">
-      <Crumb here="Hiring" />
+      <BackToMarketing />
       <header className="page-header mk__header">
         <div className="mk__title">
           <h1 className="page-header__title" tabIndex={-1}>

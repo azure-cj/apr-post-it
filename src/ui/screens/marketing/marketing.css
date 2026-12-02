@@ -25,11 +25,8 @@
 .mk-card__about { color: var(--text-muted); }
 .mk-card__go { margin-top: var(--space-3); color: var(--gold); font-weight: 600; }
 
-/* ---- Marketing › here */
-.mk-crumb { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); color: var(--text-muted); font-size: var(--text-meta); }
-.mk-crumb a { color: var(--info-text); text-decoration: underline; text-underline-offset: 3px; }
-.mk-crumb [aria-current] { color: var(--text-label); }
-.vo .mk-crumb { margin-bottom: var(--space-4); }
+/* ---- back to Marketing, as a listing goes back to its list */
+.mk-back { display: flex; margin-bottom: var(--space-4); }
 
 /* ---- a Hiring or Company page: one screen, the words on the left, the poster as big as fits on the right */
 .page.mk { max-width: none; padding-bottom: 0; }

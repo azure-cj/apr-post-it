@@ -10,7 +10,7 @@ import { Button, Chip, TextInput } from '../../../components';
 import { canManage } from '@/core/types';
 import { sentenceOf, useApp, useNotify, useUser } from '../../../state';
 import { photoUrl, PHOTOS } from '../shared';
-import { Area, Crumb, PhotoPicker, PillRow, Posters, PostingText, Sparkle, useFill, type Art } from '../parts';
+import { Area, BackToMarketing, PhotoPicker, PillRow, Posters, PostingText, Sparkle, useFill, type Art } from '../parts';
 import { COMPANY_DESIGNS, plain } from './designs';
 import { newCaption, newQuote, opening, withQuote, type Quote } from './ideas';
 import { CAPTION_STYLES, COMPANY_EMAIL, COMPANY_POSTS, type CaptionStyle, type CompanyPost } from './posts';
@@ -153,7 +153,7 @@ export function CompanyScreen() {
 
   return (
     <div className="page mk">
-      <Crumb here="Company" />
+      <BackToMarketing />
       <header className="page-header mk__header">
         <div className="mk__title">
           <h1 className="page-header__title" tabIndex={-1}>

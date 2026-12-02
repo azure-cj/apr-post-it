@@ -78,10 +78,10 @@ describe('Marketing', () => {
     expect(marketing.some((l) => l.getAttribute('aria-current') === 'page')).toBe(true);
     await userEvent.click(screen.getByRole('link', { name: /Hiring/ }));
     expect(await screen.findByRole('heading', { name: 'Hiring', level: 1 })).toBeTruthy();
-    await userEvent.click(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', { name: 'Marketing' }));
+    await userEvent.click(document.querySelector<HTMLAnchorElement>('.back-link')!);
     await userEvent.click(await screen.findByRole('link', { name: /Company/ }));
     expect(await screen.findByRole('heading', { name: 'Company', level: 1 })).toBeTruthy();
-    await userEvent.click(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', { name: 'Marketing' }));
+    await userEvent.click(document.querySelector<HTMLAnchorElement>('.back-link')!);
     await userEvent.click(await screen.findByRole('link', { name: /Virtual office/ }));
     expect(await screen.findByRole('heading', { name: 'Virtual office', level: 1 })).toBeTruthy();
   });

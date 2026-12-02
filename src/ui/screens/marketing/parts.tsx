@@ -5,9 +5,9 @@
  * a rail beside it. A row of pills on top picks the role or the post.
  */
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import { Link } from 'react-router-dom';
 import { toBlob } from 'html-to-image';
 import { Button, Chip } from '../../components';
+import { BackLink } from '../intern/shared';
 import { paths } from '../../state/routes';
 import { sentenceOf, useApp, useNotify } from '../../state';
 import { PHOTOS, SIZE, type Size } from './shared';
@@ -65,14 +65,12 @@ export function ScaledArt({ size, box, children, artRef }: { size: Size; box: { 
   );
 }
 
-/** Marketing › here, above the page's title. */
-export function Crumb({ here }: { here: string }) {
+/** Back to Marketing, above the page's title: the way back a listing has to its list. */
+export function BackToMarketing() {
   return (
-    <nav className="mk-crumb" aria-label="Breadcrumb">
-      <Link to={paths.marketing}>Marketing</Link>
-      <span aria-hidden="true">›</span>
-      <span aria-current="page">{here}</span>
-    </nav>
+    <div className="mk-back">
+      <BackLink to={paths.marketing}>Marketing</BackLink>
+    </div>
   );
 }
 
