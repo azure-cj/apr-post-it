@@ -5,18 +5,19 @@ import { askClaude, caller, CLAUDE_API_KEY, record, replyText, withinLimits, typ
 import {
   Broken,
   CAPTION_FORMAT,
-  CAPTION_SYSTEM,
   captionMessage,
+  captionSystem,
   checkCaption,
   checkQuote,
   jsonOf,
   QUOTE_FORMAT,
-  QUOTE_SYSTEM,
   quoteMessage,
+  quoteSystem,
   requestOf,
 } from "./marketing-prompt.js";
 
-// New words for Marketing › Company: a fresh quote for a brand poster, or a Facebook caption for one. Same key, same
+// New words for Marketing › Company: a fresh quote for a brand poster, or a Facebook caption for one; with `about`, the
+// same for a Property showcase post about one kind of property. Same key, same
 // limits and same record as paraphrase, under the job "marketing". Claude's words are checked here before the app sees
 // them (marketing-prompt.ts), so a poster never shows a number, a missing email or a second gold part.
 
@@ -48,8 +49,8 @@ export const marketingWords = onCall({ secrets: [CLAUDE_API_KEY], timeoutSeconds
       // The cap only stops a runaway reply, which is recorded and refused below.
       max_tokens: 4000,
       output_config: { effort: "low", format: asked.kind === "quote" ? QUOTE_FORMAT : CAPTION_FORMAT },
-      system: asked.kind === "quote" ? QUOTE_SYSTEM : CAPTION_SYSTEM,
-      messages: [{ role: "user", content: asked.kind === "quote" ? quoteMessage(asked.avoid) : captionMessage(asked) }],
+      system: asked.kind === "quote" ? quoteSystem(asked.about) : captionSystem(asked.about),
+      messages: [{ role: "user", content: asked.kind === "quote" ? quoteMessage(asked.avoid, asked.about) : captionMessage(asked) }],
     },
     WORDS,
   );
@@ -71,7 +72,7 @@ export const marketingWords = onCall({ secrets: [CLAUDE_API_KEY], timeoutSeconds
     return asked.kind === "quote" ? checkQuote(reply, asked.avoid) : { text: checkCaption(reply, asked) };
   } catch (err) {
     if (!(err instanceof Broken)) throw err;
-    logger.warn("Claude's marketing words broke a rule", { uid: who.uid, kind: asked.kind, rule: err.message });
+    logger.warn("Claude's marketing words broke a rule", { uid: who.uid, kind: asked.kind, about: asked.about ?? null, rule: err.message });
     throw new HttpsError("failed-precondition", CAME_OUT_WRONG);
   }
 });

@@ -65,11 +65,11 @@ export function ScaledArt({ size, box, children, artRef }: { size: Size; box: { 
   );
 }
 
-/** Back to Marketing, above the page's title: the way back a listing has to its list. */
-export function BackToMarketing() {
+/** Back to Marketing (or another of its pages), above the page's title: the way back a listing has to its list. */
+export function BackToMarketing({ to = paths.marketing, label = 'Marketing' }: { to?: string; label?: string } = {}) {
   return (
     <div className="mk-back">
-      <BackLink to={paths.marketing}>Marketing</BackLink>
+      <BackLink to={to}>{label}</BackLink>
     </div>
   );
 }
@@ -291,7 +291,24 @@ const FILTERS: readonly { key: Filter; label: string }[] = [
  * others in a rail beside it, which a size filter narrows. Save PNG puts it in
  * Downloads\APG Post-It\<folder>.
  */
-export function Posters({ arts, chosen, onChoose, folder, fileName, tour }: { arts: readonly Art[]; chosen: string; onChoose: (id: string) => void; folder: string; fileName: string; tour?: string }) {
+export function Posters({
+  arts,
+  chosen,
+  onChoose,
+  folder,
+  fileName,
+  tour,
+  wait,
+}: {
+  arts: readonly Art[];
+  chosen: string;
+  onChoose: (id: string) => void;
+  folder: string;
+  fileName: string;
+  tour?: string;
+  /** Why the poster can't be made yet ("Getting the photo…"): Save PNG and Copy image wait for it. */
+  wait?: string | null;
+}) {
   const app = useApp();
   const notify = useNotify();
   const [filter, setFilter] = useState<Filter>('all');
@@ -351,12 +368,13 @@ export function Posters({ arts, chosen, onChoose, folder, fileName, tour }: { ar
         <p>
           <b>{design.name}</b> <span className="mk-muted">{SIZE[design.size].label}</span>
           {design.badge ? <span className="mk-badge">{design.badge}</span> : null}
+          {wait ? <span className="mk-muted" role="status">{wait}</span> : null}
         </p>
         <span className="mk-actions">
-          <Button size="small" busy={busy === 'save'} disabled={busy === 'copy'} onClick={() => void savePng()}>
+          <Button size="small" busy={busy === 'save'} disabled={busy === 'copy' || Boolean(wait)} onClick={() => void savePng()}>
             {busy === 'save' ? 'Saving…' : 'Save PNG'}
           </Button>
-          <Button variant="primary" size="small" busy={busy === 'copy'} disabled={busy === 'save'} onClick={() => void copyPng()}>
+          <Button variant="primary" size="small" busy={busy === 'copy'} disabled={busy === 'save' || Boolean(wait)} onClick={() => void copyPng()}>
             {busy === 'copy' ? 'Copying…' : 'Copy image'}
           </Button>
         </span>

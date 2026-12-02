@@ -1,6 +1,7 @@
 /**
- * Marketing: ready-made posts for Facebook, in three places. Virtual office
- * (the office space for rent), Hiring (intern job posts) and Company (posts
+ * Marketing: ready-made posts for Facebook, in three places. Property
+ * showcase (a post for each kind of property, from a real listing, with
+ * Virtual office among them), Hiring (intern job posts) and Company (posts
  * about Alpha Premier Realty itself). Each card shows a few of its posters.
  */
 import { useMemo } from 'react';
@@ -8,19 +9,22 @@ import { Link } from 'react-router-dom';
 import { paths } from '../../state/routes';
 import { canManage } from '@/core/types';
 import { useUser } from '../../state';
-import { photoUrl } from './shared';
 import { ScaledArt } from './parts';
 import { DESIGNS } from './hiring/designs';
 import { ORDER, ROLES, SHARED } from './hiring/roles';
 import { loadHiring } from './hiring/HiringScreen';
 import { COMPANY_DESIGNS } from './company/designs';
 import { loadCompany } from './company/CompanyScreen';
+import { COMPANY_EMAIL } from './company/posts';
+import { loadShowcase } from './showcase/ShowcaseScreen';
+import { SHOWCASE_TYPES } from './showcase/types';
 import './marketing.css';
 
 export function MarketingScreen() {
   const canEdit = canManage(useUser());
   const { roles, shared } = useMemo(() => (canEdit ? loadHiring() : { roles: ROLES, shared: SHARED }), [canEdit]);
   const company = useMemo(loadCompany, []);
+  const showcase = useMemo(loadShowcase, []);
 
   return (
     <div className="page mk-hub">
@@ -32,14 +36,27 @@ export function MarketingScreen() {
       </header>
       <ul className="mk-hub__cards">
         <li>
-          <Link className="mk-card" to={paths.virtualOffice}>
-            <span className="mk-card__pic mk-card__pic--photo" style={{ backgroundImage: `url("${photoUrl('prestige-boardroom')}")` }} aria-hidden="true">
-              <span className="mk-card__tag">12 designs</span>
+          <Link className="mk-card" to={paths.showcase}>
+            <span className="mk-card__pic" aria-hidden="true">
+              <span className="mk-card__fan">
+                {(['cp-split', 'cp-arch', 'cp-quote'] as const).map((id, i) => {
+                  const d = COMPANY_DESIGNS.find((x) => x.id === id) ?? COMPANY_DESIGNS[i]!;
+                  const t = SHOWCASE_TYPES[[0, 4, 1][i]!]!;
+                  return (
+                    <span key={id} className={`mk-fan mk-fan--${i}`}>
+                      <ScaledArt size={d.size} box={{ w: 150, h: 200 }}>
+                        {d.draw({ post: showcase.posts[t.kind], email: COMPANY_EMAIL, kicker: t.label })}
+                      </ScaledArt>
+                    </span>
+                  );
+                })}
+              </span>
+              <span className="mk-card__tag">{SHOWCASE_TYPES.length} kinds, with Virtual office</span>
             </span>
             <span className="mk-card__text">
-              <span className="mk-card__title">Virtual office</span>
-              <span className="mk-card__about">Office space for rent in Ortigas. The posting text, and posters for the feed, stories and print.</span>
-              <span className="mk-card__go">Open Virtual office →</span>
+              <span className="mk-card__title">Property showcase</span>
+              <span className="mk-card__about">A post for each kind of property: warehouses, offices, shops, homes and the virtual office. Made from a real listing's photo.</span>
+              <span className="mk-card__go">Open Property showcase →</span>
             </span>
           </Link>
         </li>

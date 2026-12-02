@@ -15,8 +15,9 @@ export const paths = {
   records: '/records',
   settings: '/settings',
   help: '/help',
-  /** Marketing: Virtual office, Hiring and Company (1.1.10). */
+  /** Marketing: Property showcase (with Virtual office inside it), Hiring and Company (1.1.10). */
   marketing: '/marketing',
+  showcase: '/marketing/showcase',
   virtualOffice: '/marketing/virtual-office',
   hiring: '/marketing/hiring',
   company: '/marketing/company',

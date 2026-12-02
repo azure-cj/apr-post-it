@@ -100,6 +100,8 @@ describe("the request", () => {
     ["no emoji", { kind: "caption", style: "story", headline: ASKED.headline, sub: ASKED.sub, emoji: " " }, "A caption needs the quote's headline, the line under it and its emoji."],
     ["a headline too long", { kind: "caption", style: "story", ...ASKED, headline: "y".repeat(121) }, "This quote is too long for a caption."],
     ["a headline with a number", { kind: "caption", style: "story", ...ASKED, headline: "Open *7 days.*" }, "Take the numbers out of the headline first."],
+    ["a quote about another type", { kind: "quote", about: "villa" }, "Pick a property type: warehouse, office, commercial, condo or virtual office."],
+    ["a caption about a type that isn't text", { kind: "caption", style: "story", ...ASKED, about: 2 }, "Pick a property type: warehouse, office, commercial, condo or virtual office."],
   ])("refuses %s, and never asks Claude", async (_, data, message) => {
     expect(await refusal(ask(data))).toEqual({ code: "functions/invalid-argument", message });
     expect(claude.received).toHaveLength(0);
@@ -208,6 +210,54 @@ describe("a caption", () => {
   it("refuses a short caption that stops at the emoji", async () => {
     replies({ text: CAPTIONS.story.replace(/\n\nFinding[^\n]+/, "") });
     expect(await refusal(caption("short"))).toEqual(CAME_OUT_WRONG);
+  });
+});
+
+describe("a Property showcase post", () => {
+  it("tells Claude a Company post is about the brand, and nothing of a showcase", async () => {
+    await quote();
+    replies({ text: CAPTIONS.story });
+    await caption("story");
+    for (const request of claude.received) {
+      expect(String(request.body["system"])).not.toContain("Property showcase");
+      expect(JSON.stringify(request.body["messages"])).not.toContain("showcasing");
+    }
+  });
+
+  it("asks for a quote about the type, and checks it the same way", async () => {
+    replies({ ...QUOTE, topic: "Growing room", headline: "Room to store. *Room to grow.*", sub: "Warehouses for businesses on the move.", emoji: "📦" });
+    expect(await ask({ kind: "quote", about: "warehouse", avoid: ["Home starts *here.*"] })).toMatchObject({ topic: "Growing room", emoji: "📦" });
+    const [request] = claude.received;
+    expect(String(request?.body["system"])).toContain("Property showcase post about one kind of property: Warehouse");
+    expect(String(request?.body["system"])).toContain("exactly one starred part");
+    expect(request?.body["messages"]).toEqual([
+      { role: "user", content: "<in-use>\n- Home starts *here.*\n</in-use>\n\nWrite a new quote showcasing: Warehouse." },
+    ]);
+    expect((await monthDoc().get()).get("jobs")).toEqual({ marketing: { calls: 1, costUsd: 0.0002 } });
+  });
+
+  it("refuses a showcase quote with a number in it, and records what it cost", async () => {
+    replies({ ...QUOTE, sub: "Offices from fifty to 500 square meters." });
+    expect(await refusal(ask({ kind: "quote", about: "office" }))).toEqual(CAME_OUT_WRONG);
+    expect((await monthDoc().get()).get("jobs")).toEqual({ marketing: { calls: 1, costUsd: 0.0002 } });
+  });
+
+  it("asks for a caption about the type, with its hashtag", async () => {
+    const text = CAPTIONS.story.replace("#HomeSearch", "#VirtualOffice");
+    replies({ text });
+    expect(await ask({ kind: "caption", style: "story", about: "virtual", ...ASKED })).toEqual({ text });
+    const [request] = claude.received;
+    const system = String(request?.body["system"]);
+    expect(system).toContain("Property showcase post about one kind of property: Virtual office");
+    expect(system).toContain("#VirtualOffice");
+    expect(system).toContain("Message us or email realty@alphapremiergroup.com.");
+    expect(String((request?.body["messages"] as { content: string }[])[0]?.content)).toContain("showcasing: Virtual office");
+    expect((await monthDoc().get()).get("jobs")).toEqual({ marketing: { calls: 1, costUsd: 0.0002 } });
+  });
+
+  it("refuses a showcase caption without the brand hashtag", async () => {
+    replies({ text: CAPTIONS.story.replace("#AlphaPremierRealty", "#CommercialSpace") });
+    expect(await refusal(ask({ kind: "caption", style: "story", about: "commercial", ...ASKED }))).toEqual(CAME_OUT_WRONG);
   });
 });
 

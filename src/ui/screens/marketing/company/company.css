@@ -55,3 +55,13 @@
 .cp-story__title { margin: 0; color: #fff; font-size: 92px; font-weight: 800; line-height: 1.08; letter-spacing: -1px; }
 .cp-story__sub { margin: 0; color: #e9e2d0; font-family: 'Poppins', sans-serif; font-size: 36px; }
 .cp-story__contact strong { font-size: 42px; }
+
+/* The Property showcase: the type over the headline, the listing's facts under it. */
+.cp-kicker { color: #f6e7a9; font-family: 'Montserrat', sans-serif; font-size: 26px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
+.cp-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.cp-facts span { padding: 8px 22px; border: 2px solid rgba(217, 178, 90, .65); border-radius: 999px; background: rgba(0, 0, 0, .35); color: #f6e7a9; font-family: 'Poppins', sans-serif; font-size: 26px; font-weight: 600; white-space: nowrap; }
+.cp-split .cp-facts { justify-content: flex-start; }
+.cp-split .cp-facts span { font-size: 22px; padding: 6px 16px; }
+.cp-split .cp-kicker { font-size: 22px; }
+.cp-story .cp-kicker { font-size: 32px; }
+.cp-story .cp-facts span { font-size: 32px; padding: 10px 26px; }

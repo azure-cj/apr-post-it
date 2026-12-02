@@ -81,12 +81,25 @@ export const GUIDE: readonly GuideTopic[] = [
     ],
   },
   {
+    id: 'showcase',
+    group: 'Posting',
+    title: 'Post a kind of property',
+    keywords: 'showcase property warehouse office commercial condo house lot photo listing quote caption claude marketing',
+    steps: [
+      'Open Marketing in the sidebar, then Property showcase.',
+      'Pick the kind at the top: Warehouse, Office space, Commercial space, Condo / house and lot or Virtual office.',
+      "Pick the listing and the photo for the posters. Tick the box to add where, how big and sale or lease to the text; the listing's name never goes in.",
+      'Press Copy, then pick a poster on the right, press Copy image, and paste both into the same post.',
+    ],
+  },
+  {
     id: 'virtual-office',
     group: 'Posting',
     title: 'Post a virtual office',
-    keywords: 'virtual office vo optional highlight marketing',
+    keywords: 'virtual office vo optional highlight marketing showcase',
     steps: [
-      'Open Marketing in the sidebar, then Virtual office.',
+      'Open Marketing in the sidebar, then Property showcase, and pick Virtual office at the top.',
+      'For the full offer and its twelve designs, press Open the Virtual office offer.',
       'Press Copy above the posting text, and paste it into your Facebook post.',
       'Pick a design on the right, press Copy image, and paste it into the same post.',
     ],
@@ -432,6 +445,11 @@ export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
   cooldown: [
     { route: L, target: 'listing-checks', title: 'Can I post it now?', body: 'When every check has passed, go ahead, even when it was posted recently.' },
     { target: 'listing-cooldown', title: 'When it was last posted', body: 'Its last posts, the date and the account. It can be posted again at any time.' },
+  ],
+  showcase: [
+    { route: '/marketing/showcase', target: 'sc-source', title: 'Pick a listing and a photo', body: 'Pick the kind at the top, then a listing of that kind and one of its photos. Its name never goes in the post.' },
+    { target: 'mk-text', title: 'Copy the posting text', body: 'Story, Short or List. Where, how big and sale or lease are added when ticked. Press Copy.' },
+    { target: 'mk-design', title: 'Then the poster', body: 'Pick a poster, press Copy image, and paste it into the same post.' },
   ],
   'virtual-office': [
     { route: '/marketing/virtual-office', target: 'vo-text', title: 'Copy the posting text', body: 'Press Copy and paste it into your Facebook post. It is written from the offer.' },

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Marketing (1.1.10): Virtual office, Hiring and Company under one sidebar
+ * Marketing (1.1.10): Property showcase, Hiring and Company under one sidebar
  * item. Hiring's posts follow its roles and are edited by an admin only;
  * Company's quotes and captions are written by Claude through `marketingWords`,
  * and come from the written list when Claude can't. jsdom can't draw a poster,
@@ -82,8 +82,8 @@ describe('Marketing', () => {
     await userEvent.click(await screen.findByRole('link', { name: /Company/ }));
     expect(await screen.findByRole('heading', { name: 'Company', level: 1 })).toBeTruthy();
     await userEvent.click(document.querySelector<HTMLAnchorElement>('.back-link')!);
-    await userEvent.click(await screen.findByRole('link', { name: /Virtual office/ }));
-    expect(await screen.findByRole('heading', { name: 'Virtual office', level: 1 })).toBeTruthy();
+    await userEvent.click(await screen.findByRole('link', { name: /Property showcase/ }));
+    expect(await screen.findByRole('heading', { name: 'Property showcase', level: 1 })).toBeTruthy();
   });
 });
 

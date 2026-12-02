@@ -15,6 +15,7 @@ import designsHtml from './designs.html?raw';
 import './designs.css';
 import './VirtualOfficeScreen.css';
 import { BackToMarketing } from '../marketing/parts';
+import { paths } from '../../state/routes';
 import { decorate, fill, peso, plansOf, postingText, PHOTO_DEFAULT, SAMPLE, type Offer } from './offer';
 
 const KEY = 'postit.virtualOffice';
@@ -363,7 +364,7 @@ export function VirtualOfficeScreen() {
 
   return (
     <div className="page vo">
-      <BackToMarketing />
+      <BackToMarketing to={paths.showcase} label="Property showcase" />
       <header className="page-header vo__header">
         <div className="vo__title">
           <h1 className="page-header__title" tabIndex={-1}>Virtual office</h1>

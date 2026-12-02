@@ -4,7 +4,9 @@ import { HttpsError } from "firebase-functions/https";
 // itself, not about a listing. A quote is the poster's words (a headline with a gold part, a line under it, a name for
 // its tab and an emoji); a caption is the Facebook text posted with that poster. The function checks Claude's words
 // against the rules below before the app sees them (checkQuote, checkCaption), and refuses words that break them; the
-// rules are in the prompt so that it rarely happens.
+// rules are in the prompt so that it rarely happens. A request with `about` is for Marketing › Property showcase
+// instead: the same quote and caption, about one kind of property (a warehouse, an office...), kept general because the
+// app adds the listing's details (city, size, sale or lease) after the caption itself.
 
 /** The sentence every caption's call to message ends with. It has no digits, so the no-digits rule holds for it. */
 export const CALL_TO_MESSAGE = "Message us or email realty@alphapremiergroup.com.";
@@ -41,28 +43,107 @@ const RULES = `Rules (the app checks these, and refuses words that break them):
 - Never mention commission, referral fees, sharing or co-brokers.
 - Plain standard characters only. Never styled Unicode letters (bold, italic or script lookalikes), so the words are searchable and read on every device.`;
 
-export const QUOTE_SYSTEM = `${ABOUT}
+/** The kinds of property a Property showcase post is about, one post each. */
+export const PROPERTY_TYPES = ["warehouse", "office", "commercial", "condo", "virtual"] as const;
+export type PropertyType = (typeof PROPERTY_TYPES)[number];
 
-Write one new quote for a poster. The user message may list headlines already in use inside <in-use> tags: don't repeat any of them or come close to one, in wording or in idea.
+/** What Claude is told about each kind of property it showcases. Every example is digit-free and fits the limits. */
+interface Showcase {
+  /** The type's name, as the app shows it. */
+  readonly name: string;
+  /** What the type is, for Claude. */
+  readonly what: string;
+  /** Who the post is for. */
+  readonly reader: string;
+  /** What the type means to them: the post's idea. */
+  readonly angle: string;
+  /** An example topic, within QUOTE_LIMITS (one or two words). */
+  readonly topic: string;
+  /** The hashtag that fits the type, suggested but not checked. */
+  readonly tag: string;
+}
+
+const SHOWCASES: Readonly<Record<PropertyType, Showcase>> = Object.freeze({
+  warehouse: {
+    name: "Warehouse",
+    what: "warehouses",
+    reader: "businesses looking to lease or buy a warehouse",
+    angle: "room to store stock and grow, and smooth logistics and deliveries",
+    topic: "Growing room",
+    tag: "#Warehouse",
+  },
+  office: {
+    name: "Office space",
+    what: "office spaces",
+    reader: "businesses looking to lease or buy an office",
+    angle: "a place for your team to do its best work",
+    topic: "Team space",
+    tag: "#OfficeSpace",
+  },
+  commercial: {
+    name: "Commercial space",
+    what: "commercial spaces, such as shops, restaurants and showrooms",
+    reader: "business owners looking to lease or buy a commercial space",
+    angle: "a storefront where customers find you",
+    topic: "Your storefront",
+    tag: "#CommercialSpace",
+  },
+  condo: {
+    name: "Condo / house and lot",
+    what: "condos and house and lots",
+    reader: "people and families looking to buy or rent a condo or a house and lot",
+    angle: "a home, a place to settle in, raise a family or start fresh",
+    topic: "Home base",
+    tag: "#CondoForSale or #HouseAndLot",
+  },
+  virtual: {
+    name: "Virtual office",
+    what: "virtual offices: a business address in a prime business district, with mail handling, meeting rooms and coworking. Not a physical unit for sale or lease",
+    reader: "freelancers, startups and growing businesses that need a business address",
+    angle: "a prestigious address without the rent",
+    topic: "Prime address",
+    tag: "#VirtualOffice",
+  },
+});
+
+/** The paragraph that turns a Company post into a Property showcase post about one kind of property. */
+function showcaseOf(about: PropertyType, post: "quote" | "caption"): string {
+  const type = SHOWCASES[about];
+  return `This ${post} is for a Property showcase post about one kind of property: ${type.name}, meaning ${type.what}. Write it for ${type.reader}. The idea to build on: ${type.angle}. Keep it general, about the kind of property, not one listing: no place or city names, no sizes and no prices. The app adds the listing's details itself.`;
+}
+
+export function quoteSystem(about?: PropertyType): string {
+  const showcase = about ? `\n\n${showcaseOf(about, "quote")}` : "";
+  const topic = about ? `naming the quote for a tab, fitting ${SHOWCASES[about].name}` : "naming the quote for a tab";
+  const topicExample = about ? SHOWCASES[about].topic : "Next address";
+  return `${ABOUT}
+
+Write one new quote for a poster. The user message may list headlines already in use inside <in-use> tags: don't repeat any of them or come close to one, in wording or in idea.${showcase}
 
 The quote:
 - headline: a short line for the poster, at most ${QUOTE_LIMITS.headlineWords} words. Wrap 1 to ${QUOTE_LIMITS.goldWords} of its words in single stars, *like this*, to show them in gold: exactly one starred part, at most ${QUOTE_LIMITS.gold} characters between the stars, usually the end of the line. For example: Every listing is someone’s *next address.* Or: Less searching. *More living.*
 - sub: one line under the headline, at most ${QUOTE_LIMITS.sub} characters, with no stars. For example: Post it like it matters. To someone, it does.
-- topic: 1 or ${QUOTE_LIMITS.topicWords} words naming the quote for a tab, at most ${QUOTE_LIMITS.topic} characters. For example: Next address
+- topic: 1 or ${QUOTE_LIMITS.topicWords} words ${topic}, at most ${QUOTE_LIMITS.topic} characters. For example: ${topicExample}
 - emoji: exactly one emoji that fits the quote, and nothing else. For example: 🏡
 
 ${RULES}
 
 Reply with JSON only: an object with the string fields topic, headline, sub and emoji.`;
+}
 
-export const CAPTION_SYSTEM = `${ABOUT}
+export function captionSystem(about?: PropertyType): string {
+  const showcase = about ? `\n\n${showcaseOf(about, "caption")} Invite them to message us about it.` : "";
+  const tags = about
+    ? `always including ${BRAND_TAG} and one hashtag for the kind of property, such as ${SHOWCASES[about].tag}`
+    : `always including ${BRAND_TAG}`;
+  return `${ABOUT}
 
-The user message holds a poster's quote inside <quote> tags: its headline, the line under it, its emoji, the caption style wanted and the caption's first line. Write one Facebook caption to post with the poster.
+The user message holds a poster's quote inside <quote> tags: its headline, the line under it, its emoji, the caption style wanted and the caption's first line. Write one Facebook caption to post with the poster.${showcase}
 
 Every caption:
 - Starts with the first line given, exactly as written: the headline without its stars, a space, then the emoji.
 - Has a call to message that ends with exactly: ${CALL_TO_MESSAGE}
-- Then a blank line, then 3 to 5 hashtags on one line, always including ${BRAND_TAG}. No numbers in hashtags.
+- Then a blank line, then 3 to 5 hashtags on one line, ${tags}. No numbers in hashtags.
 
 The styles:
 - story: the first line, a blank line, one or two short paragraphs on why the quote matters to the reader, a blank line, then the call to message.
@@ -72,6 +153,11 @@ The styles:
 ${RULES}
 
 Reply with JSON only: an object with the caption in the string field text, its lines separated by newlines.`;
+}
+
+/** The Company prompts, about the brand. */
+export const QUOTE_SYSTEM = quoteSystem();
+export const CAPTION_SYSTEM = captionSystem();
 
 /** The shape Claude's reply is held to (structured outputs): only what the API's JSON schemas support. */
 export const QUOTE_FORMAT = {
@@ -99,15 +185,16 @@ export const CAPTION_FORMAT = {
   },
 } as const;
 
-/** What the app asks for. */
+/** What the app asks for. `about`, when set, makes it a Property showcase post about that kind of property. */
 export type MarketingRequest =
-  | { readonly kind: "quote"; readonly avoid: readonly string[] }
+  | { readonly kind: "quote"; readonly avoid: readonly string[]; readonly about?: PropertyType }
   | {
       readonly kind: "caption";
       readonly style: CaptionStyle;
       readonly headline: string;
       readonly sub: string;
       readonly emoji: string;
+      readonly about?: PropertyType;
     };
 
 export interface Quote {
@@ -121,8 +208,11 @@ export interface Quote {
 export function requestOf(data: unknown): MarketingRequest {
   const fields = typeof data === "object" && data !== null ? (data as Record<string, unknown>) : {};
   const kind = fields["kind"];
-  if (kind === "quote") return { kind, avoid: avoidOf(fields["avoid"]) };
-  if (kind !== "caption") throw new HttpsError("invalid-argument", "Ask for a quote or a caption.");
+  if (kind !== "quote" && kind !== "caption") throw new HttpsError("invalid-argument", "Ask for a quote or a caption.");
+  // Set only when asked for, so a Company request reads exactly as it always has.
+  const about = aboutOf(fields["about"]);
+  const showcase = about ? { about } : {};
+  if (kind === "quote") return { kind, avoid: avoidOf(fields["avoid"]), ...showcase };
 
   const style = fields["style"];
   if (typeof style !== "string" || !(CAPTION_STYLES as readonly string[]).includes(style)) {
@@ -139,7 +229,16 @@ export function requestOf(data: unknown): MarketingRequest {
   }
   // A caption starts with the headline and may have no digits, so a headline with one could never pass.
   if (/\p{Nd}/u.test(headline)) throw new HttpsError("invalid-argument", "Take the numbers out of the headline first.");
-  return { kind, style: style as CaptionStyle, headline, sub, emoji };
+  return { kind, style: style as CaptionStyle, headline, sub, emoji, ...showcase };
+}
+
+/** The kind of property a showcase post is about, or undefined for a Company post. */
+function aboutOf(value: unknown): PropertyType | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "string" || !(PROPERTY_TYPES as readonly string[]).includes(value)) {
+    throw new HttpsError("invalid-argument", "Pick a property type: warehouse, office, commercial, condo or virtual office.");
+  }
+  return value as PropertyType;
 }
 
 function avoidOf(value: unknown): string[] {
@@ -155,9 +254,10 @@ function avoidOf(value: unknown): string[] {
 }
 
 /** The user message for a quote. */
-export function quoteMessage(avoid: readonly string[]): string {
-  if (!avoid.length) return "Write a new quote.";
-  return `<in-use>\n${avoid.map((headline) => `- ${headline}`).join("\n")}\n</in-use>\n\nWrite a new quote.`;
+export function quoteMessage(avoid: readonly string[], about?: PropertyType): string {
+  const ask = about ? `Write a new quote showcasing: ${SHOWCASES[about].name}.` : "Write a new quote.";
+  if (!avoid.length) return ask;
+  return `<in-use>\n${avoid.map((headline) => `- ${headline}`).join("\n")}\n</in-use>\n\n${ask}`;
 }
 
 /** The user message for a caption. */
@@ -168,6 +268,7 @@ export function captionMessage(quote: Extract<MarketingRequest, { kind: "caption
     `sub: ${quote.sub}`,
     `emoji: ${quote.emoji}`,
     `style: ${quote.style}`,
+    ...(quote.about ? [`showcasing: ${SHOWCASES[quote.about].name}`] : []),
     `first line: ${firstLineOf(quote.headline, quote.emoji)}${quote.style === "short" ? " (then one more sentence on the same line)" : ""}`,
     "</quote>",
   ].join("\n");

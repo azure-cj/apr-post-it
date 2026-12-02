@@ -147,9 +147,10 @@ export interface Services {
   /**
    * A new quote for a Company post, written by Claude through Post-It's
    * `marketingWords` function, on the hub's key and within its limits. `avoid`
-   * is the headlines already in use. Rejects with a sentence.
+   * is the headlines already in use; `about`, a kind of property to showcase
+   * instead of the company. Rejects with a sentence.
    */
-  marketingQuote(avoid: readonly string[]): Promise<MarketingQuote>;
+  marketingQuote(avoid: readonly string[], about?: MarketingAbout): Promise<MarketingQuote>;
   /** A new caption in one style for a Company post's quote, written by Claude the same way. Rejects with a sentence. */
   marketingCaption(ask: MarketingCaptionAsk): Promise<string>;
   /** Forgets everything held for the person signing out. The key is the caller's to remove. */
@@ -164,12 +165,16 @@ export interface MarketingQuote {
   readonly emoji: string;
 }
 
-/** What a new Company caption is written for. */
+/** A kind of property the Property showcase asks Claude to write for. */
+export type MarketingAbout = 'warehouse' | 'office' | 'commercial' | 'condo' | 'virtual';
+
+/** What a new Company or showcase caption is written for. */
 export interface MarketingCaptionAsk {
   readonly style: 'story' | 'short' | 'list';
   readonly headline: string;
   readonly sub: string;
   readonly emoji: string;
+  readonly about?: MarketingAbout | undefined;
 }
 
 const isText = (v: unknown, max: number): v is string => typeof v === 'string' && v.trim() !== '' && v.length <= max;
@@ -399,12 +404,12 @@ export function createServices(
       return reply.text;
     },
 
-    async marketingQuote(avoid) {
+    async marketingQuote(avoid, about) {
       const firebase = getFirebase();
       if (!firebase) throw new UserFacingError('New words from Claude need you signed in with your account.');
       let reply: Partial<Record<keyof MarketingQuote, unknown>>;
       try {
-        reply = await firebase.call<Partial<Record<keyof MarketingQuote, unknown>>>('marketingWords', { kind: 'quote', avoid: [...avoid] });
+        reply = await firebase.call<Partial<Record<keyof MarketingQuote, unknown>>>('marketingWords', { kind: 'quote', avoid: [...avoid], ...(about ? { about } : {}) });
       } catch (err) {
         throw new UserFacingError(claudeFailure(err, 'pick another'), err);
       }
@@ -420,7 +425,14 @@ export function createServices(
       if (!firebase) throw new UserFacingError('New words from Claude need you signed in with your account.');
       let reply: { readonly text?: unknown };
       try {
-        reply = await firebase.call<{ readonly text?: unknown }>('marketingWords', { kind: 'caption', ...ask });
+        reply = await firebase.call<{ readonly text?: unknown }>('marketingWords', {
+          kind: 'caption',
+          style: ask.style,
+          headline: ask.headline,
+          sub: ask.sub,
+          emoji: ask.emoji,
+          ...(ask.about ? { about: ask.about } : {}),
+        });
       } catch (err) {
         throw new UserFacingError(claudeFailure(err, 'pick another'), err);
       }

@@ -25,6 +25,11 @@
 .mk-card__about { color: var(--text-muted); }
 .mk-card__go { margin-top: var(--space-3); color: var(--gold); font-weight: 600; }
 
+/* ---- the showcase's listing and photo */
+.mk-source { display: grid; gap: var(--space-6); flex: none; }
+.mk-select { width: 100%; }
+.mk-source .mk-muted a, .mk-link { color: var(--info-text); font-size: var(--text-meta); text-decoration: underline; text-underline-offset: 3px; justify-self: start; }
+
 /* ---- back to Marketing, as a listing goes back to its list */
 .mk-back { display: flex; margin-bottom: var(--space-4); }
 

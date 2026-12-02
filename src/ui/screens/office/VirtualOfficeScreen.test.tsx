@@ -20,10 +20,10 @@ describe('Virtual office', () => {
   it("is under Marketing in every sidebar, and shows the designs with the editor closed", async () => {
     renderApp({ platform: fakeServer(), path: paths.virtualOffice });
     expect(await screen.findByRole('heading', { name: 'Virtual office' })).toBeTruthy();
-    // The sidebar's Marketing is the current section, and the way back leads to it.
+    // The sidebar's Marketing is the current section, and the way back leads to the showcase it's in.
     const marketing = screen.getAllByRole('link', { name: 'Marketing' });
     expect(marketing.some((l) => l.getAttribute('aria-current') === 'page')).toBe(true);
-    expect(document.querySelector('.back-link')?.textContent).toBe('Marketing');
+    expect(document.querySelector('.back-link')?.textContent).toBe('Property showcase');
     expect(document.querySelectorAll('.vo__strip figure')).toHaveLength(12);
     expect(screen.queryByRole('complementary', { name: 'Edit the offer' })).toBeNull();
     expect(stage().textContent).toContain('Ortigas');

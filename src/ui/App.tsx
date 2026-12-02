@@ -42,7 +42,7 @@ import { version as APP_VERSION } from '../../package.json';
 import { useSignInRole } from './screens/SignInScreen.role';
 import { FindScreen, LogPostScreen, PropertyScreen, QueueScreen } from './screens/intern';
 import { VirtualOfficeScreen } from './screens/office';
-import { CompanyScreen, HiringScreen, MarketingScreen } from './screens/marketing';
+import { CompanyScreen, HiringScreen, MarketingScreen, ShowcaseScreen } from './screens/marketing';
 import {
   AgentSettingsScreen,
   AssignScreen,
@@ -152,6 +152,7 @@ function titleFor(pathname: string): string | null {
     '/interns': 'Records',
     '/records': 'Records',
     '/marketing': 'Marketing',
+    '/marketing/showcase': 'Property showcase',
     '/marketing/virtual-office': 'Virtual office',
     '/marketing/hiring': 'Hiring',
     '/marketing/company': 'Company',
@@ -534,6 +535,7 @@ export function AppShell({ signInNote }: AppProps) {
                 <Route path={paths.interns} element={guard(<InternsRoute />, canManage)} />
                 <Route path={paths.records} element={guard(<RecordsRoute />, canManage)} />
                 <Route path={paths.marketing} element={guard(<MarketingScreen />)} />
+                <Route path={paths.showcase} element={guard(<ShowcaseScreen />)} />
                 <Route path={paths.virtualOffice} element={guard(<VirtualOfficeScreen />)} />
                 <Route path={paths.hiring} element={guard(<HiringScreen />)} />
                 <Route path={paths.company} element={guard(<CompanyScreen />)} />
