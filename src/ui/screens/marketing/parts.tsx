@@ -286,10 +286,14 @@ const FILTERS: readonly { key: Filter; label: string }[] = [
   { key: 'story', label: 'Story' },
 ];
 
+/** Arrow keys belong to these when they have focus: typing, the kind tabs, a list or a dialog. */
+const KEEPS_ARROWS = 'input, textarea, select, [contenteditable="true"], [role="tab"], [role="tablist"], [role="listbox"], [role="menu"], [role="slider"], [role="dialog"]';
+
 /**
- * The chosen poster as big as fits, Save PNG and Copy image over it, and the
- * others in a rail beside it, which a size filter narrows. Save PNG puts it in
- * Downloads\APG Post-It\<folder>.
+ * The chosen poster as big as fits, Save PNG and Copy image over it, and a
+ * carousel under it: the arrows (or the Left and Right keys) go through the
+ * designs, and a dot for each goes straight to it. A size filter narrows
+ * them. Save PNG puts it in Downloads\APG Post-It\<folder>.
  */
 export function Posters({
   arts,
@@ -313,10 +317,46 @@ export function Posters({
   const notify = useNotify();
   const [filter, setFilter] = useState<Filter>('all');
   const [busy, setBusy] = useState<'copy' | 'save' | null>(null);
+  /** Which way the last move went, so the poster slides in from that side. */
+  const [went, setWent] = useState<1 | -1 | 0>(0);
   const [stageRef, stageBox] = useBox<HTMLDivElement>();
   const art = useRef<HTMLDivElement>(null);
   const design = arts.find((a) => a.id === chosen) ?? arts[0]!;
-  const shown = arts.filter((a) => filter === 'all' || a.size === filter);
+  const filtered = arts.filter((a) => filter === 'all' || a.size === filter);
+  const shown = filtered.length ? filtered : arts;
+  const at = shown.findIndex((a) => a.id === design.id);
+
+  const go = (to: number, way: 1 | -1) => {
+    const next = shown[(to + shown.length) % shown.length];
+    if (!next || next.id === design.id) return;
+    setWent(way);
+    onChoose(next.id);
+  };
+  const step = (way: 1 | -1) => go(at < 0 ? (way > 0 ? 0 : -1) : at + way, way);
+  const pickFilter = (f: Filter) => {
+    setFilter(f);
+    const inIt = arts.filter((a) => f === 'all' || a.size === f);
+    if (inIt.length && !inIt.some((a) => a.id === design.id)) {
+      setWent(0);
+      onChoose(inIt[0]!.id);
+    }
+  };
+
+  // Left and Right anywhere on the page, unless something else uses them.
+  const stepRef = useRef(step);
+  stepRef.current = step;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const target = e.target instanceof Element ? e.target : null;
+      if (target?.closest(KEEPS_ARROWS) || document.querySelector('[aria-modal="true"]')) return;
+      e.preventDefault();
+      stepRef.current(e.key === 'ArrowRight' ? 1 : -1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   // The chosen poster at its real size, as a PNG.
   const render = async () => {
@@ -370,6 +410,13 @@ export function Posters({
           {design.badge ? <span className="mk-badge">{design.badge}</span> : null}
           {wait ? <span className="mk-muted" role="status">{wait}</span> : null}
         </p>
+        <div className="mk-filter" role="group" aria-label="Show">
+          {FILTERS.map((f) => (
+            <Chip key={f.key} selected={filter === f.key} onSelectedChange={() => pickFilter(f.key)}>
+              {f.label}
+            </Chip>
+          ))}
+        </div>
         <span className="mk-actions">
           <Button size="small" busy={busy === 'save'} disabled={busy === 'copy' || Boolean(wait)} onClick={() => void savePng()}>
             {busy === 'save' ? 'Saving…' : 'Save PNG'}
@@ -380,28 +427,41 @@ export function Posters({
         </span>
       </div>
       <div className="mk-stage" ref={stageRef}>
-        <ScaledArt size={design.size} box={{ w: stageBox.w - 8, h: stageBox.h - 8 }} artRef={art}>
-          {design.draw()}
-        </ScaledArt>
+        <div key={design.id} className={`mk-slide${went > 0 ? ' mk-slide--next' : went < 0 ? ' mk-slide--prev' : ''}`}>
+          <ScaledArt size={design.size} box={{ w: stageBox.w - 8, h: stageBox.h - 8 }} artRef={art}>
+            {design.draw()}
+          </ScaledArt>
+        </div>
       </div>
-      <div className="mk-filter" role="group" aria-label="Show">
-        {FILTERS.map((f) => (
-          <Chip key={f.key} selected={filter === f.key} onSelectedChange={() => setFilter(f.key)}>
-            {f.label}
-          </Chip>
-        ))}
-      </div>
-      <div className="mk-strip" role="group" aria-label="Choose a design">
-        {shown.map((a) => (
-          <button key={a.id} type="button" className="mk-thumb" aria-pressed={a.id === design.id} aria-label={a.name} onClick={() => onChoose(a.id)}>
-            <span className="mk-thumb__frame" aria-hidden="true">
-              <ScaledArt size={a.size} box={{ w: 100, h: 110 }}>
-                {a.draw()}
-              </ScaledArt>
-            </span>
-            <span className="mk-thumb__name">{a.name}</span>
-          </button>
-        ))}
+      <div className="mk-nav">
+        <button type="button" className="mk-nav__arrow" aria-label="Previous design" title="Previous design (←)" disabled={shown.length < 2} onClick={() => step(-1)}>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+        <div className="mk-nav__middle">
+          <div className="mk-dots" role="group" aria-label="Choose a design">
+            {shown.map((a, i) => (
+              <button
+                key={a.id}
+                type="button"
+                className="mk-dot"
+                aria-pressed={a.id === design.id}
+                aria-label={a.name}
+                title={a.name}
+                onClick={() => go(i, i < at ? -1 : 1)}
+              />
+            ))}
+          </div>
+          <span className="mk-nav__count" aria-live="polite">
+            {at < 0 ? '' : `${at + 1} of ${shown.length}`}
+          </span>
+        </div>
+        <button type="button" className="mk-nav__arrow" aria-label="Next design" title="Next design (→)" disabled={shown.length < 2} onClick={() => step(1)}>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
       </div>
     </section>
   );

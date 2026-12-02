@@ -170,6 +170,44 @@ describe('Company', () => {
     expect(stage().textContent).toContain('next address');
   });
 
+  it('goes through the designs as a carousel: the arrows, the Left and Right keys, and a dot for each', async () => {
+    renderApp({ platform: fakeServer(), path: paths.company });
+    await screen.findByRole('heading', { name: 'Company', level: 1 });
+    const dots = () => within(screen.getByRole('group', { name: 'Choose a design' })).getAllByRole('button');
+    const chosen = () => dots().findIndex((d) => d.getAttribute('aria-pressed') === 'true');
+    const count = () => document.querySelector('.mk-nav__count')!.textContent;
+    expect(chosen()).toBe(0);
+    expect(count()).toBe('1 of 4');
+    const name = (i: number) => dots()[i]!.getAttribute('aria-label')!;
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next design' }));
+    expect(chosen()).toBe(1);
+    expect(document.querySelector('.mk-bar b')!.textContent).toBe(name(1));
+    await userEvent.keyboard('{ArrowRight}');
+    expect(count()).toBe('3 of 4');
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(chosen()).toBe(1);
+    await userEvent.click(dots()[0]!);
+    // It goes round: before the first is the last.
+    await userEvent.click(screen.getByRole('button', { name: 'Previous design' }));
+    expect(count()).toBe('4 of 4');
+
+    // The post tabs keep their own arrow keys.
+    screen.getAllByRole('tab')[0]!.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(count()).toBe('4 of 4');
+  });
+
+  it('keeps the carousel to the size picked, on a design of that size', async () => {
+    renderApp({ platform: fakeServer(), path: paths.company });
+    await screen.findByRole('heading', { name: 'Company', level: 1 });
+    await userEvent.click(within(screen.getByRole('group', { name: 'Show' })).getByRole('button', { name: 'Story' }));
+    const dots = within(screen.getByRole('group', { name: 'Choose a design' })).getAllByRole('button');
+    expect(dots.length).toBeLessThan(4);
+    expect(dots[0]!.getAttribute('aria-pressed')).toBe('true');
+    expect(document.querySelector('.mk-bar')!.textContent).toContain('Story');
+  });
+
   it("asks Claude for a new quote that isn't in use, and the posters and captions take it; Undo puts it back", async () => {
     const { firebase, platform } = withClaude(async () => QUOTE);
     renderApp({ platform, path: paths.company });
