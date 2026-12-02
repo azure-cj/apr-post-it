@@ -24,7 +24,7 @@ export interface FlyerDialogProps {
 }
 
 type Status = { readonly tone: 'ok' | 'fail' | 'busy'; readonly text: string; readonly folder?: string } | null;
-const LOOK_ORDER: readonly FlyerLook[] = ['framed', 'big', 'light', 'poster'];
+const LOOK_ORDER: readonly FlyerLook[] = ['framed', 'big', 'light', 'gold', 'poster'];
 
 export function FlyerDialog({ detail, text, onClose }: FlyerDialogProps) {
   const app = useApp();

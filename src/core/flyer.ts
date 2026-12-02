@@ -317,6 +317,7 @@ export const LOOKS = {
   framed: { name: 'Framed', photos: 3, highlights: 4 },
   big: { name: 'Big photo', photos: 1, highlights: 4 },
   light: { name: 'Light', photos: 2, highlights: 0 },
+  gold: { name: 'Gold', photos: 2, highlights: 0 },
   poster: { name: 'Poster', photos: 1, highlights: 0 },
 } as const;
 export type FlyerLook = keyof typeof LOOKS;

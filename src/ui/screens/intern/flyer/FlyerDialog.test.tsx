@@ -49,6 +49,22 @@ describe('the flyer', () => {
     expect(await within(dialog).findByText('Page 1 copied. Paste it into Facebook with Ctrl+V.')).toBeTruthy();
   });
 
+  it('offers five looks, Gold among them: a gold band, the size on a black tab, and how to reach us (1.1.10)', async () => {
+    renderApp({ platform: fakeServer(), user: manager, path: PATH });
+    const dialog = await openFlyer();
+    const looks = [...dialog.querySelectorAll('.flyer__look')].map((b) => b.lastChild?.textContent);
+    expect(looks).toEqual(['Framed', 'Big photo', 'Light', 'Gold', 'Poster']);
+
+    await userEvent.click(within(dialog).getByRole('button', { name: /Gold$/ }));
+    expect(within(dialog).getByRole('button', { name: /Gold$/ }).getAttribute('aria-pressed')).toBe('true');
+    const page = [...dialog.querySelectorAll('.fl.fg.cover')].find((p) => !p.closest('.flyer__mini'))!;
+    expect(page).toBeTruthy();
+    expect(page.querySelector('.kicker')!.textContent).toBe('Alpha Premier Realty');
+    expect(page.querySelector('.money')!.textContent).toContain('₱4.2M');
+    // Still a flyer with pages: the map can be added, as on the others.
+    expect(within(dialog).getByRole('checkbox', { name: /Add a satellite map page/ })).toBeTruthy();
+  });
+
   it('makes the poster in the size chosen, saved to go up before the photos', async () => {
     const platform = fakeServer();
     renderApp({ platform, user: manager, path: PATH });

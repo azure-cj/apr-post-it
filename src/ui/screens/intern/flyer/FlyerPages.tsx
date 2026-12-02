@@ -54,6 +54,7 @@ export const MAP_BOX: Readonly<Record<FlyerLook, Rect>> = {
   framed: { x: 30, y: 128, w: 480, h: 463 },
   big: { x: 0, y: 0, w: 540, h: 613 },
   light: { x: 35, y: 129, w: 470, h: 449 },
+  gold: { x: 35, y: 137, w: 470, h: 441 },
   // The poster has no map page; this is never drawn.
   poster: { x: 0, y: 0, w: 540, h: 540 },
 };
@@ -92,6 +93,24 @@ export function FlyerPage({ model, page }: { readonly model: FlyerModel; readonl
           <MapBox map={page.map} box={MAP_BOX.big} />
         )}
       </BigMore>
+    );
+  }
+  if (model.look === 'gold') {
+    if (page.type === 'cover') return <GoldCover m={model} photos={page.photos} />;
+    return (
+      <GoldMore m={model} no={page.no} total={page.total} map={page.type === 'map'}>
+        {page.type === 'photos' ? (
+          rects(page.photos.length, 30, 132, 480, PAGE_H - 132 - 92, 14).map((r, i) => (
+            <div key={i} className="tile w" style={at(r)}>
+              <img src={page.photos[i]} alt="" />
+            </div>
+          ))
+        ) : (
+          <div className="tile w" style={at({ x: 30, y: 132, w: 480, h: PAGE_H - 132 - 92 })}>
+            <MapBox map={page.map} box={{ x: 0, y: 0, w: MAP_BOX.gold.w, h: MAP_BOX.gold.h }} />
+          </div>
+        )}
+      </GoldMore>
     );
   }
   if (page.type === 'cover') return <LightCover m={model} photos={page.photos} />;
@@ -552,6 +571,105 @@ function LightMore({ m, no, total, map, children }: { readonly m: FlyerModel; re
       {children}
       <div className="foot2">
         <h5>CONTACT US:</h5>
+        {contactLine(m)}
+      </div>
+      <div className="pgbox">
+        {no}/{total}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- E · Gold
+
+/** Gold (1.1.10): a gold band with the headline in white, the photos laid over its edge, and the company's black for the rest. */
+function GoldCover({ m, photos }: { readonly m: FlyerModel; readonly photos: readonly string[] }) {
+  const money = prices(m);
+  return (
+    <div className="fl fg cover">
+      <div className="top">
+        <div className="badge">
+          <Roof h={28} />
+          <em>REALTY</em>
+        </div>
+        <div className="kicker">Alpha Premier Realty</div>
+        <div
+          className="hd"
+          style={{
+            fontSize: sizeFor(
+              Math.max(m.kind.length, m.deal.length),
+              [
+                [13, 46],
+                [18, 38],
+                [24, 31],
+              ],
+              26,
+            ),
+          }}
+        >
+          <span className="k">{m.kind}</span>
+          <span className="d">{m.deal}</span>
+        </div>
+        {money.length > 0 ? (
+          <div className="money">
+            {money.map((p) => (
+              <span key={p.key} className="plate">
+                <b>{p.amount}</b>
+                {p.unit ? <span>{p.unit}</span> : null}
+              </span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+      <div className="zone">
+        <div className="corner" />
+        {photos[0] ? <Ph src={photos[0]} className={`big${photos[1] ? '' : ' only'}`} /> : null}
+        {photos[1] ? <Ph src={photos[1]} className="small" /> : null}
+        {m.size ? (
+          <div className="tab">
+            <b className={sizeIsLong(m.size) ? 'long' : undefined}>{m.size}</b>
+            <span>SQM</span>
+            <small>{m.sizeLabel}</small>
+          </div>
+        ) : null}
+        <div className="info">
+          <h5>{m.numbers.length > 0 ? `Call or text ${forWhat(m)}` : `Message us ${forWhat(m)}`}</h5>
+          <p>
+            {m.numbers.map((n) => (
+              <span key={n}>
+                {n}
+                <br />
+              </span>
+            ))}
+            {m.email ? <small>{m.email}</small> : null}
+          </p>
+          {m.shortPlace ? (
+            <>
+              <h5>Where it is</h5>
+              <p>{m.shortPlace}</p>
+            </>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function GoldMore({ m, no, total, map, children }: { readonly m: FlyerModel; readonly no: number; readonly total: number; readonly map: boolean; readonly children: ReactNode }) {
+  return (
+    <div className="fl fg more">
+      <div className="band" />
+      <div className="badge">
+        <Roof h={22} />
+      </div>
+      {/* A long kind takes two lines, smaller and a little higher, clear of the place under it. */}
+      <div className="mk" style={m.kind.length > 20 ? { fontSize: 19, top: 28 } : { fontSize: 30 }}>
+        {m.kind} <em>{map ? 'near here' : m.deal.toLowerCase()}</em>
+      </div>
+      {m.shortPlace ? <div className="sub2">{map ? `${m.shortPlace} · exact address on inquiry` : m.shortPlace}</div> : null}
+      {children}
+      <div className="foot2">
+        <h5>{m.numbers.length > 0 ? `Call or text ${forWhat(m)}` : `Message us ${forWhat(m)}`}</h5>
         {contactLine(m)}
       </div>
       <div className="pgbox">

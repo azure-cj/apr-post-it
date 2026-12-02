@@ -244,3 +244,50 @@
 .fl.fp .reach .row svg { flex: none; width: 1em; height: 1em; }
 .fl.fp .logo { flex: none; width: auto; display: block; }
 .fl.fp .reach .row.tel { white-space: normal; }
+
+/* E · Gold (1.1.10): a gold band with the headline in white, the photos laid over its edge, the company's black for the rest. */
+.fl.fg { background: #f7f3ea; color: #1a1408; --fg-gold: linear-gradient(90deg, #a87a1a 0%, #c4942c 46%, #b08320 100%); }
+.fl.fg .badge { position: absolute; right: 26px; top: 20px; width: 76px; height: 76px; border-radius: 50%; background: #0b0906; box-shadow: 0 0 0 1.5px #f2d377, 0 0 0 6px rgba(255,255,255,.16), 0 8px 20px rgba(60,40,0,.35); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.fl.fg .badge em { font-style: normal; font-size: 7px; font-weight: 800; letter-spacing: 1.6px; padding-left: 1.6px; color: #e9e3d6; }
+.fl.fg.cover .top { position: relative; flex: none; padding: 30px 124px 18px 30px; background: var(--fg-gold); }
+.fl.fg .kicker { display: flex; align-items: center; gap: 10px; font-size: 10.5px; font-weight: 800; letter-spacing: 2.4px; text-transform: uppercase; color: #1a1408; }
+.fl.fg .kicker::before { content: ""; width: 26px; height: 2px; background: #1a1408; }
+.fl.fg .hd { margin-top: 12px; }
+.fl.fg .hd .k,
+.fl.fg .hd .d { display: block; font-size: inherit; font-weight: 900; line-height: .98; letter-spacing: -.8px; overflow-wrap: anywhere; }
+.fl.fg .hd .k { color: #fff; text-shadow: 0 2px 12px rgba(70,45,0,.4); }
+.fl.fg .hd .d { color: #1a1408; }
+.fl.fg .money { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.fl.fg .money .plate { display: inline-flex; align-items: baseline; gap: 7px; padding: 8px 14px 9px; border-radius: 8px; background: #14100a; box-shadow: 0 8px 18px rgba(60,40,0,.3); white-space: nowrap; }
+.fl.fg .money .plate b { font-size: 26px; font-weight: 900; line-height: 1; letter-spacing: -.6px; color: #f2d377; }
+.fl.fg .money .plate span { font-size: 11.5px; font-weight: 700; letter-spacing: .3px; color: #e9e3d6; }
+/* The band runs on behind the big photo's top, so the photo sits across its edge. */
+.fl.fg.cover .zone { position: relative; flex: 1 1 0; min-height: 300px; padding: 0 30px 24px; display: grid; grid-template-columns: 216px 1fr; grid-template-rows: minmax(120px, 1fr) auto; }
+.fl.fg.cover .zone::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 84px; background: var(--fg-gold); }
+.fl.fg.cover .zone::after { content: ""; position: absolute; left: 0; top: 108px; width: 20px; height: 92px; background: repeating-linear-gradient(135deg, #c4942c 0 5px, transparent 5px 12px); }
+.fl.fg .corner { position: absolute; right: 0; bottom: 0; width: 138px; height: 176px; background: #14100a; }
+.fl.fg .corner::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, #f2d377, #b98a26); }
+.fl.fg.cover .big { position: relative; grid-column: 1 / -1; grid-row: 1; margin-left: 26px; border: 6px solid #fff; box-shadow: 0 16px 34px rgba(60,40,0,.26); }
+.fl.fg.cover .big.only { margin-left: 0; }
+.fl.fg.cover .small { position: relative; grid-column: 2; grid-row: 2; height: 162px; margin-top: -58px; z-index: 1; border: 6px solid #fff; box-shadow: 0 16px 34px rgba(30,20,0,.34); }
+/* The size: a black tab hung from the photo's top corner, its number in gold. */
+.fl.fg .tab { position: absolute; left: 30px; top: 0; z-index: 2; min-width: 100px; padding: 16px 12px 22px; background: #14100a; clip-path: polygon(0 0, 100% 0, 100% 80%, 50% 100%, 0 80%); display: flex; flex-direction: column; align-items: center; text-align: center; }
+.fl.fg .tab b { margin-left: -.8px; font-size: 30px; font-weight: 900; line-height: 1; letter-spacing: -.8px; color: #f2d377; }
+.fl.fg .tab b.long { font-size: 20px; }
+.fl.fg .tab span { margin-top: 3px; padding-left: 2.5px; font-size: 12px; font-weight: 800; letter-spacing: 2.5px; color: #f3eee4; }
+.fl.fg .tab small { margin-top: 3px; padding-left: 1.2px; font-size: 7px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #cfc7b6; }
+.fl.fg .info { grid-column: 1; grid-row: 2; align-self: start; padding: 18px 14px 0 0; overflow-wrap: anywhere; }
+.fl.fg .info h5 { margin: 0 0 4px; font-size: 9.5px; font-weight: 800; letter-spacing: 1.8px; text-transform: uppercase; color: #8f6a14; }
+.fl.fg .info p { margin: 0 0 12px; font-size: 13.5px; font-weight: 800; line-height: 1.38; }
+.fl.fg .info p:last-child { margin-bottom: 0; }
+.fl.fg .info p small { display: block; font-size: 10.5px; font-weight: 600; color: #4a4336; }
+
+.fl.fg .band { position: absolute; left: 0; right: 0; top: 0; height: 112px; background: var(--fg-gold); }
+.fl.fg.more .badge { width: 58px; height: 58px; top: 26px; }
+.fl.fg .mk { position: absolute; left: 30px; right: 110px; top: 36px; font-weight: 900; line-height: 1.1; letter-spacing: -.6px; color: #fff; text-shadow: 0 2px 10px rgba(70,45,0,.4); max-height: 2.2em; overflow: hidden; overflow-wrap: anywhere; }
+.fl.fg .mk em { font-style: normal; color: #1a1408; text-shadow: none; }
+.fl.fg .sub2 { position: absolute; left: 30px; top: 78px; font-size: 12.5px; font-weight: 700; color: #1a1408; }
+.fl.fg .tile.w { border: 5px solid #fff; box-shadow: 0 12px 26px rgba(60,40,0,.22); }
+.fl.fg .foot2 { position: absolute; left: 30px; right: 120px; bottom: 16px; font-size: 12.5px; font-weight: 800; line-height: 1.45; }
+.fl.fg .foot2 h5 { margin: 0 0 2px; font-size: 9.5px; font-weight: 800; letter-spacing: 1.8px; text-transform: uppercase; color: #8f6a14; }
+.fl.fg .pgbox { position: absolute; right: 0; bottom: 0; width: 96px; height: 70px; background: #14100a; border-top: 4px solid #e0b84a; display: grid; place-items: center; font-size: 20px; font-weight: 900; color: #f2d377; }
