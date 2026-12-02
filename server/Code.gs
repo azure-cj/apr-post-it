@@ -18,7 +18,7 @@
 // This file's version. ping sends it, and the app compares it with its own
 // EXPECTED_SERVER_VERSION (src/config.ts) to say when the deployment is behind.
 // Change both together, whenever an action or a reply changes: yyyy-MM-dd.n.
-const SERVER_VERSION = '2026-12-02.1';
+const SERVER_VERSION = '2026-12-02.2';
 
 const CONFIG = {
   // The directory spreadsheet built by BuildDirectory.gs. This script does not
@@ -255,6 +255,8 @@ function teamRowByEmail_(email, rows) {
 
 const HUB_PEOPLE_ACTIONS = ['addPerson', 'setActive', 'newKey'];
 const KNOWN_NAMES_PROPERTY = 'firebaseNames';
+/** The people as an admin last read them (2026-12-02.2): what an agent's Team tab shows, when Hub won't list them for an agent. */
+const KNOWN_PEOPLE_PROPERTY = 'firebasePeople';
 
 /** Firebase's people as Post-It's team, [{ name, email, role, active }], or null without a sign-in token. Cached a minute. */
 function firebasePeople_() {
@@ -276,7 +278,12 @@ function firebasePeople_() {
   if (res.getResponseCode() === 200) {
     try { list = (JSON.parse(res.getContentText()).result || {}).people; } catch (e) { list = null; }
   }
-  if (!Array.isArray(list)) throw new Error('Couldn\'t read the people from Alpha Listing Hub. Try again.');
+  if (!Array.isArray(list)) {
+    // Hub lists its people for an admin; an agent gets them as an admin last read them (2026-12-02.2).
+    var caller = callerOfAccount_(accountOf_(REQUEST_TOKEN_) || { email: '', name: '', role: '' });
+    if (caller && caller.role !== 'Admin') return knownPeopleWith_(caller);
+    throw new Error('Couldn\'t read the people from Alpha Listing Hub. Try again.');
+  }
   var people = [];
   list.forEach(function (p) {
     if (!p || typeof p !== 'object') return;
@@ -290,13 +297,33 @@ function firebasePeople_() {
   return people;
 }
 
-/** Keeps each person's Firebase name by email, for knownNameOf_. Written only when something changed. */
+/**
+ * Keeps each person's Firebase name by email, for knownNameOf_, and the people
+ * themselves, for an agent's Team tab (2026-12-02.2). Written only when something changed.
+ */
 function rememberNames_(people) {
   var props = PropertiesService.getScriptProperties();
   var names = {};
   people.forEach(function (p) { names[p.email] = p.name; });
   var text = JSON.stringify(names);
   if (props.getProperty(KNOWN_NAMES_PROPERTY) !== text) props.setProperty(KNOWN_NAMES_PROPERTY, text);
+  var whole = JSON.stringify(people);
+  if (props.getProperty(KNOWN_PEOPLE_PROPERTY) !== whole) props.setProperty(KNOWN_PEOPLE_PROPERTY, whole);
+}
+
+/** The people as an admin last read them, the caller among them: alone, when no admin has yet. */
+function knownPeopleWith_(caller) {
+  var people = [];
+  var text = PropertiesService.getScriptProperties().getProperty(KNOWN_PEOPLE_PROPERTY);
+  if (text) {
+    try { people = JSON.parse(text) || []; } catch (e) { people = []; }
+  }
+  if (!Array.isArray(people)) people = [];
+  var email = textOf_(caller.email).trim().toLowerCase();
+  if (email && !people.some(function (p) { return p && p.email === email; })) {
+    people = people.concat([{ name: caller.name, email: email, role: caller.role, active: true }]);
+  }
+  return people;
 }
 
 /** The person's name as the People screen last gave it, or ''. */

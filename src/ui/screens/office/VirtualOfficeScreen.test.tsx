@@ -46,6 +46,16 @@ describe('Virtual office', () => {
     expect(screen.getByRole('button', { name: 'Copy again' })).toBeTruthy();
   });
 
+  it("gives an agent no Edit: they copy the Drive's offer (1.1.10)", async () => {
+    renderApp({ platform: fakeServer(), path: paths.virtualOffice });
+    expect(await screen.findByRole('heading', { name: 'Virtual office' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Edit the offer' })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Edit the offer' })).toBeNull();
+    expect(screen.getByText('Copy the text, then the picture.')).toBeTruthy();
+    expect(stage().textContent).toContain('Ortigas');
+    expect(screen.getByRole('group', { name: 'The posting text' }).textContent).toContain('VIRTUAL OFFICE – ORTIGAS');
+  });
+
   it('opens the editor on Edit, follows the offer, and closes on Done or Esc', async () => {
     renderApp({ platform: fakeServer(), user: manager, path: paths.virtualOffice });
     const edit = await screen.findByRole('button', { name: 'Edit the offer' });

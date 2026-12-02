@@ -118,6 +118,44 @@ describe('the team, from Firebase', () => {
     });
   });
 
+  describe("for an agent, when Hub lists its people only for an admin (2026-12-02.2)", () => {
+    /** listPeople answers an admin's sign-in, and refuses anyone else's. */
+    function hubForAdmins() {
+      const { w, asked } = world();
+      w.project.web.respondTo(LIST_PEOPLE, (_payload, headers) => {
+        asked.push(headers['Authorization'] ?? '');
+        return headers['Authorization'] === 'Bearer token-boss'
+          ? { code: 200, body: JSON.stringify({ result: { people: PEOPLE } }) }
+          : { code: 403, body: '{"error":{"status":"PERMISSION_DENIED"}}' };
+      });
+      return { w, asked };
+    }
+
+    it('shows the team as an admin last read it, without emails', () => {
+      const { w } = hubForAdmins();
+      w.project.post({ action: 'team', idToken: 'token-boss' });
+      w.project.cache.clear();
+      const reply = w.project.post({ action: 'team', idToken: 'token-cj' }) as { ok: boolean; team: { name: string; email: string; role: string }[] };
+      expect(reply.ok).toBe(true);
+      expect(reply.team.map((m) => `${m.name} ${m.role}`)).toEqual(['APG Admin Admin', 'CJ Intern', 'Off Agent Intern']);
+      expect(reply.team.every((m) => m.email === '')).toBe(true);
+    });
+
+    it('shows the agent alone before any admin has read it, and lets them save their own FB details', () => {
+      const { w } = hubForAdmins();
+      const reply = w.project.post({ action: 'team', idToken: 'token-cj' }) as { ok: boolean; team: { name: string; fbAccounts: string[] }[] };
+      expect(reply).toMatchObject({ ok: true, team: [{ name: 'cj', fbAccounts: ['Cyrus', 'Kevs'] }] });
+      const saved = w.project.post({ action: 'updatePerson', idToken: 'token-cj', name: 'cj', fbProfiles: [{ account: 'CJ APG', link: '' }] });
+      expect(saved).toMatchObject({ ok: true, person: { name: 'cj', fbAccounts: ['CJ APG'] } });
+      expect(w.project.post({ action: 'updatePerson', idToken: 'token-cj', name: 'APG Admin', fbAccounts: ['X'] })).toMatchObject({ ok: false, error: 'forbidden' });
+    });
+
+    it('still tells an admin when Hub cannot be read', () => {
+      const { w } = world({ code: 500, body: '{}' });
+      expect(w.project.post({ action: 'team', idToken: 'token-boss' })).toMatchObject({ ok: false });
+    });
+  });
+
   it('keeps the Team tab for a copy still on keys', () => {
     const { w } = world();
     const team = w.call('maria', 'team') as { team: { name: string }[] };

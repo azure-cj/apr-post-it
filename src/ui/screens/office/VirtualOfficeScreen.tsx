@@ -8,7 +8,8 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { toBlob } from 'html-to-image';
 import { Button, Chip, TextInput } from '../../components';
-import { sentenceOf, useApp, useNotify } from '../../state';
+import { canManage } from '@/core/types';
+import { sentenceOf, useApp, useNotify, useUser } from '../../state';
 import logo from '../../../assets/realty-on-dark.webp';
 import designsHtml from './designs.html?raw';
 import './designs.css';
@@ -18,6 +19,8 @@ import { decorate, fill, peso, plansOf, postingText, PHOTO_DEFAULT, SAMPLE, type
 const KEY = 'postit.virtualOffice';
 /** Where Save PNG puts the designs: Downloads\APG Post-It\Virtual office. */
 export const VO_FOLDER = 'Virtual office';
+/** The offer from the Drive, as it ships: what an agent always sees (1.1.10). */
+const DRIVE_OFFER: Offer = { ...SAMPLE, photo: { ...PHOTO_DEFAULT }, focus: { ...SAMPLE.focus } };
 const load = (): Offer => {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || '{}') as Partial<Offer>;
@@ -99,7 +102,9 @@ function Area({ label, hint, value, onChange, rows = 5 }: { label: string; hint?
 export function VirtualOfficeScreen() {
   const app = useApp();
   const notify = useNotify();
-  const [o, setO] = useState<Offer>(load);
+  // Only an admin edits the offer (1.1.10); an agent copies the Drive's, whatever this PC kept.
+  const canEdit = canManage(useUser());
+  const [o, setO] = useState<Offer>(() => (canEdit ? load() : DRIVE_OFFER));
   const [tab, setTab] = useState<Tab>('offer');
   const [plan, setPlan] = useState<'p1' | 'p2' | 'p3'>('p1');
   const [pick, setPick] = useState('lead-post');
@@ -132,8 +137,9 @@ export function VirtualOfficeScreen() {
 
   const set = useCallback(<K extends keyof Offer>(k: K, v: Offer[K]) => setO((p) => ({ ...p, [k]: v })), []);
   useEffect(() => {
+    if (!canEdit) return;
     try { localStorage.setItem(KEY, JSON.stringify(o)); } catch { /* not kept */ }
-  }, [o]);
+  }, [o, canEdit]);
 
   // Uploads read back once.
   useEffect(() => {
@@ -357,16 +363,20 @@ export function VirtualOfficeScreen() {
       <header className="page-header vo__header">
         <div className="vo__title">
           <h1 className="page-header__title" tabIndex={-1}>Virtual office</h1>
-          <p className="page-header__description">Copy the text, then the picture. Edit the offer once and both follow.</p>
+          <p className="page-header__description">
+            {canEdit ? 'Copy the text, then the picture. Edit the offer once and both follow.' : 'Copy the text, then the picture.'}
+          </p>
         </div>
-        <Button ref={editBtn} aria-expanded={editing} aria-controls="vo-editor" onClick={() => setEditing(!editing)}>
-          {editing ? 'Done' : 'Edit the offer'}
-        </Button>
+        {canEdit ? (
+          <Button ref={editBtn} aria-expanded={editing} aria-controls="vo-editor" onClick={() => setEditing(!editing)}>
+            {editing ? 'Done' : 'Edit the offer'}
+          </Button>
+        ) : null}
       </header>
 
       <div className="vo__body" ref={body}>
         <div className="vo__main">
-        {editing ? (
+        {editing && canEdit ? (
         <aside
           className="card card--tight vo__editor"
           id="vo-editor"
