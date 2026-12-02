@@ -20,12 +20,19 @@ export function settingsTab(value: string | null | undefined): SettingsTab {
   return SETTINGS_TABS.find((t) => t.key === value)?.key ?? 'team';
 }
 
+/** An agent's tabs (1.1.10): the team, to set their own FB details, and the app. */
+export const AGENT_SETTINGS_TABS: readonly { readonly key: SettingsTab; readonly label: string }[] = [
+  { key: 'team', label: 'Team' },
+  { key: 'app', label: 'App' },
+];
+
 export interface SettingsScreenProps {
   readonly tab: SettingsTab;
   readonly onTabChange: (tab: SettingsTab) => void;
   readonly team: SettingsTeamProps;
-  readonly listings: SettingsListingsProps;
-  readonly rules: SettingsRulesProps;
+  /** Without them (an agent's), no Listings or Rules tab. */
+  readonly listings?: SettingsListingsProps | undefined;
+  readonly rules?: SettingsRulesProps | undefined;
   readonly app: SettingsAppProps;
 }
 
@@ -34,23 +41,25 @@ export interface SettingsScreenProps {
  * Directory build and the listings check), Rules, and App (the theme, the
  * reminders, the version). An agent's is AgentSettingsScreen.
  */
-export function SettingsScreen({ tab, onTabChange, team, listings, rules, app }: SettingsScreenProps) {
+export function SettingsScreen({ tab: asked, onTabChange, team, listings, rules, app }: SettingsScreenProps) {
   const base = useId();
+  const TABS = listings && rules ? SETTINGS_TABS : AGENT_SETTINGS_TABS;
+  const tab = TABS.some((t) => t.key === asked) ? asked : 'team';
   const tabs = useRef(new Map<SettingsTab, HTMLButtonElement>());
   const tabId = (key: SettingsTab) => `${base}-tab-${key}`;
   const panelId = (key: SettingsTab) => `${base}-panel-${key}`;
   const [adding, setAdding] = useState(false);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const at = SETTINGS_TABS.findIndex((t) => t.key === tab);
-    const last = SETTINGS_TABS.length - 1;
+    const at = TABS.findIndex((t) => t.key === tab);
+    const last = TABS.length - 1;
     const to =
       event.key === 'ArrowRight' ? (at === last ? 0 : at + 1)
       : event.key === 'ArrowLeft' ? (at === 0 ? last : at - 1)
       : event.key === 'Home' ? 0
       : event.key === 'End' ? last
       : -1;
-    const next = SETTINGS_TABS[to];
+    const next = TABS[to];
     if (!next) return;
     event.preventDefault();
     onTabChange(next.key);
@@ -71,7 +80,7 @@ export function SettingsScreen({ tab, onTabChange, team, listings, rules, app }:
           ) : null}
         </div>
         <div data-tour="settings-tabs" className="settings__tabs" role="tablist" aria-label="Settings" onKeyDown={onKeyDown}>
-          {SETTINGS_TABS.map((t) => {
+          {TABS.map((t) => {
             const on = t.key === tab;
             return (
               <button
@@ -99,9 +108,9 @@ export function SettingsScreen({ tab, onTabChange, team, listings, rules, app }:
       <div data-tour="settings-panel" className="settings__panel" role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)}>
         {tab === 'team' ? (
           <SettingsTeam {...team} adding={adding} onAddingChange={setAdding} />
-        ) : tab === 'listings' ? (
+        ) : tab === 'listings' && listings ? (
           <SettingsListings {...listings} />
-        ) : tab === 'rules' ? (
+        ) : tab === 'rules' && rules ? (
           <SettingsRules {...rules} />
         ) : (
           <SettingsApp {...app} />

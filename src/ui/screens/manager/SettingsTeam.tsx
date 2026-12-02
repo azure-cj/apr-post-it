@@ -1,10 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Button, Chip, EmptyState, Icon, Notice, PAGE_SIZE, Pagination, Pill, SearchBox, Spinner, TextInput, usePaged } from '../../components';
-import { addDays, samePerson, shortDate, type TeamMember } from '@/core/summary';
+import { samePerson, type TeamMember } from '@/core/summary';
 import type { AddPersonInput, UpdatePersonInput } from '@/core/tracker';
 import type { FbProfile, PostLogEntry } from '@/core/types';
 import { cleanProfiles, FbAccountsField, profilesOf, profilesProblem, sameProfiles, type ProfilesProblem } from './FbAccountsField';
-import { lastPostWords } from './InternsScreen';
 import { PersonDialog } from './PersonDialog';
 import { ConfirmAction, KeyOnce, sentence } from './SettingsShared';
 import { roleWord } from '@/core/types';
@@ -14,10 +13,15 @@ export interface SettingsTeamProps {
   readonly team: readonly TeamMember[] | null;
   /** Who is signed in: they can't turn themselves off or make themselves a new key. */
   readonly me?: string | undefined;
-  /** Every Posts row, for "This week". Null while they are read. */
+  /** Unused since 1.1.10 (the panel's This week went): kept so callers needn't change. */
   readonly posts?: readonly PostLogEntry[] | null | undefined;
   /** Today, yyyy-MM-dd (Manila). */
   readonly today: string;
+  /**
+   * An agent's view (1.1.10): the whole team to look at, only their own FB
+   * details to change, and their own panel open on arrival. No access controls.
+   */
+  readonly ownOnly?: boolean | undefined;
   readonly loading?: boolean | undefined;
   /** Why the team couldn't be read, as a sentence. */
   readonly error?: string | null | undefined;
@@ -27,7 +31,7 @@ export interface SettingsTeamProps {
   readonly onNewKey?: ((name: string) => Promise<string>) | undefined;
   readonly onOpenLink?: ((url: string) => void) | undefined;
   readonly onCopy?: ((text: string) => void) | undefined;
-  /** Opens the Interns screen, where an intern's queue and posts are. */
+  /** Unused since 1.1.10: the panel no longer links to the agents' week. */
   readonly onOpenInterns?: (() => void) | undefined;
   /** The team is Alpha Listing Hub's people (v13): said above the list. */
   readonly managedInHub?: boolean | undefined;
@@ -49,22 +53,15 @@ type Open =
 
 const isOn = (m: TeamMember) => m.active !== false;
 
-/** Monday of today's week. */
-function weekStart(today: string): string {
-  const day = new Date(`${today}T00:00:00Z`).getUTCDay();
-  return addDays(today, -((day + 6) % 7));
-}
-
 /**
- * The team as a slim table with a search and filters. A row opens the person
- * in a side panel: their details (edited in place), this week's posts, and
- * their access.
+ * The team as a slim table with a search and filters. Whoever is signed in is
+ * first, marked, with a button to their own details (1.1.10). A row opens the
+ * person in a side panel: their FB details (edited in place) and their access.
  */
 export function SettingsTeam({
   team,
   me,
-  posts,
-  today,
+  ownOnly = false,
   loading = false,
   error,
   onAddPerson,
@@ -73,14 +70,14 @@ export function SettingsTeam({
   onNewKey,
   onOpenLink,
   onCopy,
-  onOpenInterns,
   adding = false,
   onAddingChange,
   managedInHub = false,
 }: SettingsTeamProps & AddingProps) {
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<ReadonlySet<Filter>>(new Set());
-  const [picked, setPicked] = useState<string | null>(null);
+  // An agent comes here for their own details: those are open on arrival.
+  const [picked, setPicked] = useState<string | null>(ownOnly && me ? me : null);
   const [open, setOpen] = useState<Open | null>(null);
   const rows = useRef(new Map<string, HTMLButtonElement>());
   const close = () => setOpen(null);
@@ -95,16 +92,21 @@ export function SettingsTeam({
     [people],
   );
 
+  const isMe = (m: TeamMember) => me !== undefined && samePerson(m.name, me);
+  const mine = people.find(isMe) ?? null;
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     const roles = filters.has('interns') || filters.has('admins');
-    return people.filter((m) => {
+    const found = people.filter((m) => {
       if (roles && !((filters.has('interns') && m.role === 'Intern') || (filters.has('admins') && m.role === 'Admin'))) return false;
       if (filters.has('off') && isOn(m)) return false;
       if (!q) return true;
       return [m.name, ...(m.fbAccounts ?? [])].some((text) => text.toLowerCase().includes(q));
     });
-  }, [people, query, filters]);
+    // You first, wherever the Team tab has you.
+    return [...found.filter(isMe), ...found.filter((m) => !isMe(m))];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [people, query, filters, me]);
 
   const member = picked ? people.find((m) => samePerson(m.name, picked)) ?? null : null;
   const paged = usePaged(shown, PAGE_SIZE, [query.trim().toLowerCase(), ...[...filters].sort()].join('|'));
@@ -174,7 +176,7 @@ export function SettingsTeam({
             return (
               <tr
                 key={`${index}-${m.name}`}
-                className={['team-table__row', selected ? 'team-table__row--on' : null, isOn(m) ? null : 'team-table__row--off']
+                className={['team-table__row', self ? 'team-table__row--you' : null, selected ? 'team-table__row--on' : null, isOn(m) ? null : 'team-table__row--off']
                   .filter(Boolean)
                   .join(' ')}
                 onClick={() => setPicked(m.name)}
@@ -216,7 +218,9 @@ export function SettingsTeam({
   return (
     <div className={['team', member ? 'team--panel' : null].filter(Boolean).join(' ')}>
       <div className="team__main">
-        {managedInHub ? (
+        {ownOnly ? (
+          <p className="team__own-note">You can change your own FB broker name and profile link. Ask an admin for anything else.</p>
+        ) : managedInHub ? (
           <Notice tone="info" className="team__hub">
             People, their roles and who is turned off come from Alpha Listing Hub&apos;s People screen. Here you set each
             person&apos;s FB accounts.
@@ -241,6 +245,11 @@ export function SettingsTeam({
               Turned off
             </Chip>
           </div>
+          {mine && (member === null || !samePerson(member.name, mine.name)) ? (
+            <Button size="small" className="team__mine" onClick={() => setPicked(mine.name)}>
+              My FB details
+            </Button>
+          ) : null}
         </div>
         <div className="card team__card">{body}</div>
       </div>
@@ -249,15 +258,14 @@ export function SettingsTeam({
         <PersonPanel
           key={member.name}
           member={member}
-          self={me !== undefined && samePerson(member.name, me)}
-          posts={posts ?? null}
-          today={today}
+          self={isMe(member)}
+          ownOnly={ownOnly}
           onClose={closePanel}
-          onUpdatePerson={onUpdatePerson}
+          // An agent saves only their own; anyone else's they only look at.
+          onUpdatePerson={ownOnly && !isMe(member) ? undefined : onUpdatePerson}
           onOpenLink={onOpenLink}
-          onOpenInterns={onOpenInterns}
-          onNewKey={onNewKey && isOn(member) ? () => setOpen({ kind: 'newKey', name: member.name }) : undefined}
-          onSetActive={onSetActive ? (active) => setOpen({ kind: 'active', name: member.name, active }) : undefined}
+          onNewKey={!ownOnly && onNewKey && isOn(member) ? () => setOpen({ kind: 'newKey', name: member.name }) : undefined}
+          onSetActive={!ownOnly && onSetActive ? (active) => setOpen({ kind: 'active', name: member.name, active }) : undefined}
         />
       ) : null}
 
@@ -314,23 +322,19 @@ export function SettingsTeam({
 function PersonPanel({
   member,
   self,
-  posts,
-  today,
+  ownOnly,
   onClose,
   onUpdatePerson,
   onOpenLink,
-  onOpenInterns,
   onNewKey,
   onSetActive,
 }: {
   readonly member: TeamMember;
   readonly self: boolean;
-  readonly posts: readonly PostLogEntry[] | null;
-  readonly today: string;
+  readonly ownOnly: boolean;
   readonly onClose: () => void;
   readonly onUpdatePerson?: ((name: string, changes: UpdatePersonInput) => Promise<unknown>) | undefined;
   readonly onOpenLink?: ((url: string) => void) | undefined;
-  readonly onOpenInterns?: (() => void) | undefined;
   readonly onNewKey?: (() => void) | undefined;
   readonly onSetActive?: ((active: boolean) => void) | undefined;
 }) {
@@ -366,44 +370,34 @@ function PersonPanel({
       </header>
 
       <section className="person-panel__section" aria-label="Details">
-        <h3 className="person-panel__title">Details</h3>
+        <h3 className="person-panel__title">{self ? 'Your FB details' : 'FB details'}</h3>
         <Details member={member} onUpdatePerson={onUpdatePerson} onOpenLink={onOpenLink} />
       </section>
 
-      <section className="person-panel__section" aria-label="This week">
-        <h3 className="person-panel__title">
-          This week <span className="person-panel__since">since {shortDate(weekStart(today))}</span>
-        </h3>
-        <Week name={member.name} posts={posts} today={today} />
-        {onOpenInterns && member.role === 'Intern' ? (
-          <Button variant="link" onClick={onOpenInterns}>
-            See their queue in Agents
-          </Button>
-        ) : null}
-      </section>
-
-      <section className="person-panel__section person-panel__access" aria-label="Access">
-        <h3 className="person-panel__title">Access</h3>
-        {self ? (
-          <p className="settings__muted">This is you. Another admin can change your access.</p>
-        ) : (
-          <>
-            {active ? null : <p className="settings__muted">Their key doesn&rsquo;t work.</p>}
-            <div className="person-panel__actions">
-              {onNewKey ? (
-                <Button size="small" onClick={onNewKey}>
-                  New key
-                </Button>
-              ) : null}
-              {onSetActive ? (
-                <Button size="small" onClick={() => onSetActive(!active)}>
-                  {active ? 'Turn off' : 'Turn on'}
-                </Button>
-              ) : null}
-            </div>
-          </>
-        )}
-      </section>
+      {ownOnly ? null : (
+        <section className="person-panel__section person-panel__access" aria-label="Access">
+          <h3 className="person-panel__title">Access</h3>
+          {self ? (
+            <p className="settings__muted">This is you. Another admin can change your access.</p>
+          ) : (
+            <>
+              {active ? null : <p className="settings__muted">Their key doesn&rsquo;t work.</p>}
+              <div className="person-panel__actions">
+                {onNewKey ? (
+                  <Button size="small" onClick={onNewKey}>
+                    New key
+                  </Button>
+                ) : null}
+                {onSetActive ? (
+                  <Button size="small" onClick={() => onSetActive(!active)}>
+                    {active ? 'Turn off' : 'Turn on'}
+                  </Button>
+                ) : null}
+              </div>
+            </>
+          )}
+        </section>
+      )}
     </aside>
   );
 }
@@ -509,50 +503,5 @@ function Details({
         </div>
       ) : null}
     </form>
-  );
-}
-
-/** Posted and pending since Monday, and the last post ever. */
-function Week({ name, posts, today }: { readonly name: string; readonly posts: readonly PostLogEntry[] | null; readonly today: string }) {
-  const from = weekStart(today);
-  const stats = useMemo(() => {
-    if (!posts) return null;
-    let posted = 0;
-    let pending = 0;
-    let last: PostLogEntry | null = null;
-    for (const p of posts) {
-      if (!samePerson(p.postedBy, name)) continue;
-      if (p.date >= from && p.date <= today) {
-        if (p.status === 'Pending') pending += 1;
-        else posted += 1;
-      }
-      if (!last || `${p.date} ${p.time}` > `${last.date} ${last.time}`) last = p;
-    }
-    return { posted, pending, last };
-  }, [posts, name, from, today]);
-
-  if (!stats) {
-    return (
-      <div className="settings__waiting">
-        <Spinner size="small" label="Reading posts" />
-        <span>Reading posts…</span>
-      </div>
-    );
-  }
-  return (
-    <dl className="person-week">
-        <div>
-          <dt>Posted</dt>
-          <dd className="tabular">{stats.posted.toLocaleString('en-PH')}</dd>
-        </div>
-        <div>
-          <dt>Pending</dt>
-          <dd className="tabular">{stats.pending.toLocaleString('en-PH')}</dd>
-        </div>
-        <div className="person-week__last">
-          <dt>Last post</dt>
-          <dd>{stats.last ? lastPostWords(stats.last, today) : 'None yet'}</dd>
-        </div>
-    </dl>
   );
 }

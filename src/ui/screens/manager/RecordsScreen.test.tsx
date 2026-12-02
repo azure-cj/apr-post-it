@@ -326,7 +326,8 @@ describe('the Records route', () => {
     const mika = screen.getByRole('link', { name: 'Mika Reyes' });
     expect(mika.getAttribute('href')).toBe('#/interns?week=2026-09-28');
     await userEvent.click(mika);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Agents' })).toBeTruthy();
+    expect(await screen.findByRole('group', { name: 'Week' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Records');
     expect(where()).toBe('?week=2026-09-28');
   });
 

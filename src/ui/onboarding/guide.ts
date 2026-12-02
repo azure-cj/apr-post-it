@@ -171,9 +171,31 @@ export const GUIDE: readonly GuideTopic[] = [
     title: 'Get a reminder to post',
     keywords: 'reminder notification settings hour',
     steps: [
-      'Open Settings. Admins: the App tab.',
+      'Open Settings, then the App tab.',
       'Under Reminders, pick an hour in Remind me to post from.',
       "Remind me after reminds you of a post still waiting for a group's approval.",
+    ],
+  },
+  {
+    id: 'daily-goal',
+    group: 'Your queue and Properties',
+    title: 'Your daily goal',
+    keywords: 'daily goal quota target cap how many posts a day tracker',
+    steps: [
+      'Post at least 6 listings every day, and no more than 8.',
+      'Open Tracker to see how many you have posted today, and each post.',
+      'A post waiting for approval counts the day you log it.',
+    ],
+  },
+  {
+    id: 'my-fb',
+    group: 'Your queue and Properties',
+    title: 'Change your FB broker name or profile link',
+    keywords: 'fb account broker name profile link facebook team settings my details',
+    steps: [
+      'Open Settings. The Team tab opens on your FB details.',
+      'Change the broker name or the profile link, then press Save.',
+      'You can change only your own. Ask an admin for anything else.',
     ],
   },
 
@@ -221,8 +243,8 @@ export const GUIDE: readonly GuideTopic[] = [
     adminOnly: true,
     keywords: 'agents spot check verify who posted facebook link',
     steps: [
-      'Tracker shows the day; Agents shows the week, and who is behind.',
-      'In Agents, Who posted? finds a listing name or a Facebook link.',
+      "Tracker shows today; Records, then Agents, shows each agent's week, and who is behind.",
+      'In Records → Agents, Who posted? finds a listing name or a Facebook link.',
       'Click an agent, then under Spot check open each post and press Verified, Not found or Wrong listing.',
     ],
   },
@@ -233,7 +255,7 @@ export const GUIDE: readonly GuideTopic[] = [
     adminOnly: true,
     keywords: 'refused cooldown handled',
     steps: [
-      'Agents lists posts the server refused because the listing was still in its cooldown.',
+      'Records → Agents lists posts the server refused because the listing was still in its cooldown.',
       'Press Open to see one, then Handled once it is sorted out.',
     ],
   },
@@ -426,6 +448,14 @@ export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
     { route: '/settings?tab=app', target: 'settings-reminders', title: 'Reminders', body: "Pick an hour in Remind me to post from. Remind me after: when a post has waited that long for a group's approval.", optional: true },
     { title: 'Reminders need the desktop app', body: 'Reminders show in the Post-It app on your PC, while it is open.' },
   ],
+  'daily-goal': [
+    { route: '/tracker', target: 'tracker-goal', title: 'Daily goal', body: 'Post 6 listings a day, and no more than 8. The bar fills as you log each post.', optional: true },
+    { target: 'tracker-posts', title: "Today's posts", body: 'Each post you logged today, newest first.', optional: true },
+  ],
+  'my-fb': [
+    { route: '/settings?tab=team', target: 'settings-panel', title: 'Your FB details', body: 'The Team tab opens on yours, at the top and highlighted. Change the broker name or the profile link, then press Save.', optional: true },
+    { title: 'Only your own', body: 'You can see the whole team, but change only your own details. Ask an admin for anything else.' },
+  ],
   fill: [
     { route: '/assign', target: 'assign-fill', title: 'Press Fill queues', body: 'It gives every agent a week of listings at once.' },
     { target: 'assign-fill', title: 'Preview, then Save all', body: 'Choose the week, the deadline and how many a week. Untick anyone to leave out. Preview, then Save all.' },
@@ -443,7 +473,7 @@ export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
     { target: 'interns-list', title: 'Spot check', body: 'Click an agent. Under Spot check, open each post and press Verified, Not found or Wrong listing.', optional: true },
   ],
   refused: [
-    { route: '/interns', target: 'interns-controls', title: 'Refused posts', body: 'Posts the server refused for the cooldown are listed at the top of Agents, when there are any.' },
+    { route: '/interns', target: 'interns-controls', title: 'Refused posts', body: 'Posts the server refused for the cooldown are listed at the top of Records → Agents, when there are any.' },
     { title: 'Handle each one', body: 'Press Open to see one, then Handled once it is sorted out.' },
   ],
   docs: [

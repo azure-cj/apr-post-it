@@ -65,6 +65,11 @@ const WELCOME_AGENT: Tour = {
       body: `The listings your admin gave you to post. ${DUE}`,
     },
     {
+      target: 'nav-tracker',
+      title: 'Tracker',
+      body: 'Your daily goal: post 6 listings a day, and no more than 8. Your posts today are listed there too.',
+    },
+    {
       target: 'queue-next',
       title: 'Open Next up',
       body: 'The one to post now. Press Open: the first listing you open shows you how to post it.',
@@ -84,7 +89,7 @@ const WELCOME_ADMIN: Tour = {
     {
       target: 'nav-tracker',
       title: 'Tracker',
-      body: 'Where you land. See who has posted this week, who is behind for Friday, and which posts still need a link.',
+      body: "Where you land. Today's posts, each agent's daily goal of 6 posts (8 at most), and the documents to fix."
     },
     {
       target: 'nav-assign',
@@ -92,9 +97,9 @@ const WELCOME_ADMIN: Tour = {
       body: 'Give out listings. Fill queues gives every agent a week at once. Highlighted listings go out first.',
     },
     {
-      target: 'nav-interns',
-      title: 'Agents',
-      body: "Each agent's week, anything that needs you, and spot checks of their posts.",
+      target: 'nav-records',
+      title: 'Records',
+      body: "Every post over any period. Under Agents: each agent's week, anything that needs you, and spot checks.",
     },
     {
       target: 'nav-queue',
@@ -240,14 +245,22 @@ const TRACKER: Tour = {
   steps: [
     {
       route: '/tracker',
-      target: 'tracker-day',
-      title: 'One day at a time',
-      body: "Pick a day, or press Today. The numbers show posts, pending, agents behind, and documents to fix.",
+      target: 'tracker-goal',
+      title: 'Daily goal',
+      body: 'Every agent posts 6 listings a day, and no more than 8. Those furthest from it are at the top; green means met.',
+      adminOnly: true,
+    },
+    {
+      route: '/tracker',
+      target: 'tracker-goal',
+      title: 'Your daily goal',
+      body: 'Post 6 listings a day, and no more than 8. The bar fills as you log each post, and turns green at 6.',
+      agentOnly: true,
     },
     {
       target: 'tracker-posts',
-      title: "The day's posts",
-      body: "Every post that day, and who posted it. Press Open to see it on Facebook. This week shows each agent's pace.",
+      title: "Today's posts",
+      body: 'Every post logged today, newest first. Press Open to see one on Facebook.',
       optional: true,
     },
     {
@@ -255,6 +268,7 @@ const TRACKER: Tour = {
       title: 'Documents to fix',
       body: 'Listings with no separator, no document or no photos. Fix it in Drive, then run Rebuild in Settings.',
       optional: true,
+      adminOnly: true,
     },
   ],
 };
@@ -292,7 +306,7 @@ const INTERNS: Tour = {
       route: '/interns',
       target: 'interns-controls',
       title: "The agents' week",
-      body: 'Pick a week. The numbers show who is active, how many posts, and who is behind.',
+      body: "Pick a week. Each agent's row shows their queue, their pace, and when they last posted.",
     },
     {
       target: 'interns-who',

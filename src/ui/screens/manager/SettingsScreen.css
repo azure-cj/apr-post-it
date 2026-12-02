@@ -218,6 +218,28 @@
   cursor: pointer;
 }
 
+/* Whoever is signed in (1.1.10): first in the list, on a light wash, the You tag in gold. */
+.team-table__row--you td {
+  background: var(--row-hover);
+}
+
+.team-table__row--you .settings__you {
+  border-color: var(--gold-edge);
+  color: var(--gold);
+  font-weight: var(--weight-label);
+}
+
+.team__mine {
+  margin-inline-start: auto;
+}
+
+.team__own-note {
+  margin: 0 0 var(--space-6);
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+}
+
 .team-table__row:hover td {
   background: var(--row-hover);
 }

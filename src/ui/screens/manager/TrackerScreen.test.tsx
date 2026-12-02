@@ -70,13 +70,11 @@ function renderTracker(props: Partial<TrackerScreenProps> = {}) {
   const callbacks = { onOpenLink: vi.fn(), onOpenInterns: vi.fn(), onOpenRecords: vi.fn(), onOpenSettings: vi.fn() };
   render(
     <TrackerScreen
-      date={TODAY}
       today={TODAY}
       posts={POSTS}
       assignments={ASSIGNMENTS}
       properties={LIBRARY}
       team={TEAM}
-      onDateChange={vi.fn()}
       internsHref="#/interns"
       recordsHref="#/records?period=custom&from=2026-11-04&to=2026-11-04"
       settingsHref="#/settings?tab=listings"
@@ -92,97 +90,74 @@ const stat = (label: string) => screen.getByText(label, { selector: 'dt, dt *' }
 afterEach(cleanup);
 
 describe('TrackerScreen', () => {
-  it('has a heading, the day and Refresh, and no subtitle', () => {
-    render(<TrackerScreen date={TODAY} today={TODAY} posts={[]} assignments={[]} properties={[]} onDateChange={vi.fn()} onRefresh={vi.fn()} updatedAt="10:42" />);
+  it('has a heading, today and Refresh, and no day picker: always today (1.1.10)', () => {
+    render(<TrackerScreen today={TODAY} posts={[]} assignments={[]} properties={[]} onRefresh={vi.fn()} updatedAt="10:42" />);
     const header = document.querySelector('.tracker__header')!;
     expect(within(header as HTMLElement).getByRole('heading', { level: 1 }).textContent).toBe('Tracker');
-    expect(within(header as HTMLElement).getByRole('group', { name: 'Day shown' }).textContent).toContain('Wed 4 Nov 2026');
+    expect(header.querySelector('.tracker__date')!.textContent).toBe('Wed 4 Nov 2026');
+    expect(within(header as HTMLElement).queryByRole('group', { name: 'Day shown' })).toBeNull();
     expect(within(header as HTMLElement).getByRole('button', { name: 'Refresh' }).getAttribute('title')).toBe('Updated 10:42');
-    expect(header.querySelector('p')).toBeNull();
   });
 
-  it('sums up the day in four tiles, zero included', async () => {
+  it('has no stat boxes, only the cards: and says so on a quiet day (1.1.10)', () => {
     renderTracker();
-    const tiles = Array.from(document.querySelectorAll('.tracker-stats dt')).map((dt) => dt.textContent);
-    expect(tiles).toEqual(['Posted today', 'Pending', 'Agents behind', 'Docs to fix']);
-    expect(stat('Posted today')).toBe('9');
-    // Waiting for approval, whatever day.
-    expect(stat('Pending')).toBe('2');
-    expect(stat('Agents behind')).toBe('1 of 2');
-    // Four listings, Bulacan counted once.
-    expect(stat('Docs to fix')).toBe('4');
-
-    // Docs to fix goes to the Documents card.
-    await userEvent.click(screen.getByRole('button', { name: 'Docs to fix' }));
-    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Documents' }));
+    expect(document.querySelector('.tracker-stats')).toBeNull();
+    expect(screen.getAllByRole('region').map((r) => r.querySelector('.card__title')?.textContent)).toEqual(["Today's posts", 'Daily goal', 'Documents']);
 
     cleanup();
-    render(<TrackerScreen date={TODAY} today={TODAY} posts={[]} assignments={[]} properties={[listing('a', 'A')]} onDateChange={vi.fn()} />);
-    expect(stat('Posted today')).toBe('0');
-    expect(stat('Docs to fix')).toBe('0');
-    expect(screen.getByText('No posts yet.')).toBeTruthy();
+    render(<TrackerScreen today={TODAY} posts={[]} assignments={[]} properties={[listing('a', 'A')]} />);
+    expect(screen.getByText('No posts yet today.')).toBeTruthy();
   });
 
-  it("lists today's posts newest first, at most 8, then links to Records", async () => {
+  it("lists today's posts newest first, at most 5, then links to Records", async () => {
     const { onOpenLink, onOpenRecords } = renderTracker();
     const card = screen.getByRole('region', { name: "Today's posts" });
     const rows = within(card).getAllByRole('row').slice(1);
-    expect(rows).toHaveLength(8);
+    expect(rows).toHaveLength(5);
     expect(Array.from(rows[0]!.querySelectorAll('td')).map((td) => td.textContent)).toEqual(['5:15 PM', 'Listing 9', 'Jan Dela Cruz', 'Posted', 'Open']);
-    expect(rows[5]!.textContent).toContain('Pending');
+    expect(rows[4]!.textContent).toContain('Mika Reyes');
     await userEvent.click(within(rows[0]!).getByRole('button', { name: 'Open the post of Listing 9' }));
     expect(onOpenLink).toHaveBeenCalledWith('https://www.facebook.com/groups/x/posts/91715/');
 
-    const more = within(card).getByRole('link', { name: 'See all in Records' });
+    const more = within(card).getByRole('link', { name: 'See all 10 in Records' });
     expect(more.getAttribute('href')).toBe('#/records?period=custom&from=2026-11-04&to=2026-11-04');
     await userEvent.click(more);
     expect(onOpenRecords).toHaveBeenCalled();
 
-    // Eight or fewer: no link.
+    // Five or fewer: no link. Yesterday's posts are not today's.
     cleanup();
-    renderTracker({ posts: POSTS.slice(0, 10) });
-    expect(within(screen.getByRole('region', { name: "Today's posts" })).getAllByRole('row')).toHaveLength(9);
-    expect(screen.queryByRole('link', { name: 'See all in Records' })).toBeNull();
-
-    // Another day says so.
-    cleanup();
-    renderTracker({ date: '2026-11-02' });
-    expect(within(screen.getByRole('region', { name: 'Posts on Mon 2 Nov' })).getAllByRole('row')).toHaveLength(2);
-    expect(stat('Posted')).toBe('1');
+    renderTracker({ posts: POSTS.slice(0, 7) });
+    expect(within(screen.getByRole('region', { name: "Today's posts" })).getAllByRole('row')).toHaveLength(6);
+    expect(screen.queryByRole('link', { name: /in Records/ })).toBeNull();
   });
 
-  it("shows each intern's week as a bar and a pace, and links to Interns", async () => {
-    const { onOpenInterns } = renderTracker();
-    const card = screen.getByRole('region', { name: 'This week' });
-    const rows = Array.from(card.querySelectorAll('.intern-row')).map((r) => r.textContent);
-    expect(rows).toEqual(['JDJan Dela Cruz1 / 10Behind', 'MRMika Reyes6 / 10On track']);
-    const link = within(card).getByRole('link', { name: 'See all agents' });
-    expect(link.textContent).toBe('See all');
+  it("shows every active agent's day against the goal of 6, the furthest first, and links to the week", async () => {
+    const { onOpenInterns } = renderTracker({ team: [...TEAM, { name: 'Lea Cruz', role: 'Intern' }] });
+    const card = screen.getByRole('region', { name: 'Daily goal' });
+    // Today: Jan 4, Mika 6 (one pending), Lea none. Maria is an admin: not held to it.
+    expect(card.querySelector('.goal-summary')!.textContent).toBe('1 of 3 met today’s goal of 6');
+    expect(Array.from(card.querySelectorAll('.goal-row')).map((r) => r.textContent)).toEqual([
+      'Lea Cruz0/6Not started',
+      'Jan Dela Cruz4/62 to go',
+      'Mika Reyes6/6Met',
+    ]);
+    const link = within(card).getByRole('link', { name: "See the agents' week" });
     expect(link.getAttribute('href')).toBe('#/interns');
     await userEvent.click(link);
     expect(onOpenInterns).toHaveBeenCalled();
 
-    // A day of another week names that week.
+    // Past the cap of 8: said so.
     cleanup();
-    renderTracker({ date: '2026-10-28' });
-    expect(screen.getByRole('region', { name: '26–30 Oct' })).toBeTruthy();
+    const busy = Array.from({ length: 9 }, (_, i) => post(`Busy ${i}`, `${String(8 + i).padStart(2, '0')}:00`, 'Jan Dela Cruz'));
+    renderTracker({ posts: busy });
+    const jan = Array.from(screen.getByRole('region', { name: 'Daily goal' }).querySelectorAll('.goal-row')).find((r) => r.textContent!.includes('Jan'))!;
+    expect(jan.textContent).toBe('Jan Dela Cruz9/6Over cap');
   });
 
-  it('lists an admin with a queue that week too, marked Admin, as Agents does (D31)', () => {
-    const assignments = [...ASSIGNMENTS, ...queued('Maria Santos', 3)];
-    renderTracker({ assignments });
-    const card = screen.getByRole('region', { name: 'This week' });
-    const rows = Array.from(card.querySelectorAll('.intern-row')).map((r) => r.textContent);
-    expect(rows).toEqual(['MSMaria SantosAdmin0 / 3Not started', 'JDJan Dela Cruz1 / 10Behind', 'MRMika Reyes6 / 10On track']);
-    expect(card.querySelectorAll('.intern-row__role')).toHaveLength(1);
-    expect(stat('Agents behind')).toBe('2 of 3');
-
-    // A week without her queue: the agents only.
-    cleanup();
-    renderTracker({ assignments, date: '2026-10-28' });
-    const before = screen.getByRole('region', { name: '26–30 Oct' });
-    expect(within(before).queryByText('Maria Santos')).toBeNull();
-    expect(before.querySelectorAll('.intern-row')).toHaveLength(2);
+  it('names those with a queue or a post today when the team is not known', () => {
+    renderTracker({ team: undefined });
+    const names = Array.from(screen.getByRole('region', { name: 'Daily goal' }).querySelectorAll('.goal-row__name')).map((n) => n.textContent);
+    expect(names).toEqual(['Jan Dela Cruz', 'Mika Reyes']);
   });
 
   it('groups the documents to fix by issue, with counts, and opens each doc or folder', async () => {

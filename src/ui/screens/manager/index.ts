@@ -15,6 +15,8 @@ export {
   type SettingsScreenProps,
   type SettingsTab,
 } from './SettingsScreen';
-export { LIST_LIMIT, TrackerScreen, type TrackerScreenProps } from './TrackerScreen';
+export { DayPosts, LIST_LIMIT, TrackerScreen, type TrackerScreenProps } from './TrackerScreen';
+export { GoalBar, GoalList, GoalPill } from './DailyGoal';
+export { MyTrackerScreen, type MyTrackerScreenProps } from './MyTrackerScreen';
 export { RecordsScreen, type RecordsScreenProps } from './RecordsScreen';
 export { FillQueues, type FillQueuesProps } from './FillQueues';

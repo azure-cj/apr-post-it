@@ -90,7 +90,7 @@ export function FbAccountsField({
               spellCheck={false}
               value={row.account}
               readOnly={readOnly}
-              placeholder={i === 0 ? 'CYRUS ORBANO' : undefined}
+              placeholder={i === 0 ? 'Name as it shows on Facebook' : undefined}
               error={accountError ?? undefined}
               onChange={(e) => set(i, { account: e.target.value })}
             />

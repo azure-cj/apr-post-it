@@ -113,18 +113,19 @@ describe('Settings → Team', () => {
     expect(screen.getByText('Add your first agent.')).toBeTruthy();
   });
 
-  it('opens a row in the side panel, with this week counted from the posts', async () => {
+  it('opens a row in the side panel: their FB details and access, no week numbers (1.1.10)', async () => {
     await openTeam();
     await userEvent.click(screen.getByRole('button', { name: intern.name }).closest('tr')!.querySelectorAll('td')[1]!);
     const side = panel(intern.name);
     expect(document.activeElement).toBe(within(side).getByRole('heading', { level: 2 }));
     expect(screen.getByRole('button', { name: intern.name }).getAttribute('aria-expanded')).toBe('true');
-
-    const week = within(side).getByRole('region', { name: 'This week' });
-    expect(within(week).getByText('Posted').nextElementSibling?.textContent).toBe('2');
-    expect(within(week).getByText('Pending').nextElementSibling?.textContent).toBe('1');
-    expect(within(week).getByText('Last post').nextElementSibling?.textContent).toBe('Yesterday, 16:40');
-    expect(within(week).getByRole('heading', { level: 3 }).textContent).toBe('This week since Mon 26 Oct');
+    expect(within(side).getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['Details', 'Access']);
+    expect(within(side).queryByRole('region', { name: 'This week' })).toBeNull();
+    // Your own details are one click away from anyone else's.
+    await userEvent.click(screen.getByRole('button', { name: 'My FB details' }));
+    expect(within(panel(admin.name)).getByText('Your FB details')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'My FB details' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: intern.name }));
 
     // Escape closes it, and focus goes back to the row.
     await userEvent.keyboard('{Escape}');
@@ -132,15 +133,47 @@ describe('Settings → Team', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: intern.name }));
   });
 
-  it('opens with Enter, links to Interns, and opens the profile in the browser', async () => {
+  it('opens with Enter, and opens the profile in the browser', async () => {
     const platform = await openTeam();
     screen.getByRole('button', { name: intern.name }).focus();
     await userEvent.keyboard('{Enter}');
     const side = panel(intern.name);
     await userEvent.click(within(side).getByRole('button', { name: 'Open APG Main profile' }));
     await waitFor(() => expect(platform.opened).toEqual(['https://www.facebook.com/jan.delacruz']));
-    await userEvent.click(within(side).getByRole('button', { name: 'See their queue in Agents' }));
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Agents');
+    expect(within(side).queryByRole('button', { name: /See their queue/ })).toBeNull();
+  });
+
+  it('shows an agent the whole team, them first and open, and lets them change only their own FB details (1.1.10)', async () => {
+    const platform = fakeServer({
+      team: TEAM,
+      posts: POSTS,
+      updatePerson: (body) => ({ ok: true, person: { name: body['name'], role: 'Intern', fbAccounts: body['fbAccounts'], fbProfiles: body['fbProfiles'], active: true } }),
+    });
+    renderApp({ platform, user: intern, path: '/settings' });
+    await screen.findByRole('button', { name: admin.name });
+    expect(names()[0]).toBe(intern.name);
+    expect(screen.getByRole('button', { name: intern.name }).closest('tr')!.className).toContain('team-table__row--you');
+    expect(screen.getByText(/You can change your own FB broker name and profile link/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add person' })).toBeNull();
+
+    // Open on arrival: theirs, with Save, and no access.
+    const mine = panel(intern.name);
+    expect(within(mine).getByText('Your FB details')).toBeTruthy();
+    expect(within(mine).queryByRole('region', { name: 'Access' })).toBeNull();
+    const details = within(mine).getByRole('region', { name: 'Details' });
+    const broker = within(details).getByLabelText(/^FB broker name/);
+    await userEvent.clear(broker);
+    await userEvent.type(broker, 'JAN DC');
+    await userEvent.click(within(details).getByRole('button', { name: 'Save' }));
+    expect(await within(details).findByText('Saved')).toBeTruthy();
+    expect(platform.posts.find((p) => p.action === 'updatePerson')!.body).toEqual(expect.objectContaining({ name: intern.name, fbAccounts: ['JAN DC'] }));
+
+    // Anyone else's they only look at.
+    await userEvent.click(screen.getByRole('button', { name: 'Bea Lim' }));
+    const theirs = panel('Bea Lim');
+    expect(within(theirs).queryByRole('button', { name: 'Save' })).toBeNull();
+    expect(within(theirs).queryByRole('button', { name: 'New key' })).toBeNull();
+    expect(within(theirs).queryByRole('region', { name: 'Access' })).toBeNull();
   });
 
   it('edits the FB accounts, each with its own profile link, then reads the team again', async () => {

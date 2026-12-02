@@ -66,12 +66,16 @@ describe('Settings tabs', () => {
     expect(tab('App').getAttribute('aria-selected')).toBe('true');
   });
 
-  it("gives an agent the App tab's cards alone, with no tabs, whatever the URL names (D32)", async () => {
+  it("gives an agent Team and App alone, opening on Team whatever admin tab the URL names (D32, 1.1.10)", async () => {
     const platform = fakeServer({ ping: pingAs(intern, EXPECTED_SERVER_VERSION) });
     renderApp({ platform, user: intern, path: '/settings?tab=rules' });
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Settings');
     expect(screen.getByRole('link', { name: 'Settings' }).getAttribute('aria-current')).toBe('page');
-    expect(screen.queryByRole('tablist')).toBeNull();
+    const tabs = screen.getByRole('tablist');
+    expect(within(tabs).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Team', 'App']);
+    expect(within(tabs).getByRole('tab', { name: 'Team' }).getAttribute('aria-selected')).toBe('true');
+
+    await userEvent.click(within(tabs).getByRole('tab', { name: 'App' }));
     const main = within(screen.getByRole('main'));
     expect(main.getAllByRole('region').map((r) => r.querySelector('.card__title')?.textContent)).toEqual([
       'Appearance',
@@ -80,12 +84,12 @@ describe('Settings tabs', () => {
     ]);
     // The ping lands: About has the web app's version, and nothing an admin's tabs read was asked for.
     expect(await main.findByText(EXPECTED_SERVER_VERSION)).toBeTruthy();
-    for (const adminOnly of ['team', 'directoryStatus', 'indexCheck']) expect(actionsOf(platform)).not.toContain(adminOnly);
+    for (const adminOnly of ['directoryStatus', 'indexCheck']) expect(actionsOf(platform)).not.toContain(adminOnly);
   });
 
   it('lets an agent switch the theme', async () => {
     setChoice.mockClear();
-    renderApp({ platform: fakeServer(), user: intern, path: '/settings' });
+    renderApp({ platform: fakeServer(), user: intern, path: '/settings?tab=app' });
     const theme = screen.getByRole('group', { name: 'Theme' });
     await userEvent.click(within(theme).getByRole('radio', { name: 'Light' }));
     expect(setChoice).toHaveBeenCalledWith('light');

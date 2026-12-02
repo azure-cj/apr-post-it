@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from 'react';
+import { RecordsViews, type RecordsView } from './RecordsViews';
 import { Button, Notice, Spinner } from '../../components';
 import {
   byCategory,
@@ -30,6 +31,8 @@ import './InternsScreen.css';
 import './RecordsScreen.css';
 
 export interface RecordsScreenProps {
+  /** Goes to Records' other view, the agents' week (1.1.10). Without it, no switch. */
+  readonly onSwitchView?: ((view: RecordsView) => void) | undefined;
   /** Every Posts row. */
   readonly posts: readonly PostLogEntry[];
   /** Every Assignments row: what was queued, so what was missed. */
@@ -72,6 +75,7 @@ export function RecordsScreen({
   internsHref,
   onOpenIntern,
   onCopySummary,
+  onSwitchView,
 }: RecordsScreenProps) {
   const [tab, setTab] = useState<BreakdownTab>('intern');
   const chartTitle = useId();
@@ -140,6 +144,7 @@ export function RecordsScreen({
             Copy summary
           </Button>
         ) : null}
+        <RecordsViews view="posts" onSwitch={onSwitchView} />
       </header>
 
       {error ? (

@@ -2,33 +2,29 @@ import { useId, useMemo, useState } from 'react';
 import { Button, Card, Icon, Notice, PAGE_SIZE, Pagination, Pill, Spinner, usePaged } from '../../components';
 import { clockTime } from '@/core/records';
 import {
+  activeInterns,
   DOC_ISSUES,
   docHealth,
   docLink,
   docsToFix,
-  monitorNames,
+  longDate,
   newestFirst,
   peopleIn,
-  shortDate,
-  teamWeek,
   type DirectoryRow,
   type DocIssue,
   type DocProblem,
   type TeamMember,
 } from '@/core/summary';
-import { initials, type Assignment, type PostLogEntry } from '@/core/types';
+import { dailyGoals } from '@/core/goal';
+import type { Assignment, PostLogEntry } from '@/core/types';
 import { rowsInWeek } from '@/core/queues';
-import { weekLabel } from '@/core/week';
-import { DayPicker } from './DayPicker';
-import { isBehind, monitorWeek, PacePill, WeekBar } from './InternsParts';
-import { Stat } from './Stat';
+import { GoalList } from './DailyGoal';
+import { monitorWeek } from './InternsParts';
 import { RouteLink } from './TrackerLink';
 import './TrackerScreen.css';
 
 export interface TrackerScreenProps {
-  /** The day shown, yyyy-MM-dd. */
-  readonly date: string;
-  /** Today on the tracker's calendar, yyyy-MM-dd. */
+  /** Today on the tracker's calendar, yyyy-MM-dd: the only day the Tracker shows (1.1.10). */
   readonly today: string;
   /** Every Posts row. */
   readonly posts: readonly PostLogEntry[];
@@ -36,10 +32,8 @@ export interface TrackerScreenProps {
   readonly assignments: readonly Assignment[];
   /** Every listing in the directory, with its Issues text (and DocId) when the list carries them. */
   readonly properties: readonly DirectoryRow[];
-  /** The team, so an intern with no queue still shows, and an admin only with one (D31). Without it, only people with a queue do. */
+  /** The team: every active agent is held to the daily goal. Without it, those with a queue this week or a post today. */
   readonly team?: readonly TeamMember[] | undefined;
-  /** Show another day. */
-  readonly onDateChange: (date: string) => void;
   /** Read the rows again. Without it, there is no Refresh button. */
   readonly onRefresh?: (() => void) | undefined;
   readonly refreshing?: boolean | undefined;
@@ -51,10 +45,10 @@ export interface TrackerScreenProps {
   readonly updatedAt?: string | null | undefined;
   /** Opens a link in the browser: a post, a doc, a folder. Without it, no Open buttons. */
   readonly onOpenLink?: ((url: string) => void) | undefined;
-  /** The Interns screen on the week shown: "See all" in This week. Without it, no link. */
+  /** The agents' week (Records → Agents): "See the week" on Daily goal. Without it, no link. */
   readonly internsHref?: string | undefined;
   readonly onOpenInterns?: (() => void) | undefined;
-  /** Records on the day shown: "See all in Records" under a long day. Without it, no link. */
+  /** Records on today: "See all in Records" under a long day. Without it, no link. */
   readonly recordsHref?: string | undefined;
   readonly onOpenRecords?: (() => void) | undefined;
   /** Settings, where Rebuild is: the word "Settings" in Documents links there. */
@@ -62,25 +56,22 @@ export interface TrackerScreenProps {
   readonly onOpenSettings?: (() => void) | undefined;
 }
 
-const NO_ADMINS: ReadonlySet<string> = new Set();
-
-/** How many of the day's posts show before "See all in Records". */
-export const POSTS_LIMIT = 8;
+/** How many of the day's posts show before "See all in Records": a short list, newest first (1.1.10). */
+export const POSTS_LIMIT = 5;
 /** How many listings a document group shows a page. */
 export const LIST_LIMIT = PAGE_SIZE;
 
 /**
- * The day at a glance: four numbers, the day's posts, the week's pace and the
- * documents to fix. An overview: the detail is on Records and Interns.
+ * Today at a glance (1.1.10: always today, no other day): the latest posts,
+ * each agent's day against the daily goal, and the documents to fix. The
+ * week and the past are on Records.
  */
 export function TrackerScreen({
-  date,
   today,
   posts,
   assignments,
   properties,
   team,
-  onDateChange,
   onRefresh,
   refreshing = false,
   loading = false,
@@ -94,45 +85,18 @@ export function TrackerScreen({
   settingsHref,
   onOpenSettings,
 }: TrackerScreenProps) {
-  const docsId = useId();
-
-  const day = useMemo(() => {
-    const onDay = newestFirst(posts.filter((p) => p.date === date));
-    return {
-      posts: onDay,
-      posted: onDay.filter((p) => p.status === 'Posted').length,
-      // Waiting for the group admin's approval, whatever day they were posted.
-      pending: posts.filter((p) => p.status === 'Pending').length,
-    };
-  }, [posts, date]);
+  const dayPosts = useMemo(() => newestFirst(posts.filter((p) => p.date === today)), [posts, today]);
 
   const health = useMemo(() => docHealth(properties), [properties]);
   const toFix = docsToFix(health);
 
-  // The week of the day shown; on a weekend, the one that just ended.
-  const week = monitorWeek(date);
-  // The agents, and each admin with a queue that week (D31), as on Agents.
-  const shown = useMemo(() => (team ? monitorNames(team, week, assignments, today) : null), [team, week, assignments, today]);
-  const pace = useMemo(() => {
-    const names = shown ? shown.names : peopleIn(rowsInWeek(assignments, week, today), []);
-    return teamWeek(names, week, assignments, posts, today);
-  }, [shown, week, assignments, posts, today]);
-  const admins = shown?.admins ?? NO_ADMINS;
-  const behind = pace.filter(isBehind).length;
+  // Every active agent, held to the goal; without the team, those the rows name.
+  const goals = useMemo(() => {
+    const names = team ? activeInterns(team) : peopleIn(rowsInWeek(assignments, monitorWeek(today), today), dayPosts);
+    return dailyGoals(names, posts, today);
+  }, [team, assignments, posts, dayPosts, today]);
 
-  const isToday = date === today;
   const waiting = loading && posts.length === 0 && assignments.length === 0 && properties.length === 0;
-
-  const showDocs = () => {
-    const card = document.getElementById(docsId);
-    if (!card) return;
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true;
-    card.scrollIntoView?.({
-      block: 'start',
-      behavior: still ? 'auto' : 'smooth',
-    });
-    card.focus({ preventScroll: true });
-  };
 
   return (
     <div className="page tracker">
@@ -141,7 +105,7 @@ export function TrackerScreen({
           Tracker
         </h1>
         <div data-tour="tracker-day" className="tracker__day">
-          <DayPicker date={date} today={today} onChange={onDateChange} label="Day shown" quick={['today']} />
+          <p className="tracker__date">{longDate(today)}</p>
           {onRefresh ? (
             <Button size="small" busy={refreshing} onClick={onRefresh} title={updatedAt ? `Updated ${updatedAt}` : undefined}>
               {refreshing ? 'Refreshing…' : 'Refresh'}
@@ -174,74 +138,35 @@ export function TrackerScreen({
         </div>
       ) : (
         <>
-          <dl className="tracker-stats tracker__stats">
-            <Stat label={isToday ? 'Posted today' : 'Posted'} value={day.posted} />
-            <Stat label="Pending" value={day.pending} />
-            <Stat label="Agents behind" value={behind} of={pace.length} />
-            <Card padding="tight" className="tracker-stat tracker-stat--link">
-              <dt className="tracker-stat__label">
-                <button type="button" className="tracker-stat__jump" onClick={showDocs}>
-                  Docs to fix
-                </button>
-              </dt>
-              <dd className={`tracker-stat__value tabular${toFix === 0 ? ' tracker-stat__value--zero' : ''}`}>
-                {toFix.toLocaleString('en-PH')}
-              </dd>
-            </Card>
-          </dl>
-
           <div className="tracker__grid">
-            <Card data-tour="tracker-posts" className="tracker__posts" title={isToday ? "Today's posts" : `Posts on ${shortDate(date)}`} padding="tight">
-              <DayPosts posts={day.posts} isToday={isToday} onOpenLink={onOpenLink} />
-              {day.posts.length > POSTS_LIMIT && recordsHref ? (
+            <Card data-tour="tracker-posts" className="tracker__posts" title="Today's posts" padding="tight">
+              <DayPosts posts={dayPosts} onOpenLink={onOpenLink} />
+              {dayPosts.length > POSTS_LIMIT && recordsHref ? (
                 <div className="tracker__more">
                   <RouteLink href={recordsHref} onNavigate={onOpenRecords}>
-                    See all in Records
+                    See all {dayPosts.length} in Records
                   </RouteLink>
                 </div>
               ) : null}
             </Card>
 
             <Card
-              className="tracker__week"
-              title={week === monitorWeek(today) ? 'This week' : weekLabel(week)}
+              data-tour="tracker-goal"
+              className="tracker__goal"
+              title="Daily goal"
               padding="tight"
               actions={
                 internsHref ? (
-                  <RouteLink href={internsHref} onNavigate={onOpenInterns} aria-label="See all agents">
-                    See all
+                  <RouteLink href={internsHref} onNavigate={onOpenInterns} aria-label="See the agents' week">
+                    See the week
                   </RouteLink>
                 ) : undefined
               }
             >
-              {pace.length === 0 ? (
-                <p className="tracker__quiet">No active agents.</p>
-              ) : (
-                <ul className="intern-list">
-                  {pace.map((row) => (
-                    <li key={row.name} className="intern-row">
-                      <span className="avatar" aria-hidden="true">
-                        {initials(row.name)}
-                      </span>
-                      <WeekBar
-                        progress={row}
-                        label={
-                          <span className="intern-row__who">
-                            <span className="intern-row__name" title={row.name}>
-                              {row.name}
-                            </span>
-                            {admins.has(row.name) ? <span className="intern-row__role">Admin</span> : null}
-                          </span>
-                        }
-                      />
-                      <PacePill progress={row} />
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <GoalList rows={goals} />
             </Card>
 
-            <Card data-tour="tracker-docs" id={docsId} className="tracker__docs" title="Documents" padding="tight" tabIndex={-1}>
+            <Card data-tour="tracker-docs" className="tracker__docs" title="Documents" padding="tight">
               {toFix === 0 ? (
                 <p className="docs__clean">
                   <Icon name="pass" size={18} className="docs__clean-icon" />
@@ -277,22 +202,27 @@ export function TrackerScreen({
 
 // ------------------------------------------------------------------ the day's posts
 
-function DayPosts({
+/** A day's posts, newest first: the time, the listing, who (unless they are all yours), and Open. */
+export function DayPosts({
   posts,
-  isToday,
   onOpenLink,
+  showWho = true,
+  limit = POSTS_LIMIT,
+  empty = 'No posts yet today.',
 }: {
   readonly posts: readonly PostLogEntry[];
-  readonly isToday: boolean;
   readonly onOpenLink?: ((url: string) => void) | undefined;
+  readonly showWho?: boolean | undefined;
+  readonly limit?: number | undefined;
+  readonly empty?: string | undefined;
 }) {
-  if (posts.length === 0) return <p className="tracker__quiet">{isToday ? 'No posts yet.' : 'No posts.'}</p>;
+  if (posts.length === 0) return <p className="tracker__quiet">{empty}</p>;
   return (
     <table className="day-posts">
       <colgroup>
         <col className="day-posts__col-time" />
         <col />
-        <col className="day-posts__col-who" />
+        {showWho ? <col className="day-posts__col-who" /> : null}
         <col className="day-posts__col-status" />
         <col className="day-posts__col-open" />
       </colgroup>
@@ -300,21 +230,23 @@ function DayPosts({
         <tr>
           <th scope="col">Time</th>
           <th scope="col">Listing</th>
-          <th scope="col">Agent</th>
+          {showWho ? <th scope="col">Agent</th> : null}
           <th scope="col">Status</th>
           <th scope="col">Post</th>
         </tr>
       </thead>
       <tbody>
-        {posts.slice(0, POSTS_LIMIT).map((post, index) => (
+        {posts.slice(0, limit).map((post, index) => (
           <tr key={`${index}-${post.time}-${post.title}`}>
             <td className="day-posts__time tabular">{post.time ? clockTime(post.time) : '–'}</td>
             <td className="day-posts__listing" title={post.title}>
               {post.title}
             </td>
-            <td className="day-posts__who" title={post.postedBy}>
-              {post.postedBy}
-            </td>
+            {showWho ? (
+              <td className="day-posts__who" title={post.postedBy}>
+                {post.postedBy}
+              </td>
+            ) : null}
             <td className="day-posts__status">
               <Pill tone={post.status === 'Posted' ? 'ok' : 'warn'} dot>
                 {post.status}

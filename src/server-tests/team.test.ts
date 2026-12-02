@@ -54,10 +54,13 @@ describe('team', () => {
     expect(team).toHaveLength(Object.keys(PEOPLE).length);
   });
 
-  it.each(['jan', 'ana'] as const)('is refused to an intern (%s), as every Admin action is', (person) => {
+  it.each(['jan', 'ana'] as const)('is sent to an intern (%s) too, with no one\'s email (2026-12-02.1)', (person) => {
     const w = createWorld();
+    w.team.type(['Lia Gomez', 'lia@example.com', 'Admin', 'key-lia', '', 'TRUE']);
 
-    expect(w.call(person, 'team')).toEqual({ ok: false, error: 'forbidden', message: 'Your account cannot do that.' });
+    const reply = w.call(person, 'team');
+    expect(reply).toMatchObject({ ok: true });
+    expect((reply['team'] as { email: string }[]).every((m) => m.email === '')).toBe(true);
   });
 
   it('is refused to a revoked key and an unknown one', () => {
@@ -67,11 +70,13 @@ describe('team', () => {
     expect(w.project.post({ action: 'team', key: 'guess' })).toMatchObject({ ok: false, error: 'unauthorized' });
   });
 
-  it('is not on the Intern list in PERMISSIONS: only Admin\'s "*" covers it', () => {
+  it('is on the Intern list in PERMISSIONS since 2026-12-02.1, with updatePerson; Admin keeps "*"', () => {
     const w = createWorld();
     const permissions = w.project.evaluate('PERMISSIONS') as Record<string, string[]>;
 
-    expect(permissions['Intern']).not.toContain('team');
+    expect(permissions['Intern']).toContain('team');
+    expect(permissions['Intern']).toContain('updatePerson');
+    expect(permissions['Intern']).not.toContain('addPerson');
     expect(permissions['Admin']).toEqual(['*']);
   });
 
@@ -85,6 +90,7 @@ describe('team', () => {
       { name: 'Rico Bautista', role: 'Admin', email: '', fbAccounts: [], fbProfiles: [], active: true },
       { name: 'Former Intern', role: 'Intern', email: '', fbAccounts: [], fbProfiles: [], active: false },
     ]);
-    await expect(w.app('jan').tracker.team()).rejects.toThrow();
+    // An agent's has no emails; here there are none to leave out.
+    await expect(w.app('jan').tracker.team()).resolves.toHaveLength(5);
   });
 });

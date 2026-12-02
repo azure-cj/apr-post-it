@@ -23,8 +23,8 @@ const fresh = (replies = {}) => fakeServer(replies, 'test-key', { onboarding: tr
 const recordOf = async (platform: ReturnType<typeof fakeServer>, name: string) =>
   JSON.parse((await platform.readLocal(recordKey(name))) ?? 'null') as typeof EMPTY_RECORD | null;
 
-/** The admin's tour from Tracker to Agents. */
-const ADMIN_SCREENS = ['Tracker', 'Assign', 'Agents'];
+/** The admin's tour from Tracker to Records. */
+const ADMIN_SCREENS = ['Tracker', 'Assign', 'Records'];
 const titles = (tour: { readonly steps: readonly { readonly title: string }[] }) => tour.steps.map((s) => s.title);
 /** Next, on each of these steps in turn. */
 const walk = async (titles: readonly string[]) => {
@@ -82,17 +82,17 @@ describe('the record', () => {
 });
 
 describe('the step lists', () => {
-  it("an agent's welcome: where to start, in 4 steps", () => {
-    expect(titles(tourFor('welcome-agent', intern))).toEqual(['Welcome to Post-It', 'My queue', 'Open Next up', 'Help']);
+  it("an agent's welcome: where to start, in 5 steps", () => {
+    expect(titles(tourFor('welcome-agent', intern))).toEqual(['Welcome to Post-It', 'My queue', 'Tracker', 'Open Next up', 'Help']);
   });
 
   it("an admin's welcome: the admin screens, My queue only while they have one (D31)", () => {
-    expect(titles(tourFor('welcome-admin', manager, false))).toEqual(['Welcome to Post-It', 'Tracker', 'Assign', 'Agents', 'Settings', 'Help']);
+    expect(titles(tourFor('welcome-admin', manager, false))).toEqual(['Welcome to Post-It', 'Tracker', 'Assign', 'Records', 'Settings', 'Help']);
     expect(titles(tourFor('welcome-admin', manager, true))).toEqual([
       'Welcome to Post-It',
       'Tracker',
       'Assign',
-      'Agents',
+      'Records',
       'My queue',
       'Settings',
       'Help',
@@ -183,14 +183,14 @@ describe('the welcome tour', () => {
     renderApp({ platform, path: '/queue' });
 
     const card = await screen.findByRole('dialog', { name: 'Welcome to Post-It' }, LONG);
-    expect(within(card).getByText('1 of 4')).toBeTruthy();
-    expect(within(card).getByText(/where to start, in 4 steps\./)).toBeTruthy();
+    expect(within(card).getByText('1 of 5')).toBeTruthy();
+    expect(within(card).getByText(/where to start, in 5 steps\./)).toBeTruthy();
     expect(within(card).getByRole('button', { name: 'Close the tour' })).toBeTruthy();
     expect(within(card).getByRole('button', { name: 'Skip tour' })).toBeTruthy();
 
     await userEvent.click(within(card).getByRole('button', { name: 'Show me around' }));
     const step = await screen.findByRole('dialog', { name: 'My queue' });
-    expect(within(step).getByText('2 of 4')).toBeTruthy();
+    expect(within(step).getByText('2 of 5')).toBeTruthy();
     // What it is, then what to do with it.
     expect(within(step).getByText(/Post each one by its due date/)).toBeTruthy();
   });
@@ -199,11 +199,12 @@ describe('the welcome tour', () => {
     renderApp({ platform: fresh(), path: '/queue' });
     await userEvent.click(within(await screen.findByRole('dialog', { name: 'Welcome to Post-It' }, LONG)).getByRole('button', { name: 'Show me around' }));
     await userEvent.click(within(await screen.findByRole('dialog', { name: 'My queue' })).getByRole('button', { name: 'Next' }));
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Tracker' })).getByRole('button', { name: 'Next' }));
     const help = await screen.findByRole('dialog', { name: 'Help' }, LONG);
-    expect(within(help).getByText('4 of 4')).toBeTruthy();
+    expect(within(help).getByText('5 of 5')).toBeTruthy();
     // Back passes over it too.
     await userEvent.click(within(help).getByRole('button', { name: 'Back' }));
-    expect(await screen.findByRole('dialog', { name: 'My queue' }, LONG)).toBeTruthy();
+    expect(await screen.findByRole('dialog', { name: 'Tracker' }, LONG)).toBeTruthy();
   });
 
   it('Skip closes it for good: no tour starts by itself again', async () => {
@@ -262,7 +263,7 @@ describe('the welcome tour', () => {
     expect(within(await screen.findByRole('dialog', { name: 'Settings' })).getByText('5 of 6')).toBeTruthy();
   });
 
-  it('shows an admin given a queue My queue too, after Agents (D31)', async () => {
+  it('shows an admin given a queue My queue too, after Records (D31)', async () => {
     const theirs = {
       ok: true,
       assignments: [{ date: TODAY, assignedTo: manager.name, property: 'Seaside Residences 2BR, Pasay', status: 'Not Shared', propertyId: '' }],

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { BackendError } from '@/core/backend';
 import { postLinkProblem } from '@/core/links';
 import { keepsForRetry } from '@/core/outbox';
+import { DAILY_CAP, postsOn } from '@/core/goal';
 import { currentQueue } from '@/core/queues';
 import { canManage, type PostStatus, type Property } from '@/core/types';
 import { Button, Notice, TextInput } from '../../components';
@@ -65,6 +66,11 @@ export const LogStep = forwardRef<HTMLInputElement, {
   const [postLink, setPostLink] = useState('');
   const [saving, setSaving] = useState<PostStatus | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+
+  // The daily cap (1.1.10): past it, a word of warning; the post is still logged.
+  const today = app.today();
+  const postedToday = useMemo(() => postsOn(posts.data ?? [], user.name, today).length, [posts.data, user.name, today]);
+  const atCap = !canManage(user) && postedToday >= DAILY_CAP;
 
   const link = postLink.trim();
   const linkProblem = link ? postLinkProblem(link) : null;
@@ -164,6 +170,10 @@ export const LogStep = forwardRef<HTMLInputElement, {
       ) : outcome?.kind === 'error' ? (
         <Notice tone="danger" live title="Not saved">
           {outcome.message}
+        </Notice>
+      ) : atCap ? (
+        <Notice tone="warn" title="Today's cap reached">
+          You&rsquo;ve posted {postedToday} today, and the daily cap is {DAILY_CAP}. Post more only if your admin asks.
         </Notice>
       ) : null}
 

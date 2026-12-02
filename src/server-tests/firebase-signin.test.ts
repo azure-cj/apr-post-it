@@ -84,7 +84,10 @@ describe('a Firebase sign-in instead of a key', () => {
   it('acts as that role: an agent gets no admin action', () => {
     const w = world();
     expect(w.project.post({ action: 'posts', idToken: 'token-new' })).toMatchObject({ ok: true, posts: [] });
-    expect(w.project.post({ action: 'team', idToken: 'token-new' })).toMatchObject({ ok: false, error: 'forbidden' });
+    expect(w.project.post({ action: 'saveQueue', idToken: 'token-new', date: '2026-03-09', assignedTo: 'X', items: [] })).toMatchObject({
+      ok: false,
+      error: 'forbidden',
+    });
     expect(w.project.post({ action: 'team', idToken: 'token-boss' })).not.toMatchObject({ error: 'forbidden' });
   });
 

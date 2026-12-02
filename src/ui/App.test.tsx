@@ -58,7 +58,7 @@ describe('signing in', () => {
     await signIn('9b2c-41fe');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'My queue' })).toBeTruthy();
-    expect(navNames()).toEqual(['My queue', 'Properties', 'Virtual office', 'Settings']);
+    expect(navNames()).toEqual(['Tracker', 'My queue', 'Properties', 'Virtual office', 'Settings']);
     expect(screen.getByText('Jan Dela Cruz')).toBeTruthy();
     expect(platform.posts[0]!.body).toMatchObject({ action: 'ping', key: '9b2c-41fe' });
     expect(await platform.readKey()).toBe('9b2c-41fe');
@@ -205,13 +205,13 @@ describe('the shell', () => {
     for (const user of [manager, admin]) {
       const { unmount } = renderApp({ platform: fakeServer(), user });
       expect(heading()).toBe('Tracker');
-      expect(navNames()).toEqual(['Tracker', 'Assign', 'Agents', 'Records', 'Properties', 'Virtual office', 'Settings']);
+      expect(navNames()).toEqual(['Tracker', 'Assign', 'Records', 'Properties', 'Virtual office', 'Settings']);
       unmount();
     }
   });
 
   it("keeps an intern out of the admin's screens, and lets everyone into Settings (D32)", async () => {
-    for (const path of ['/assign', '/tracker', '/interns', '/records']) {
+    for (const path of ['/assign', '/interns', '/records']) {
       const { unmount } = renderApp({ platform: fakeServer(), user: intern, path });
       expect(heading()).toBe('My queue');
       unmount();
@@ -259,16 +259,47 @@ describe("the manager's screens", () => {
     expect(heading()).toBe('Tracker');
     await userEvent.click(screen.getByRole('link', { name: 'Assign' }));
     expect(heading()).toBe('Assign');
-    await userEvent.click(screen.getByRole('link', { name: 'Agents' }));
-    expect(heading()).toBe('Agents');
+    await userEvent.click(screen.getByRole('link', { name: 'Records' }));
+    expect(heading()).toBe('Records');
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'Records' })).getByRole('button', { name: 'Agents' }));
+    expect(screen.getByRole('group', { name: 'Week' })).toBeTruthy();
     await userEvent.click(screen.getByRole('link', { name: 'Settings' }));
     expect(heading()).toBe('Settings');
     // The team the web app sent, in Settings' table.
     expect(await screen.findByRole('cell', { name: intern.name })).toBeTruthy();
   });
 
-  it.each(['/tracker', '/assign', '/interns', '/records'])('send an intern who asks for %s back to their queue', (path) => {
+  it.each(['/assign', '/interns', '/records'])('send an intern who asks for %s back to their queue', (path) => {
     renderApp({ platform: fakeServer(), user: intern, path });
+    expect(heading()).toBe('My queue');
+  });
+
+  it("give an intern their own Tracker: their daily goal and their posts today, nobody else's (1.1.10)", async () => {
+    const today = (title: string, time: string, by = intern.name, status = 'Posted') => ({
+      date: '2026-10-31',
+      time,
+      type: 'Warehouse',
+      title,
+      status,
+      fbAccount: 'APG Main',
+      postLink: `https://www.facebook.com/groups/x/posts/${time.replace(':', '')}/`,
+      postedBy: by,
+      propertyId: '',
+    });
+    const posts = { ok: true, posts: [today('First listing', '09:00'), today('Second listing', '10:30', intern.name, 'Pending'), today('Old one', '08:00', intern.name, 'Posted')] };
+    posts.posts[2]!.date = '2026-10-30';
+    renderApp({ platform: fakeServer({ posts }), user: intern, path: '/tracker' });
+    expect(heading()).toBe('Tracker');
+    const goal = await screen.findByRole('region', { name: 'Daily goal' });
+    await waitFor(() => expect(goal.querySelector('.my-goal__n')!.textContent).toBe('2'));
+    expect(within(goal).getByRole('status').textContent).toBe("4 more to reach today's goal.");
+    expect(within(goal).getByText('4 to go')).toBeTruthy();
+    const mine = screen.getByRole('region', { name: 'Your posts today' });
+    expect(within(mine).getAllByRole('row').slice(1).map((r) => r.querySelector('.day-posts__listing')!.textContent)).toEqual(['Second listing', 'First listing']);
+    expect(within(mine).queryByRole('columnheader', { name: 'Agent' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Documents' })).toBeNull();
+
+    await userEvent.click(within(goal).getByRole('button', { name: 'Open My queue' }));
     expect(heading()).toBe('My queue');
   });
 

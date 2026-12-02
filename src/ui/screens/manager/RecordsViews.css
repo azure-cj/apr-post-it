@@ -1,0 +1,47 @@
+/* Records' two views, as a pair of tabs under the heading: the one shown underlined in gold. */
+
+.records-views {
+  display: flex;
+  flex-basis: 100%;
+  gap: var(--space-2);
+  border-bottom: var(--border-width) solid var(--border-soft);
+}
+
+.records-views__tab {
+  position: relative;
+  min-height: 40px;
+  padding: 0 var(--space-8);
+  border: 0;
+  border-radius: var(--radius-chip) var(--radius-chip) 0 0;
+  background: none;
+  color: var(--text-muted);
+  font-family: var(--heading-font);
+  font-size: var(--text-body);
+  font-weight: var(--weight-label);
+  cursor: pointer;
+}
+
+.records-views__tab:hover {
+  background: var(--row-hover);
+  color: var(--text-label);
+}
+
+.records-views__tab:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.records-views__tab--on,
+.records-views__tab--on:hover {
+  color: var(--text);
+}
+
+.records-views__tab--on::after {
+  content: "";
+  position: absolute;
+  inset-inline: var(--space-6);
+  bottom: -1px;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--gold);
+}

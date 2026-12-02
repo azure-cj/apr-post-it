@@ -1,5 +1,5 @@
-/* Tracker: the day at a glance. The heading and the day across the top; four
-   numbers; the day's posts beside the week; the documents to fix under both. */
+/* Tracker: today at a glance (1.1.10: always today). The heading and the date across the top;
+   today's posts beside the daily goal; the documents to fix under both. */
 
 .page-header.tracker__header {
   display: flex;
@@ -13,6 +13,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4) var(--space-8);
+}
+
+.tracker__date {
+  margin: 0;
+  color: var(--text-label);
+  font-family: var(--heading-font);
+  font-weight: var(--weight-heading);
 }
 
 .tracker__notice {
@@ -32,65 +39,13 @@
   color: var(--text-muted);
 }
 
-/* ---- the four numbers ------------------------------------------------------- */
-
-.tracker__stats {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-bottom: var(--space-8);
-}
-
-/* "Docs to fix" goes to the Documents card: its label is a link-coloured
-   button whose hit area is the whole tile. */
-.tracker-stat--link {
-  position: relative;
-}
-
-.tracker-stat__jump {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--info-text);
-  font: inherit;
-  text-align: start;
-  text-decoration-line: underline;
-  text-decoration-thickness: 1px;
-  text-decoration-color: var(--info-edge);
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.tracker-stat__jump::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: var(--radius-card);
-  background: var(--row-hover);
-  opacity: 0;
-  transition: opacity var(--dur-fast) var(--ease-out);
-}
-
-.tracker-stat__jump:hover {
-  text-decoration-color: currentColor;
-}
-
-.tracker-stat__jump:hover::after {
-  opacity: 1;
-}
-
-.tracker-stat__jump:focus-visible {
-  outline: none;
-}
-
-.tracker-stat__jump:focus-visible::after {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-offset);
-}
-
 /* ---- the cards ---------------------------------------------------------------- */
 
 .tracker__grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--pane-regular);
+  /* Each card as tall as what it holds: a quiet day is a short card, not an empty one. */
+  align-items: start;
   gap: var(--space-8);
 }
 
@@ -98,16 +53,7 @@
   grid-column: 1 / -1;
 }
 
-/* Reached from "Docs to fix": a place, not a control, so no ring. */
-.tracker__docs:focus {
-  outline: none;
-}
-
 @container shell (width < 1100px) {
-  .tracker__stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .tracker__grid {
     grid-template-columns: minmax(0, 1fr) var(--pane-compact);
   }
@@ -187,57 +133,6 @@
 .tracker__more {
   padding-top: var(--space-6);
   border-top: var(--border-width) solid var(--border-soft);
-}
-
-/* ---- this week ------------------------------------------------------------------ */
-
-.intern-list {
-  display: grid;
-  gap: var(--space-8);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.intern-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-6);
-}
-
-.intern-row__name {
-  min-width: 0;
-  color: var(--text);
-  font-weight: var(--weight-heading);
-  overflow-wrap: anywhere;
-}
-
-/* One line: a long name gives way to the count, never wraps under it. */
-.intern-row__who {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-/* An admin with a queue that week (D31). */
-.intern-row__role {
-  flex: none;
-  color: var(--text-muted);
-  font-size: var(--text-caption);
-  line-height: var(--lh-caption);
-}
-
-.intern-row .week-bar__top .intern-row__name {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.intern-row .week-bar__count {
-  font-size: var(--text-meta);
-  line-height: var(--lh-meta);
 }
 
 /* ---- documents ------------------------------------------------------------------ */

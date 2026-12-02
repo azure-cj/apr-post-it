@@ -70,7 +70,7 @@ describe('the reminder to post', () => {
 
   it('is set in Settings → App, and kept on this PC', async () => {
     const platform = fakeServer();
-    renderApp({ platform, path: '/settings' });
+    renderApp({ platform, path: '/settings?tab=app' });
     const group = await screen.findByRole('group', { name: 'Remind me to post from' });
     expect(within(group).getByRole('radio', { name: '10 am' })).toHaveProperty('checked', true);
     await userEvent.click(within(group).getByRole('radio', { name: 'Off' }));

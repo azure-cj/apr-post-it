@@ -176,17 +176,17 @@ describe('updatePerson', () => {
     expect(w.call('maria', 'updatePerson', { name: 'Nobody', fbProfileLink: LINK })).toMatchObject({ ok: false, error: 'notfound' });
   });
 
-  it('is forbidden to an intern, even for their own row', () => {
+  it("is forbidden to an intern for anyone else's row; their own they may change (2026-12-02.1)", () => {
     const w = createWorld({ teamHeaders: NEW_HEADERS });
     const before = w.team.show();
 
-    expect(w.call('jan', 'updatePerson', { name: 'Jan Dela Cruz', fbAccounts: ['Anything'] })).toEqual({
+    expect(w.call('jan', 'updatePerson', { name: 'Ana Reyes', fbAccounts: ['Anything'] })).toEqual({
       ok: false,
       error: 'forbidden',
-      message: 'Your account cannot do that.',
+      message: 'You can change only your own FB accounts.',
     });
     expect(w.team.show()).toEqual(before);
-    expect((w.project.evaluate('PERMISSIONS') as Record<string, string[]>)['Intern']).not.toContain('updatePerson');
+    expect(w.call('jan', 'updatePerson', { name: 'Jan Dela Cruz', fbAccounts: ['APG Main'] })).toMatchObject({ ok: true });
   });
 
   it('never carries a key, succeeding or refusing', () => {

@@ -1,0 +1,106 @@
+/* The daily goal (1.1.10): a bar to the cap of 8 with the goal of 6 marked, and a list of
+   everyone's day against it, one compact line each. */
+
+.goal-bar {
+  position: relative;
+  display: block;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--border-soft);
+}
+
+.goal-bar--large {
+  height: 10px;
+}
+
+.goal-bar__fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: inherit;
+  background: var(--gold);
+  transition: width var(--dur-move) var(--ease-out);
+}
+
+.goal-bar--met .goal-bar__fill {
+  background: var(--ok-text);
+}
+
+.goal-bar--over .goal-bar__fill {
+  background: var(--warn-text);
+}
+
+/* The goal, as a notch across the track. */
+.goal-bar__mark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-inline-start: -1px;
+  border-radius: 1px;
+  background: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goal-bar__fill {
+    transition: none;
+  }
+}
+
+/* ---- everyone ---------------------------------------------------------------- */
+
+.goal-summary {
+  margin: 0 0 var(--space-6);
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+}
+
+.goal-summary strong {
+  color: var(--text);
+}
+
+.goal-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One line an agent: name, the bar, the count, and a word for where they are. */
+.goal-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.5rem 2.5rem 6.25rem;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-3) 0;
+  border-top: var(--border-width) solid var(--border-soft);
+}
+
+.goal-row:first-child {
+  border-top: 0;
+}
+
+.goal-row__name {
+  overflow: hidden;
+  color: var(--text);
+  font-weight: var(--weight-heading);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.goal-row__count {
+  color: var(--text);
+  font-weight: var(--weight-heading);
+  text-align: end;
+  white-space: nowrap;
+}
+
+.goal-row__of {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.goal-row__pill {
+  justify-self: end;
+}

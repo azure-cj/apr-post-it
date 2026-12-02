@@ -42,12 +42,14 @@ describe('the sidebar', () => {
     window.innerWidth = 1024;
   });
 
-  it('gives an admin Tracker, Assign, Interns, Records, Find and Settings, and no list of people', async () => {
+  it('gives an admin Tracker, Assign, Records, Properties and Settings, and no list of people', async () => {
     renderApp({ platform: server(), user: admin, path: '/tracker' });
-    expect(navNames()).toEqual(['Tracker', 'Assign', 'Agents', 'Records', 'Properties', 'Virtual office', 'Settings']);
-    const interns = screen.getByRole('link', { name: 'Agents' });
-    expect(interns.getAttribute('href')).toBe('#/interns');
-    expect(interns.querySelector('svg')).not.toBeNull();
+    expect(navNames()).toEqual(['Tracker', 'Assign', 'Records', 'Properties', 'Virtual office', 'Settings']);
+    // The agents' week is in Records (1.1.10), not an item of its own.
+    expect(screen.queryByRole('link', { name: 'Agents' })).toBeNull();
+    const records = screen.getByRole('link', { name: 'Records' });
+    expect(records.getAttribute('href')).toBe('#/records');
+    expect(records.querySelector('svg')).not.toBeNull();
     // Nobody is listed in the sidebar itself, however long the team.
     await screen.findByRole('heading', { level: 1, name: 'Tracker' });
     expect(within(sidebar()).queryByRole('region')).toBeNull();
@@ -55,19 +57,18 @@ describe('the sidebar', () => {
     expect(sidebar().querySelector('.sidebar__avatar:not(.sidebar__avatar--me)')).toBeNull();
   });
 
-  it('opens the Interns screen from the nav, and marks it', async () => {
-    renderApp({ platform: server(), user: admin, path: '/tracker' });
-    await userEvent.click(screen.getByRole('link', { name: 'Agents' }));
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Agents');
-    expect(screen.getByRole('link', { name: 'Agents' }).getAttribute('aria-current')).toBe('page');
-    expect(document.title).toBe('Agents · APG Post-It');
+  it("marks Records on the agents' week, Records' second view", async () => {
+    renderApp({ platform: server(), user: admin, path: '/interns' });
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Records');
+    expect(screen.getByRole('link', { name: 'Records' }).getAttribute('aria-current')).toBe('page');
+    expect(document.title).toBe('Records · APG Post-It');
   });
 
   it('gives an intern no Interns item, and never asks for the team', async () => {
     const platform = server();
     renderApp({ platform, user: intern, path: '/queue' });
     await screen.findByRole('heading', { level: 1, name: 'My queue' });
-    expect(navNames()).toEqual(['My queue', 'Properties', 'Virtual office', 'Settings']);
+    expect(navNames()).toEqual(['Tracker', 'My queue', 'Properties', 'Virtual office', 'Settings']);
     expect(screen.queryByRole('link', { name: 'Agents' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Collapse sidebar' })).toBeTruthy();
     expect(platform.posts.map((p) => p.action)).not.toContain('team');
@@ -83,7 +84,7 @@ describe('the sidebar', () => {
       ],
     };
     renderApp({ platform: server({ assignments: theirs }), user: admin, path: '/tracker' });
-    await waitFor(() => expect(navNames()).toEqual(['Tracker', 'Assign', 'Agents', 'Records', 'My queue', 'Properties', 'Virtual office', 'Settings']));
+    await waitFor(() => expect(navNames()).toEqual(['Tracker', 'Assign', 'Records', 'My queue', 'Properties', 'Virtual office', 'Settings']));
     const link = within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: /My queue/ });
     expect(link.textContent).toContain('1 left in your queue this week');
 
@@ -117,7 +118,7 @@ describe('the sidebar', () => {
       },
     });
     renderApp({ platform, user: admin, path: '/tracker' });
-    await waitFor(() => expect(navNames()).toEqual(['Tracker', 'Assign', 'Agents', 'Records', 'My queue', 'Properties', 'Virtual office', 'Settings']));
+    await waitFor(() => expect(navNames()).toEqual(['Tracker', 'Assign', 'Records', 'My queue', 'Properties', 'Virtual office', 'Settings']));
     const link = within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: /My queue/ });
     expect(link.textContent).not.toContain('left in your queue');
 
@@ -130,7 +131,7 @@ describe('the sidebar', () => {
     expect(navNames()).toContain('My queue');
     expect(screen.getByRole('link', { name: /My queue/ }).getAttribute('aria-current')).toBe('page');
     await userEvent.click(screen.getByRole('link', { name: 'Properties' }));
-    await waitFor(() => expect(navNames()).toEqual(['Tracker', 'Assign', 'Agents', 'Records', 'Properties', 'Virtual office', 'Settings']));
+    await waitFor(() => expect(navNames()).toEqual(['Tracker', 'Assign', 'Records', 'Properties', 'Virtual office', 'Settings']));
   });
 
   it("feeds the team's admins to Assign's picker too, after the agents, and marks yours (D31)", async () => {
@@ -180,7 +181,7 @@ describe('the sidebar', () => {
     expect(sidebar().classList.contains('sidebar--collapsed')).toBe(true);
     // The rail keeps every name.
     expect(screen.getByRole('link', { name: 'Tracker' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Agents' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Records' })).toBeTruthy();
     await waitFor(async () => expect(await platform.readLocal('sidebar')).toBe('collapsed'));
 
     await userEvent.keyboard('{Control>}b{/Control}');

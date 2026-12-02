@@ -18,7 +18,7 @@
 // This file's version. ping sends it, and the app compares it with its own
 // EXPECTED_SERVER_VERSION (src/config.ts) to say when the deployment is behind.
 // Change both together, whenever an action or a reply changes: yyyy-MM-dd.n.
-const SERVER_VERSION = '2026-11-27.2';
+const SERVER_VERSION = '2026-12-02.1';
 
 const CONFIG = {
   // The directory spreadsheet built by BuildDirectory.gs. This script does not
@@ -104,7 +104,10 @@ const ROLES = ['Intern', 'Admin'];
 // An admin may be given a queue too, and posts it as an intern does (D31).
 // A Team row that still says "Manager" (the old middle role) counts as Admin.
 const PERMISSIONS = {
-  Intern:  ['ping', 'properties', 'property', 'posts', 'assignments', 'logPost', 'addLink', 'setStatus', 'highlights', 'locationRing'],
+  // team and updatePerson since 2026-12-02.1: an agent reads the team without emails, and
+  // changes only their own FB accounts and profile links (updatePerson_ refuses anyone else's).
+  Intern:  ['ping', 'properties', 'property', 'posts', 'assignments', 'logPost', 'addLink', 'setStatus', 'highlights', 'locationRing',
+            'team', 'updatePerson'],
   Admin:   ['*'],
 };
 
@@ -154,7 +157,7 @@ function route_(req) {
       case 'property':    return json_({ ok: true, property: getProperty_(req.id, me.canSeeInternal) });
       case 'posts':       return json_({ ok: true, posts: mine_(me, readRows_(CONFIG.POSTS_TAB, POST_FIELDS), 'postedBy') });
       case 'assignments': return json_({ ok: true, assignments: withWeeks_(mine_(me, readRows_(CONFIG.ASSIGNMENTS_TAB, ASSIGN_FIELDS), 'assignedTo')) });
-      case 'team':        return json_({ ok: true, team: teamList_() });
+      case 'team':        return json_({ ok: true, team: teamFor_(me) });
       case 'addPerson':   return json_(addPerson_(req, me));
       case 'setActive':   return json_(setActive_(req, me));
       case 'updatePerson': return json_(updatePerson_(req, me));
@@ -406,6 +409,13 @@ function teamList_() {
   return teamMembers_();
 }
 
+/** The team as the caller may see it: an admin, whole; an agent, without anyone's email (2026-12-02.1). */
+function teamFor_(me) {
+  var team = teamList_();
+  if (me.role === 'Admin') return team;
+  return team.map(function (m) { return Object.assign({}, m, { email: '' }); });
+}
+
 /**
  * One Team row as the app's TeamMember. Every reply that describes a person is
  * built here, field by field, so the Key column cannot come along with it.
@@ -548,6 +558,10 @@ function setActive_(req, me) {
  */
 function updatePerson_(req, me) {
   requireAll_(req, ['name']);
+  // An agent changes their own FB details, never anyone else's (2026-12-02.1).
+  if (me.role !== 'Admin' && textOf_(req.name).trim().toLowerCase() !== textOf_(me.name).trim().toLowerCase()) {
+    return { ok: false, error: 'forbidden', message: 'You can change only your own FB accounts.' };
+  }
   var hasAccounts = req.fbAccounts !== undefined;
   var hasLink = req.fbProfileLink !== undefined;
   var accounts = hasAccounts ? accountsIn_(req.fbAccounts) : null;

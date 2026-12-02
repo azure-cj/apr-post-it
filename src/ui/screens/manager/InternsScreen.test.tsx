@@ -111,11 +111,15 @@ const heading = () => screen.getByRole('heading', { level: 1 }).textContent;
 const rowOf = async (name: string) => (await screen.findByRole('button', { name: new RegExp(name), expanded: false })).closest('tr')!;
 const names = () => Array.from(document.querySelectorAll('.week-table__name')).map((n) => n.textContent);
 const stat = (label: string) => within(document.querySelector('.tracker-stats') as HTMLElement).getByText(label).nextElementSibling!.textContent;
+const views = () => screen.getByRole('navigation', { name: 'Records' });
 
 describe('the Interns screen: the week', () => {
   it('lists the active interns worst first, with the week so far, posts per day, pace and last post', async () => {
     renderAt(THURSDAY, { platform: server() });
-    expect(heading()).toBe('Agents');
+    // Records' second view (1.1.10: was the Agents page), with no stat boxes.
+    expect(heading()).toBe('Records');
+    expect(within(views()).getByRole('button', { name: 'Agents' }).getAttribute('aria-current')).toBe('page');
+    expect(document.querySelector('.tracker-stats')).toBeNull();
     expect(screen.getByRole('group', { name: 'Week' }).textContent).toContain('2–6 Nov');
     await waitFor(() => expect(names()).toEqual(['Bea Lim', intern.name, 'Mika Reyes', 'Carlo Mendoza']));
 
@@ -141,11 +145,6 @@ describe('the Interns screen: the week', () => {
     const table = screen.getByRole('table');
     expect(table.textContent).not.toContain(manager.name);
     expect(table.textContent).not.toContain('Paolo Reyes');
-
-    // The week in three numbers: who posted today, how much is out (posted and pending), who is behind.
-    expect(stat('Active today')).toBe('1 of 4');
-    expect(stat('Posted')).toBe('9 of 22');
-    expect(stat('Behind')).toBe('2 of 4');
 
     // Mon–Fri, the last post and what waits are in Jan's panel: 2, 1, 0, today (Thursday, ringed) 0, Friday to come.
     await userEvent.click(within(jan).getByRole('button', { name: new RegExp(intern.name) }));
@@ -176,8 +175,6 @@ describe('the Interns screen: the week', () => {
     expect(within(await rowOf('Bea Lim')).getByText('No queue')).toBeTruthy();
     // Another week than today's: the second column says when each last posted.
     expect(screen.getAllByRole('columnheader').map((h) => h.textContent).slice(0, 4)).toEqual(['Agent', 'Last post', 'Queue', 'Pace']);
-    expect(stat('Missed')).toBe('2');
-    expect(stat('Behind')).toBe('1 of 4');
   });
 
   it('lists an admin with a queue that week, marked Admin, and not in a week without one (D31)', async () => {
@@ -187,8 +184,7 @@ describe('the Interns screen: the week', () => {
     expect(maria.querySelector('.week-table__role')?.textContent).toBe('Admin');
     expect(maria.querySelector('.week-bar__count')!.textContent).toBe('0 / 3');
     expect(within(maria).getByText('Not started')).toBeTruthy();
-    // Counted with the agents; an agent's row says no role.
-    expect(stat('Behind')).toBe('3 of 5');
+    // An agent's row says no role.
     expect((await rowOf(intern.name)).querySelector('.week-table__role')).toBeNull();
 
     // Last week Maria had no queue: not listed.
@@ -472,18 +468,18 @@ describe('the Interns screen', () => {
     expect(screen.queryByRole('searchbox', { name: /Who posted\?/ })).toBeNull();
   });
 
-  it("is linked from the Tracker, whose This week card shows each intern's week", async () => {
+  it("is linked from the Tracker, whose Daily goal card shows each agent's day", async () => {
     renderAt(THURSDAY, { platform: server(), path: '/tracker' });
-    const card = await screen.findByRole('region', { name: 'This week' });
-    await waitFor(() => expect(card.querySelectorAll('.intern-row')).toHaveLength(4));
-    const jan = Array.from(card.querySelectorAll('.intern-row')).find((r) => r.textContent?.includes(intern.name))!;
-    expect(jan.querySelector('.week-bar__count')!.textContent).toBe('3 / 10');
-    expect(jan.textContent).toContain('Behind');
-    // Still the day's tracker: today's posts, and the week's laggards counted.
-    expect(stat('Agents behind')).toBe('2 of 4');
+    const card = await screen.findByRole('region', { name: 'Daily goal' });
+    await waitFor(() => expect(card.querySelectorAll('.goal-row').length).toBeGreaterThan(0));
+    expect(Array.from(card.querySelectorAll('.goal-row__name')).map((n) => n.textContent)).toContain(intern.name);
 
-    await userEvent.click(within(card).getByRole('link', { name: 'See all agents' }));
-    expect(heading()).toBe('Agents');
+    await userEvent.click(within(card).getByRole('link', { name: "See the agents' week" }));
+    expect(heading()).toBe('Records');
+    await userEvent.click(within(views()).getByRole('button', { name: 'Posts' }));
+    expect(heading()).toBe('Records');
+    expect(within(views()).getByRole('button', { name: 'Posts' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('link', { name: 'Records' }).getAttribute('aria-current')).toBe('page');
   });
 });
 

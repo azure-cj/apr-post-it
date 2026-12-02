@@ -10,6 +10,11 @@
   gap: var(--space-8) var(--space-12);
 }
 
+/* Under Records' views, the week and Refresh start the line. */
+.interns__header .records-views + .interns__controls {
+  margin-inline-end: auto;
+}
+
 .interns__controls {
   display: flex;
   flex-wrap: wrap;

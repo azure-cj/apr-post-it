@@ -50,6 +50,7 @@ import {
   RecordsScreen,
   SettingsScreen,
   settingsTab,
+  MyTrackerScreen,
   TrackerScreen,
   type QueueSave,
   type SettingsScreenProps,
@@ -106,7 +107,6 @@ export function navFor(user: User, ownQueue = false): readonly NavDef[] {
     return [
       { key: 'tracker', label: 'Tracker', path: paths.tracker, icon: 'tracker' },
       { key: 'assign', label: 'Assign', path: paths.assign, icon: 'assign' },
-      { key: 'interns', label: 'Agents', path: paths.interns, icon: 'interns' },
       { key: 'records', label: 'Records', path: paths.records, icon: 'records' },
       ...(ownQueue ? [{ key: 'queue', label: 'My queue', path: paths.queue, icon: 'inbox' } as const] : []),
       { key: 'find', label: 'Properties', path: paths.find, icon: 'search' },
@@ -115,6 +115,8 @@ export function navFor(user: User, ownQueue = false): readonly NavDef[] {
     ];
   }
   return [
+    // Their own day against the daily goal (1.1.10).
+    { key: 'tracker', label: 'Tracker', path: paths.tracker, icon: 'tracker' },
     { key: 'queue', label: 'My queue', path: paths.queue, icon: 'inbox' },
     { key: 'find', label: 'Properties', path: paths.find, icon: 'search' },
     { key: 'virtual-office', label: 'Virtual office', path: paths.virtualOffice, icon: 'office' },
@@ -130,6 +132,8 @@ export function navFor(user: User, ownQueue = false): readonly NavDef[] {
 function navKeyFor(pathname: string, state: unknown): NavKey | null {
   const first = pathname.split('/')[1] ?? '';
   if (first === 'property') return sectionOf(state);
+  // The agents' week is Records' second view (1.1.10).
+  if (first === 'interns') return 'records';
   return navKeys.includes(first as NavKey) ? (first as NavKey) : null;
 }
 
@@ -142,7 +146,7 @@ function titleFor(pathname: string): string | null {
     '/queue': 'My queue',
     '/assign': 'Assign',
     '/tracker': 'Tracker',
-    '/interns': 'Agents',
+    '/interns': 'Records',
     '/records': 'Records',
     '/virtual-office': 'Virtual office',
     '/settings': 'Settings',
@@ -520,7 +524,7 @@ export function AppShell({ signInNote }: AppProps) {
                 <Route path="/property/:id/log" element={guard(<LogPostScreen />)} />
                 <Route path={paths.queue} element={guard(<QueueScreen />)} />
                 <Route path={paths.assign} element={guard(<AssignRoute onDirtyChange={setAssignDirty} />, canManage)} />
-                <Route path={paths.tracker} element={guard(<TrackerRoute />, canManage)} />
+                <Route path={paths.tracker} element={guard(<AnyTrackerRoute />)} />
                 <Route path={paths.interns} element={guard(<InternsRoute />, canManage)} />
                 <Route path={paths.records} element={guard(<RecordsRoute />, canManage)} />
                 <Route path={paths.virtualOffice} element={guard(<VirtualOfficeScreen />)} />
@@ -1031,14 +1035,40 @@ function AssignRoute({ onDirtyChange }: { readonly onDirtyChange: (dirty: boolea
   );
 }
 
+/** An admin's Tracker is everyone's day; an agent's, their own (1.1.10). */
+function AnyTrackerRoute() {
+  return canManage(useUser()) ? <TrackerRoute /> : <MyTrackerRoute />;
+}
+
+function MyTrackerRoute() {
+  const app = useApp();
+  const me = useUser();
+  const navigate = useNavigate();
+  const posts = usePosts({ pollMs: 120_000 });
+  const loadedAt = posts.loadedAt;
+  return (
+    <MyTrackerScreen
+      me={me.name}
+      today={app.today()}
+      posts={posts.data ?? []}
+      onRefresh={() => posts.reload()}
+      refreshing={posts.loading}
+      loading={posts.data === null && !posts.error}
+      error={posts.data ? null : posts.error}
+      updatedAt={loadedAt === null ? null : manilaTime(loadedAt)}
+      onOpenLink={(url) => void app.platform.open(url)}
+      onOpenQueue={() => navigate(paths.queue)}
+    />
+  );
+}
+
 function TrackerRoute() {
   const app = useApp();
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
   const rows = useManagerRows();
+  // Always today (1.1.10): the past is on Records.
   const today = app.today();
-  const asked = params.get('date') ?? '';
-  const date = isDate(asked) ? asked : today;
+  const date = today;
   const loadedAt = rows.posts.loadedAt;
   const team = useTeam({ maxAgeMs: 300_000 });
   const { platform } = app;
@@ -1048,13 +1078,11 @@ function TrackerRoute() {
 
   return (
     <TrackerScreen
-      date={date}
       today={today}
       posts={rows.posts.data ?? []}
       assignments={rows.assignments.data ?? []}
       properties={rows.properties}
       team={team.data ?? undefined}
-      onDateChange={(day) => setParams(day === today ? {} : { date: day }, { replace: true })}
       onRefresh={() => {
         rows.posts.reload();
         rows.assignments.reload();
@@ -1099,6 +1127,7 @@ function InternsRoute() {
 
   return (
     <InternsScreen
+      onSwitchView={() => navigate(paths.records)}
       week={week}
       today={today}
       team={team.data}
@@ -1169,6 +1198,7 @@ function RecordsRoute() {
       onOpenIntern={(_name, week) => navigate(internsPath(week, today))}
       loading={posts.data === null}
       error={posts.error ?? assignments.error}
+      onSwitchView={() => navigate(paths.interns)}
       onCopySummary={(text) => {
         platform.copyText(text).then(
           () => notify('Summary copied. Paste it where you need it.', 'ok'),
@@ -1187,8 +1217,35 @@ function SettingsRoute() {
   return isAdmin(useUser()) ? <AdminSettingsRoute /> : <AgentSettingsRoute />;
 }
 
+/** An agent's Settings (1.1.10): Team, to set their own FB details, and App. */
 function AgentSettingsRoute() {
-  return <AgentSettingsScreen app={useAppCards()} />;
+  const app = useApp();
+  const me = useUser();
+  const [params, setParams] = useSearchParams();
+  const team = useTeam({ maxAgeMs: 60_000 });
+  const appCards = useAppCards();
+  const { tracker, platform } = app;
+  return (
+    <SettingsScreen
+      tab={settingsTab(params.get('tab'))}
+      onTabChange={(tab) => setParams({ tab }, { replace: true })}
+      team={{
+        team: team.data,
+        me: me.name,
+        today: app.today(),
+        ownOnly: true,
+        loading: team.loading,
+        error: team.data ? null : team.error,
+        onUpdatePerson: async (name, changes) => {
+          const person = await tracker.updatePerson(name, changes);
+          team.reload();
+          return person;
+        },
+        onOpenLink: (url) => void platform.open(url),
+      }}
+      app={appCards}
+    />
+  );
 }
 
 /** The App tab's cards, the same for everyone: the theme, the reminders, and the versions. */

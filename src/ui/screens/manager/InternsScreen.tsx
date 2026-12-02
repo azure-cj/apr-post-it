@@ -23,7 +23,7 @@ import { activityOf, ActivityCell, isBehind, lastPostWords, PacePill, WeekBar } 
 import { InternPanel } from './InternsPanel';
 import { RefusedPosts } from './InternsRefused';
 import { WhoPosted } from './InternsWhoPosted';
-import { Stat } from './Stat';
+import { RecordsViews, type RecordsView } from './RecordsViews';
 import { WeekPicker } from './WeekPicker';
 import './InternsScreen.css';
 
@@ -63,10 +63,12 @@ export interface InternsScreenProps {
   readonly onHandleRefused?: ((post: ReportedPost) => Promise<void>) | undefined;
   /** The team is Alpha Listing Hub's people (v13): with no agents, it says to add them there. */
   readonly managedInHub?: boolean | undefined;
+  /** Goes to Records' other view, the posts (1.1.10: this page is Records → Agents). Without it, no switch. */
+  readonly onSwitchView?: ((view: RecordsView) => void) | undefined;
 }
 
 /**
- * The weekly monitor, pared to what an admin looks for: is each agent posting,
+ * Records → Agents (1.1.10; was the Agents page). The weekly monitor, pared to what an admin looks for: is each agent posting,
  * how far through their queue they are, and whether that is on pace, worst
  * first. Everything else about an agent (the days, what waits for approval,
  * the spot checks, their queue) is in the panel a row opens. "Who posted?" is
@@ -90,6 +92,7 @@ export function InternsScreen({
   refused,
   onHandleRefused,
   managedInHub = false,
+  onSwitchView,
 }: InternsScreenProps) {
   const [open, setOpen] = useState<string | null>(null);
   const panelHeading = useRef<HTMLHeadingElement>(null);
@@ -151,16 +154,10 @@ export function InternsScreen({
 
   const waiting = team === null && !error;
   const nobody = team !== null && rows.length === 0 && revoked.length === 0;
-  const over = isWeekOver(week, today);
-
-  const sum = (pick: (r: TeamWeekRow) => number) => rows.reduce((n, r) => n + pick(r), 0);
-  const target = sum((r) => r.target);
-  const behind = rows.filter(isBehind).length;
   // Today is in the week shown: the table can say who is posting. Another week says when each last posted.
   const live = weekDays(week).includes(today);
   const dayIndex = weekDays(week).indexOf(today);
   const lastOf = useMemo(() => new Map(rows.map((r) => [r.name, lastPostBy(posts, r.name)])), [rows, posts]);
-  const activeToday = live ? rows.filter((r) => lastOf.get(r.name)?.date === today).length : 0;
 
   // The exceptions, by name: a failed spot check, or a post waiting two days or more for approval.
   // Nobody has one: the table has no column for them.
@@ -183,8 +180,9 @@ export function InternsScreen({
     <div className="page interns">
       <header className="page-header interns__header">
         <h1 className="page-header__title" tabIndex={-1}>
-          Agents
+          {onSwitchView ? 'Records' : 'Agents'}
         </h1>
+        <RecordsViews view="agents" onSwitch={onSwitchView} />
         <div data-tour="interns-controls" className="interns__controls">
           <WeekPicker week={week} today={today} onChange={onWeekChange} />
           {onRefresh ? (
@@ -224,16 +222,6 @@ export function InternsScreen({
         <NoInterns managedInHub={managedInHub} />
       ) : (
         <>
-          <dl className="tracker-stats interns__stats">
-            {live ? (
-              <Stat label="Active today" value={activeToday} of={rows.length} />
-            ) : (
-              <Stat label={over ? 'Missed' : 'Left'} value={sum((r) => (over ? r.missed : r.notShared))} />
-            )}
-            <Stat label="Posted" value={sum((r) => r.posted + r.pending)} of={target} />
-            <Stat label="Behind" value={behind} of={rows.length} />
-          </dl>
-
           {behindForFriday.length > 0 ? (
             <Notice
               tone="warn"

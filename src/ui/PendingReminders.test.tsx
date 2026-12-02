@@ -94,7 +94,7 @@ describe('the Windows reminder', () => {
 
   it("is set in an agent's Settings too (D32)", async () => {
     const platform = fakeServer();
-    renderApp({ platform, path: '/settings' });
+    renderApp({ platform, path: '/settings?tab=app' });
 
     const reminders = await screen.findByRole('group', { name: 'Remind me after' });
     await userEvent.click(within(reminders).getByRole('radio', { name: '7 days' }));
