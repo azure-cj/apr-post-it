@@ -526,49 +526,6 @@
 
 /* ---- the side pane ---------------------------------------------------------- */
 
-.verdict {
-  --verdict-bg: var(--neutral-bg);
-  --verdict-line: var(--border);
-  --verdict-text: var(--text);
-
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-10) var(--space-12);
-  border: var(--border-width) solid var(--verdict-line);
-  border-radius: var(--radius-verdict);
-  background: var(--verdict-bg);
-}
-
-.verdict--ok {
-  --verdict-bg: var(--ok-bg);
-  --verdict-line: var(--ok-line);
-  --verdict-text: var(--ok-text);
-}
-
-.verdict--warn {
-  --verdict-bg: var(--warn-bg);
-  --verdict-line: var(--warn-edge);
-  --verdict-text: var(--warn-text);
-}
-
-.verdict--danger {
-  --verdict-bg: var(--danger-bg);
-  --verdict-line: var(--danger-line);
-  --verdict-text: var(--danger-text);
-}
-
-.verdict__word {
-  color: var(--verdict-text);
-  font-family: var(--heading-font);
-  font-size: var(--text-verdict);
-  line-height: var(--lh-verdict);
-  font-weight: var(--weight-heading);
-}
-
-.verdict__line {
-  color: var(--text-label);
-}
-
 .cooldown {
   display: grid;
   gap: var(--space-6);

@@ -66,6 +66,34 @@ export function plansOf(o: Offer): Plan[] {
 }
 const withCity = (o: Offer, s: string) => String(s ?? '').replaceAll('{city}', o.city || '');
 
+/**
+ * The posting text (1.1.10), written from the offer: what it is and where, what you
+ * get, each plan with its price and inclusions, and how to reach us. The stars
+ * that turn words gold on the designs are left out.
+ */
+export function postingText(o: Offer): string {
+  const plain = (s: string) => withCity(o, s).replace(/\*(.+?)\*/g, '$1').replace(/\s+/g, ' ').trim();
+  const lines = (s: string) => withCity(o, s).split('\n').map((x) => x.trim()).filter(Boolean);
+  const city = (o.city || '').trim();
+  const blocks: string[][] = [];
+  blocks.push([`VIRTUAL OFFICE${city ? ` – ${city.toUpperCase()}` : ''}`]);
+  const lead = [plain(o.headline), plain(o.sub)].filter(Boolean);
+  if (lead.length) blocks.push(lead);
+  const incl = lines(o.incl);
+  if (incl.length) blocks.push(['What you get:', ...incl.map((t) => `• ${t}`)]);
+  const ps = plansOf(o);
+  if (ps.length) {
+    blocks.push(['Plans:']);
+    ps.forEach((p) => blocks.push([[p.name, p.price > 0 ? `${peso(p.price)} a month` : ''].filter(Boolean).join(' – '), ...p.incl.map((t) => `• ${t}`)]));
+  }
+  const custom = plain(o.custom);
+  if (custom) blocks.push([custom]);
+  const phones = String(o.phones ?? '').split('/').map((x) => x.trim()).filter(Boolean).join(' | ');
+  const email = (o.email || '').trim();
+  if (phones || email) blocks.push([`${plain(o.cta) || 'Inquire'}:`, ...[email, phones].filter(Boolean)]);
+  return blocks.map((b) => b.join('\n')).join('\n\n');
+}
+
 const ICONS = [
   '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',

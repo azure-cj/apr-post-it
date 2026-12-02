@@ -14,7 +14,7 @@ describe('Find, over the test library', () => {
     renderApp({ platform: fakeServer(), path: '/find' });
     await screen.findByText('Verdant Hills Lot 12, Tagaytay');
     expect(names()).toHaveLength(5);
-    expect(screen.getByRole('heading', { level: 1, name: 'Find' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Properties' })).toBeTruthy();
     expect(document.activeElement).toBe(box());
     expect(box().getAttribute('aria-keyshortcuts')).toBe('/');
 
@@ -232,13 +232,14 @@ describe('Find, each row', () => {
 });
 
 describe('Find, the virtual office (D35)', () => {
-  it('puts the Virtual office chip first after All, set apart from the rest', async () => {
+  it('leaves the virtual office out: it has a page of its own, so no chip and no row (1.1.10)', async () => {
     const vo = { id: 'vo1', name: '2026 NEW VIRTUAL OFFICE', category: 'Virtual Office for posting', listingType: '', subCategory: '', photoCount: 3, hasIssues: false, onRequest: true };
     renderApp({ platform: fakeServer({ properties: { ok: true, properties: [{ id: CLEAN.id, name: CLEAN.name, category: CLEAN.category, listingType: '', subCategory: '', photoCount: 1, hasIssues: false }, vo] } }), path: '/find' });
-    await screen.findByText('2026 NEW VIRTUAL OFFICE');
+    await screen.findByText(CLEAN.name);
     const chips = within(screen.getByRole('group', { name: 'Category' })).getAllByRole('button');
-    expect(chips.map((b) => b.textContent?.replace(/\d+$/, ''))).toEqual(['All', 'Virtual office', 'Condo / house and lot']);
-    expect(chips[1]!.classList.contains('find__chip--featured')).toBe(true);
+    expect(chips.map((b) => b.textContent?.replace(/\d+$/, ''))).toEqual(['All', 'Condo / house and lot']);
+    expect(chips[0]!.textContent).toBe('All1');
+    expect(screen.queryByText('2026 NEW VIRTUAL OFFICE')).toBeNull();
   });
 });
 
@@ -344,7 +345,7 @@ describe('Find, coming back', () => {
     expect(await screen.findByRole('heading', { level: 1, name: CLEAN.name })).toBeTruthy();
     await userEvent.click(screen.getByRole('link', { name: 'Results' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Find' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Properties' })).toBeTruthy();
     expect((box() as HTMLInputElement).value).toBe('unit');
     expect(chip(/Condo/).getAttribute('aria-pressed')).toBe('true');
     expect(filterChip('Has photos').getAttribute('aria-pressed')).toBe('true');
@@ -357,7 +358,7 @@ describe('Find, coming back', () => {
 describe('Find, the list’s age', () => {
   it('says when the list was read, small, with Refresh', async () => {
     await openFind();
-    const header = screen.getByRole('heading', { level: 1, name: 'Find' }).closest('header')!;
+    const header = screen.getByRole('heading', { level: 1, name: 'Properties' }).closest('header')!;
     expect(header.textContent).toMatch(/Updated \d{1,2}:\d{2}/);
     expect(within(header).getByRole('button', { name: 'Refresh the listings' })).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();

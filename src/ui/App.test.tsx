@@ -58,7 +58,7 @@ describe('signing in', () => {
     await signIn('9b2c-41fe');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'My queue' })).toBeTruthy();
-    expect(navNames()).toEqual(['My queue', 'Find', 'Virtual office', 'Settings']);
+    expect(navNames()).toEqual(['My queue', 'Properties', 'Virtual office', 'Settings']);
     expect(screen.getByText('Jan Dela Cruz')).toBeTruthy();
     expect(platform.posts[0]!.body).toMatchObject({ action: 'ping', key: '9b2c-41fe' });
     expect(await platform.readKey()).toBe('9b2c-41fe');
@@ -127,7 +127,7 @@ describe('signing in', () => {
     expect(await screen.findByText('Checking your key with the web app…', { selector: '.opening__text' })).toBeTruthy();
     answer(PING_INTERN);
     // Where it was asked for, not the home screen.
-    expect(await screen.findByRole('heading', { level: 1, name: 'Find' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Properties' })).toBeTruthy();
   });
 
   it('offers to try again, with nothing typed, when the kept key cannot be checked', async () => {
@@ -205,7 +205,7 @@ describe('the shell', () => {
     for (const user of [manager, admin]) {
       const { unmount } = renderApp({ platform: fakeServer(), user });
       expect(heading()).toBe('Tracker');
-      expect(navNames()).toEqual(['Tracker', 'Assign', 'Agents', 'Records', 'Find', 'Virtual office', 'Settings']);
+      expect(navNames()).toEqual(['Tracker', 'Assign', 'Agents', 'Records', 'Properties', 'Virtual office', 'Settings']);
       unmount();
     }
   });
@@ -226,16 +226,16 @@ describe('the shell', () => {
   it('moves between screens from the nav, names the window, and starts at the heading', async () => {
     renderApp({ platform: fakeServer(), path: '/queue' });
     await screen.findByText('Nothing in your queue');
-    await userEvent.click(screen.getByRole('link', { name: 'Find' }));
-    expect(heading()).toBe('Find');
-    expect(document.title).toBe('Find · APG Post-It');
-    expect(screen.getByRole('link', { name: 'Find' }).getAttribute('aria-current')).toBe('page');
+    await userEvent.click(screen.getByRole('link', { name: 'Properties' }));
+    expect(heading()).toBe('Properties');
+    expect(document.title).toBe('Properties · APG Post-It');
+    expect(screen.getByRole('link', { name: 'Properties' }).getAttribute('aria-current')).toBe('page');
   });
 
   it('marks Find in the nav for a listing opened from anywhere but the queue, and names the window after it', async () => {
     renderApp({ platform: fakeServer(), path: '/property/1VerdantHillsLot12' });
     expect(await screen.findByRole('heading', { level: 1, name: 'Verdant Hills Lot 12, Tagaytay' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Find' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('link', { name: 'Properties' }).getAttribute('aria-current')).toBe('page');
     await waitFor(() => expect(document.title).toBe('Verdant Hills Lot 12, Tagaytay · APG Post-It'));
   });
 
@@ -305,8 +305,8 @@ describe("the manager's screens", () => {
     expect(heading()).toBe('Tracker');
     expect(screen.queryByRole('dialog')).toBeNull();
     // Nothing unsaved any more: moving on asks nothing.
-    await userEvent.click(screen.getByRole('link', { name: 'Find' }));
-    expect(heading()).toBe('Find');
+    await userEvent.click(screen.getByRole('link', { name: 'Properties' }));
+    expect(heading()).toBe('Properties');
   });
 
 });

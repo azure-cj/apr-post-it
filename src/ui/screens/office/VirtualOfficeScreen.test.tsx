@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Virtual office: the designs fill the page, the editor opens only on Edit, and the chosen design
+ * Virtual office: the posting text beside the designs, the editor opening only on Edit, and the chosen design
  * is copied or saved through the platform. jsdom can't draw a design, so the picture-making is
  * stood in for by a tiny PNG.
  */
@@ -26,9 +26,29 @@ describe('Virtual office', () => {
     expect(stage().textContent).toContain('Ortigas');
   });
 
+  it('has the posting text, written from the offer, with one Copy (1.1.10)', async () => {
+    const platform = fakeServer();
+    renderApp({ platform, path: paths.virtualOffice });
+    const box = await screen.findByRole('group', { name: 'The posting text' });
+    const said = box.textContent!;
+    expect(said.startsWith('VIRTUAL OFFICE – ORTIGAS')).toBe(true);
+    // The stars that make words gold on the designs are not in the words to post.
+    expect(said).toContain('Elevate your business with a virtual office');
+    expect(said).not.toContain('*');
+    expect(said).toContain('• Prestigious Ortigas business address');
+    expect(said).toContain('Premier Access – ₱2,899 a month');
+    expect(said).toContain('Alpha Premier – ₱4,999 a month');
+    expect(said).toContain('0927 555 5803 | 0915 888 9482 | 0921 217 4555');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    await waitFor(() => expect(platform.copied).toEqual([said]));
+    expect(await screen.findByText('Copied. Paste it into your post, then copy the picture.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Copy again' })).toBeTruthy();
+  });
+
   it('opens the editor on Edit, follows the offer, and closes on Done or Esc', async () => {
     renderApp({ platform: fakeServer(), user: manager, path: paths.virtualOffice });
-    const edit = await screen.findByRole('button', { name: 'Edit' });
+    const edit = await screen.findByRole('button', { name: 'Edit the offer' });
     await userEvent.click(edit);
     const editor = screen.getByRole('complementary', { name: 'Edit the offer' });
     expect(screen.getByRole('button', { name: 'Done' }).getAttribute('aria-expanded')).toBe('true');
@@ -36,12 +56,14 @@ describe('Virtual office', () => {
     const city = within(editor).getByLabelText('City or building');
     fireEvent.change(city, { target: { value: 'Makati' } });
     expect(stage().textContent).toContain('Makati');
+    // The words follow the offer too.
+    expect(screen.getByRole('group', { name: 'The posting text' }).textContent).toContain('VIRTUAL OFFICE – MAKATI');
 
     await userEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('complementary', { name: 'Edit the offer' })).toBeNull();
     expect(stage().textContent).toContain('Makati');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Edit the offer' }));
     fireEvent.keyDown(screen.getByRole('tab', { name: 'Offer' }), { key: 'Escape' });
     expect(screen.queryByRole('complementary', { name: 'Edit the offer' })).toBeNull();
   });

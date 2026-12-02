@@ -390,7 +390,7 @@ describe('the Help page', () => {
     await openHelp();
     const tours = within(screen.getByRole('region', { name: 'Tours' }));
     expect(tours.queryByRole('button', { name: 'Take the tour: Assign' })).toBeNull();
-    await userEvent.click(tours.getByRole('button', { name: 'Take the tour: Find' }));
+    await userEvent.click(tours.getByRole('button', { name: 'Take the tour: Properties' }));
     expect(await screen.findByRole('dialog', { name: 'Search every listing' }, LONG)).toBeTruthy();
   });
 });

@@ -109,14 +109,14 @@ export function navFor(user: User, ownQueue = false): readonly NavDef[] {
       { key: 'interns', label: 'Agents', path: paths.interns, icon: 'interns' },
       { key: 'records', label: 'Records', path: paths.records, icon: 'records' },
       ...(ownQueue ? [{ key: 'queue', label: 'My queue', path: paths.queue, icon: 'inbox' } as const] : []),
-      { key: 'find', label: 'Find', path: paths.find, icon: 'search' },
+      { key: 'find', label: 'Properties', path: paths.find, icon: 'search' },
       { key: 'virtual-office', label: 'Virtual office', path: paths.virtualOffice, icon: 'office' },
       { key: 'settings', label: 'Settings', path: paths.settings, icon: 'settings' },
     ];
   }
   return [
     { key: 'queue', label: 'My queue', path: paths.queue, icon: 'inbox' },
-    { key: 'find', label: 'Find', path: paths.find, icon: 'search' },
+    { key: 'find', label: 'Properties', path: paths.find, icon: 'search' },
     { key: 'virtual-office', label: 'Virtual office', path: paths.virtualOffice, icon: 'office' },
     { key: 'settings', label: 'Settings', path: paths.settings, icon: 'settings' },
   ];
@@ -138,7 +138,7 @@ function titleFor(pathname: string): string | null {
   if (pathname.startsWith('/property/')) return null;
   const titles: Record<string, string> = {
     '/sign-in': 'Sign in',
-    '/find': 'Find',
+    '/find': 'Properties',
     '/queue': 'My queue',
     '/assign': 'Assign',
     '/tracker': 'Tracker',

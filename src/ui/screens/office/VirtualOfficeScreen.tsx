@@ -1,10 +1,11 @@
 /**
- * Virtual office: the month's virtual office posts, posters and brochure, made from one offer. The
- * designs fill the page; Edit opens the offer's editor beside them. Copy image puts the chosen design
- * on the clipboard for a post; Save PNG puts it in Downloads\APG Post-It\Virtual office. The offer
+ * Virtual office: the month's virtual office post, made from one offer. Laid out as a listing's page
+ * is (1.1.10): the posting text on the left with Copy, the design on the right with Copy image. Edit
+ * opens the offer's editor above the text, and both the text and the designs follow it. Save PNG puts
+ * the chosen design in Downloads\APG Post-It\Virtual office. The offer
  * and photo choices are kept on this PC, uploads in this window's IndexedDB. Nothing reaches a server.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { toBlob } from 'html-to-image';
 import { Button, Chip, TextInput } from '../../components';
 import { sentenceOf, useApp, useNotify } from '../../state';
@@ -12,7 +13,7 @@ import logo from '../../../assets/realty-on-dark.webp';
 import designsHtml from './designs.html?raw';
 import './designs.css';
 import './VirtualOfficeScreen.css';
-import { decorate, fill, peso, plansOf, PHOTO_DEFAULT, SAMPLE, type Offer } from './offer';
+import { decorate, fill, peso, plansOf, postingText, PHOTO_DEFAULT, SAMPLE, type Offer } from './offer';
 
 const KEY = 'postit.virtualOffice';
 /** Where Save PNG puts the designs: Downloads\APG Post-It\Virtual office. */
@@ -106,6 +107,20 @@ export function VirtualOfficeScreen() {
   const [uploads, setUploads] = useState<Photo[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState<'copy' | 'save' | null>(null);
+  const [textCopied, setTextCopied] = useState(false);
+  const textTitleId = useId();
+  const text = postingText(o);
+  // A changed offer is a changed text: it has not been copied yet.
+  useEffect(() => setTextCopied(false), [text]);
+  const copyText = async () => {
+    try {
+      await app.platform.copyText(text);
+      setTextCopied(true);
+      notify('Posting text copied. Paste it into your post with Ctrl+V.');
+    } catch (err) {
+      notify(sentenceOf(err), 'danger');
+    }
+  };
   const [editing, setEditing] = useState(false); // the editor shows only when asked for
   const editBtn = useRef<HTMLButtonElement>(null);
   const designs = useRef<HTMLDivElement>(null); // carries the theme and photo variables for both below
@@ -214,7 +229,7 @@ export function VirtualOfficeScreen() {
     if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(size);
     ro.observe(document.documentElement);
-    if (stage.current) ro.observe(stage.current); // opening or closing the editor resizes it
+    if (stage.current) ro.observe(stage.current);
     void document.fonts?.ready.then(size);
     return () => ro.disconnect();
   }, [fit]);
@@ -340,11 +355,17 @@ export function VirtualOfficeScreen() {
   return (
     <div className="page vo">
       <header className="page-header vo__header">
-        <h1 className="page-header__title" tabIndex={-1}>Virtual office</h1>
-        <p className="page-header__description">Edit the offer once. Every design follows.</p>
+        <div className="vo__title">
+          <h1 className="page-header__title" tabIndex={-1}>Virtual office</h1>
+          <p className="page-header__description">Copy the text, then the picture. Edit the offer once and both follow.</p>
+        </div>
+        <Button ref={editBtn} aria-expanded={editing} aria-controls="vo-editor" onClick={() => setEditing(!editing)}>
+          {editing ? 'Done' : 'Edit the offer'}
+        </Button>
       </header>
 
-      <div className={`vo__body${editing ? ' vo__body--editing' : ''}`} ref={body}>
+      <div className="vo__body" ref={body}>
+        <div className="vo__main">
         {editing ? (
         <aside
           className="card card--tight vo__editor"
@@ -485,20 +506,24 @@ export function VirtualOfficeScreen() {
         </aside>
         ) : null}
 
-        <section className="vo-designs vo__preview" ref={designs} aria-label="Designs">
-          <div className="vo__strip" ref={strip} aria-label="Choose a design" />
+          <section className="vo__text" aria-labelledby={textTitleId} data-tour="vo-text">
+            <div className="vo__text-head">
+              <h2 id={textTitleId} className="section-title">Posting text</h2>
+              <Button variant={textCopied ? 'ghost' : 'primary'} className="vo__text-copy" nudge={!textCopied} onClick={() => void copyText()}>
+                {textCopied ? 'Copy again' : 'Copy'}
+              </Button>
+            </div>
+            <p className="vo__text-status" role="status">
+              {textCopied ? 'Copied. Paste it into your post, then copy the picture.' : 'Written from the offer. Ready to copy.'}
+            </p>
+            <div className="vo__text-body" tabIndex={0} role="group" aria-label="The posting text">{text}</div>
+          </section>
+        </div>
+
+        <section className="vo-designs vo__preview" ref={designs} aria-label="Designs" data-tour="vo-design">
           <div className="vo__bar">
             <p><b>{meta.title}</b> <span className="vo__muted">{meta.size}</span></p>
             <span className="vo__actions">
-              <Button
-                ref={editBtn}
-                size="small"
-                aria-expanded={editing}
-                aria-controls="vo-editor"
-                onClick={() => setEditing(!editing)}
-              >
-                {editing ? 'Done' : 'Edit'}
-              </Button>
               <Button size="small" busy={busy === 'save'} disabled={busy === 'copy'} onClick={() => void savePng()}>
                 {busy === 'save' ? 'Saving…' : 'Save PNG'}
               </Button>
@@ -508,6 +533,7 @@ export function VirtualOfficeScreen() {
             </span>
           </div>
           <div className="vo__stage" ref={stage} />
+          <div className="vo__strip" ref={strip} aria-label="Choose a design" />
         </section>
       </div>
     </div>

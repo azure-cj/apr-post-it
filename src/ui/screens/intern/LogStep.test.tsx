@@ -276,7 +276,7 @@ describe('the log step', () => {
     await userEvent.type(await screen.findByLabelText('FB account'), 'APG Main');
     await userEvent.type(await linkField(), LINK);
     await userEvent.click(posted());
-    expect(await screen.findByRole('heading', { level: 1, name: 'Find' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Properties' })).toBeTruthy();
   });
 
   it('goes back to the queue when nothing is left in it', async () => {

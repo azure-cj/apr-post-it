@@ -116,9 +116,9 @@ const LISTING: Tour = {
   scope: (pathname) => pathname.startsWith('/property/'),
   steps: [
     {
-      target: 'listing-verdict',
+      target: 'listing-checks',
       title: 'Ready to post?',
-      body: 'This says if you can post it now. A listing posted recently can still be posted.',
+      body: 'These checks say if you can post it now. A listing posted recently can still be posted.',
       optional: true,
     },
     {
@@ -224,7 +224,7 @@ const FIND: Tour = {
     {
       target: 'find-chips',
       title: 'Narrow it down',
-      body: 'Pick a category, or use Show only below it. Virtual office posts come first: post one only when an admin highlights it.',
+      body: 'Pick a category, or use Show only below it.',
     },
     {
       target: 'find-results',

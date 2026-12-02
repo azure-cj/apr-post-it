@@ -87,17 +87,17 @@ export function FindScreen() {
   // The box shows every keystroke at once; the list follows at a lower priority.
   const query = useDeferredValue(find.query);
 
-  const facts = useMemo(
-    () =>
-      listingFacts(list ?? [], {
-        posts: posts.data,
-        assignments: assignments.data,
-        rules: settings,
-        today,
-        viewer: { name: user.name, manager },
-      }),
-    [list, posts.data, assignments.data, settings, today, user.name, manager],
-  );
+  const facts = useMemo(() => {
+    const every = listingFacts(list ?? [], {
+      posts: posts.data,
+      assignments: assignments.data,
+      rules: settings,
+      today,
+      viewer: { name: user.name, manager },
+    });
+    // The virtual office has a page of its own (1.1.10): its posts are not listed among the properties.
+    return new Map([...every].filter(([, f]) => f.kind !== 'virtual'));
+  }, [list, posts.data, assignments.data, settings, today, user.name, manager]);
   const hasCreated = useMemo(() => (list ?? []).some((p) => Boolean(p.created)), [list]);
 
   // The chips keep their places while you type: ordered by the whole list, counted by what is shown.
@@ -109,9 +109,6 @@ export function FindScreen() {
       if (!labels.has(f.kind)) labels.set(f.kind, f.kind === 'unsorted' ? 'Other' : categoryLabel(f.property.category));
     }
     const order = KIND_ORDER.filter((k) => all.has(k)).sort((a, b) => {
-      // The virtual office first, set apart: the posts an admin asks for (D35).
-      if (a === 'virtual') return -1;
-      if (b === 'virtual') return 1;
       if (a === 'unsorted') return 1;
       if (b === 'unsorted') return -1;
       return (all.get(b) ?? 0) - (all.get(a) ?? 0);
@@ -264,7 +261,7 @@ export function FindScreen() {
       <header className="page-header find__header">
         <div className="page-header__row find__title-row">
           <h1 className="page-header__title" tabIndex={-1}>
-            Find
+            Properties
           </h1>
           <Freshness
             refreshing={status.refreshing}
@@ -325,7 +322,6 @@ export function FindScreen() {
           {kinds.map(({ kind, label }) => (
             <Chip
               key={kind}
-              className={kind === 'virtual' ? 'find__chip--featured' : undefined}
               selected={find.category === kind}
               leading={<CategoryDot kind={kind} />}
               count={results.counts.get(kind) ?? 0}

@@ -34,7 +34,7 @@ export function CheckStrip({ checks, waiting, note }: CheckStripProps) {
 
   if (waiting) {
     return (
-      <div className="check-strip check-strip--waiting" role="group" aria-label="Pre-post checks">
+      <div data-tour="listing-checks" className="check-strip check-strip--waiting" role="group" aria-label="Pre-post checks">
         <span className="check-strip__title">Checks</span>
         <span className="check-strip__waiting">{waiting}</span>
       </div>
@@ -45,6 +45,7 @@ export function CheckStrip({ checks, waiting, note }: CheckStripProps) {
     <>
       <button
         type="button"
+        data-tour="listing-checks"
         className={`check-strip check-strip--${worst}`}
         aria-expanded={open}
         aria-controls={listId}

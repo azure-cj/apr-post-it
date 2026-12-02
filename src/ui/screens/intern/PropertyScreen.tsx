@@ -660,8 +660,6 @@ function PropertyPage({ id }: { readonly id: string }) {
         </div>
 
         <aside className="two-pane__side" aria-label="Before you post">
-          <Verdict gate={gate} cool={cool} manager={manager} />
-
           {/* ---- the flyer, first: the picture that leads the post ---- */}
           {mayFlyer && detail ? (
             <section data-tour="listing-flyer" className="flyer-offer" aria-labelledby={flyerTitleId}>
@@ -1129,43 +1127,6 @@ function InternalSection({ detail }: { readonly detail: PropertyDetail }) {
 }
 
 /** The big answer, first thing in the side pane: may this listing be posted now? */
-function Verdict({
-  gate,
-  cool,
-  manager,
-}: {
-  readonly gate: CopyGate;
-  readonly cool: CooldownState | null;
-  readonly manager: boolean;
-}) {
-  const [tone, word, line] = ((): readonly ['ok' | 'warn' | 'danger' | 'neutral', string, string] => {
-    if (gate.kind === 'ready' && cool?.blocked && cool.daysAgo !== undefined) {
-      return ['ok', 'Ready to post', `Last posted ${daysAgo(cool.daysAgo)}. Copy, post, then log the link.`];
-    }
-    if (gate.kind === 'ready') return ['ok', 'Ready to post', 'Copy, post, then log the link.'];
-    if (gate.kind === 'waiting') return ['neutral', 'Checking…', gate.text];
-    if (gate.kind === 'confirm') return ['warn', 'Check before posting', 'The document has no separator.'];
-    switch (gate.cause) {
-      case 'sold':
-        return ['danger', 'Sold', 'Not to be posted.'];
-      case 'no-document':
-        return ['warn', 'No document', 'Write the post, or tell your admin.'];
-      case 'withheld':
-        return ['warn', 'No text yet', 'Paste it from the document.'];
-      case 'empty':
-        return ['danger', 'Nothing to post', 'The document has no public text.'];
-      case 'check':
-        return ['danger', 'Copy is blocked', manager ? 'Fix the document. See the failed check.' : 'Ask your admin to fix the document.'];
-    }
-  })();
-  return (
-    <div data-tour="listing-verdict" className={`verdict verdict--${tone}`}>
-      <p className="verdict__word">{word}</p>
-      <p className="verdict__line">{line}</p>
-    </div>
-  );
-}
-
 function CooldownLines({
   posts,
   loading,

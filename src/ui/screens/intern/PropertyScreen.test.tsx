@@ -111,10 +111,11 @@ describe('Copy', () => {
     renderApp({ platform, path: PATH });
     await settled();
     expect(copyButton().disabled).toBe(false);
-    // 1.1.9: no warning. It is ready, and says when it was last posted.
-    expect(screen.getByText('Ready to post', { selector: '.verdict__word' })).toBeTruthy();
-    expect(document.querySelector('.verdict__line')!.textContent).toMatch(/^Last posted 2 days ago\./);
-    expect(document.querySelector('.verdict')!.classList.contains('verdict--ok')).toBe(true);
+    // 1.1.9: no warning. 1.1.10: no big card either; the checks and the line under Copy say it is ready,
+    // and Last posted says when.
+    expect(document.querySelector('.verdict')).toBeNull();
+    expect(screen.queryByText('Ready to post')).toBeNull();
+    expect(document.querySelector('.cooldown')!.textContent).toMatch(/2 days ago/);
   });
 
   it("says when another agent posted it, from the listing's detail (v19)", async () => {
@@ -123,7 +124,7 @@ describe('Copy', () => {
     await settled();
     expect(copyButton().disabled).toBe(false);
     expect(await screen.findByText(/by Jan Cruz/)).toBeTruthy();
-    expect(screen.getByText('Ready to post', { selector: '.verdict__word' })).toBeTruthy();
+    expect(document.querySelector('.verdict')).toBeNull();
   });
 
   it('copies with Alt+C when it may', async () => {
@@ -161,8 +162,7 @@ describe('a document nobody has separated, shown to be checked (D15)', () => {
 
     await waitFor(() => expect(reason()).toBe('Tick “I checked it” to copy.'));
     expect(copyButton().disabled).toBe(true);
-    expect(screen.getByText('Check before posting', { selector: '.verdict__word' })).toBeTruthy();
-    expect(document.querySelector('.verdict--danger')).toBeNull();
+    expect(document.querySelector('.verdict')).toBeNull();
 
     // Before the tick, neither the shortcut nor copying by hand gets anything out.
     await userEvent.keyboard('{Alt>}c{/Alt}');
@@ -238,7 +238,6 @@ describe('a document nobody has separated, shown to be checked (D15)', () => {
     expect(document.querySelector('.post-text__row--hit')?.textContent).toContain('3 percent to whoever closes.');
     expect(copyButton().disabled).toBe(true);
     expect(tick().disabled).toBe(true);
-    expect(screen.getByText('Copy is blocked', { selector: '.verdict__word' })).toBeTruthy();
     await userEvent.keyboard('{Alt>}c{/Alt}');
     expect(platform.copied).toEqual([]);
   });
@@ -479,7 +478,6 @@ describe('a sold listing', () => {
     await waitFor(() => expect(reason()).toBe('Copy is blocked: this listing is sold.'));
 
     expect(document.querySelector('.property__sold')?.textContent).toContain('Sold');
-    expect(screen.getByText('Sold', { selector: '.verdict__word' })).toBeTruthy();
     expect(copyButton().disabled).toBe(true);
     await userEvent.keyboard('{Alt>}c{/Alt}');
     expect(platform.copied).toEqual([]);

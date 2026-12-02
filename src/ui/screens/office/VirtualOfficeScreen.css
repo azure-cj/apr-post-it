@@ -3,22 +3,50 @@
 .page.vo { max-width: none; padding-bottom: 0; }
 .vo__header { margin-bottom: var(--space-8); }
 
-/* One screen: the editor left, the designs right. JS sets the height to fill the window. */
+/* One screen, laid out as a listing's page is: the words left, the picture right. JS sets the height to fill the window. */
+.page-header.vo__header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-6) var(--space-10); }
+.vo__title { display: grid; gap: var(--space-2); min-width: 0; }
 .vo__body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(340px, 5fr) minmax(0, 6fr);
   gap: var(--space-10);
   min-height: 0;
 }
-/* The editor takes a column only while it's open. */
-.vo__body--editing { grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); }
+/* The words' side: the editor while it's open, then the posting text. It scrolls on its own. */
+.vo__main { display: flex; flex-direction: column; gap: var(--space-8); min-width: 0; min-height: 0; overflow-y: auto; padding-bottom: var(--space-8); }
 @media (max-width: 959px) {
-  .vo__body, .vo__body--editing { grid-template-columns: 1fr; }
+  .vo__body { grid-template-columns: 1fr; }
+  .vo__main { overflow: visible; }
   .vo__stage { height: 60vh; }
 }
 
+/* ---- the posting text: a listing's, with its one gold Copy */
+.vo__text {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+  flex: none;
+  padding: var(--space-12);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-card);
+  background: var(--card-bg) padding-box, var(--card-edge) border-box;
+}
+.vo__text-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-6) var(--space-10); }
+.vo__text-copy { min-width: 132px; }
+.vo__text-status { margin: 0; color: var(--ok-text); font-size: var(--text-meta); }
+.vo__text-body {
+  padding: var(--space-10) var(--space-12);
+  border: var(--border-width) solid var(--ok-line);
+  border-radius: var(--radius-row);
+  background: var(--input-bg);
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.vo__text-body:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+
 /* ---- the editor: tabs, one section at a time */
-.vo__editor { display: flex; flex-direction: column; min-height: 0; padding: 0; overflow: hidden; }
+.vo__editor { display: flex; flex-direction: column; flex: none; padding: 0; overflow: hidden; }
 .vo__tabs {
   display: flex;
   gap: var(--space-1);
@@ -52,7 +80,7 @@
   border-radius: var(--radius-pill);
   background: var(--gold);
 }
-.vo__panel { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-8); }
+.vo__panel { padding: var(--space-8); }
 
 .vo__fields { display: grid; gap: var(--space-7); }
 .vo__row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6); align-items: end; }
@@ -97,7 +125,7 @@
   background: rgba(0, 0, 0, 0.8); color: #fff; font-size: 13px; line-height: 20px; cursor: pointer;
 }
 
-/* ---- the designs: thumbnails, then the chosen one as big as fits */
+/* ---- the designs: the chosen one as big as fits, then the others to pick from */
 .vo__preview { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; min-height: 0; }
 .vo__strip { display: flex; gap: var(--space-4); overflow-x: auto; padding: var(--space-2) var(--space-2) var(--space-4); flex: none; }
 .vo__strip figure {
@@ -117,7 +145,7 @@
 .vo__bar b { font-weight: 600; }
 .vo__actions { display: flex; gap: var(--space-4); }
 
-.vo__stage { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; padding-bottom: var(--space-8); }
+.vo__stage { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; }
 .vo__stage-art { overflow: hidden; border-radius: var(--radius-chip); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
 .vo__stage-art > .art { transform-origin: 0 0; }
 

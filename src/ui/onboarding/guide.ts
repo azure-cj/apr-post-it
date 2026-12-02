@@ -7,7 +7,7 @@ import { ANY_LISTING, type Tour, type TourStep } from './tours';
  * (WALKS): it goes to the screen and lights up each button in turn.
  */
 
-export const GUIDE_GROUPS = ['Posting', 'Photos, flyers and posters', 'Your queue and Find', 'For admins', 'When something goes wrong'] as const;
+export const GUIDE_GROUPS = ['Posting', 'Photos, flyers and posters', 'Your queue and Properties', 'For admins', 'When something goes wrong'] as const;
 export type GuideGroup = (typeof GUIDE_GROUPS)[number];
 
 export interface GuideTopic {
@@ -29,7 +29,7 @@ export const GUIDE: readonly GuideTopic[] = [
     title: 'Post a listing, start to finish',
     keywords: 'caption copy facebook share log',
     steps: [
-      'Open the listing: press Open on Next up in My queue, or click it in Find.',
+      'Open the listing: press Open on Next up in My queue, or click it in Properties.',
       'Press Copy above the posting text. The owner details and the commission are already left out.',
       'On Facebook, make a new post from the FB account shown under Log the post, and paste the text.',
       'Press Open photos, tick the ones you want, and press Download. Add them to the post.',
@@ -86,9 +86,9 @@ export const GUIDE: readonly GuideTopic[] = [
     title: 'Post a virtual office',
     keywords: 'virtual office vo optional highlight',
     steps: [
-      'In Find, press the Virtual office chip.',
-      'Post one only when an admin highlights it. A highlighted one is at the top of My queue.',
-      'Its text is all for posting, so Copy takes all of it. Post and log it like any listing.',
+      'Open Virtual office in the sidebar.',
+      'Press Copy above the posting text, and paste it into your Facebook post.',
+      'Pick a design on the right, press Copy image, and paste it into the same post.',
     ],
   },
   {
@@ -142,10 +142,10 @@ export const GUIDE: readonly GuideTopic[] = [
     ],
   },
 
-  // ---------------------------------------------------------------- Queue and Find
+  // ---------------------------------------------------------------- Queue and Properties
   {
     id: 'queue',
-    group: 'Your queue and Find',
+    group: 'Your queue and Properties',
     title: 'How my queue works',
     keywords: 'queue due deadline next up order behind',
     steps: [
@@ -156,18 +156,18 @@ export const GUIDE: readonly GuideTopic[] = [
   },
   {
     id: 'find',
-    group: 'Your queue and Find',
+    group: 'Your queue and Properties',
     title: 'Find any listing',
     keywords: 'search filter category sort',
     steps: [
-      'Open Find and type a name, a city or a building. Press / to jump to the search box.',
+      'Open Properties and type a name, a city or a building. Press / to jump to the search box.',
       'Press a category, or use Show only: For sale, For lease, Ready to post, Never posted, Has photos.',
       'Click a listing to open it.',
     ],
   },
   {
     id: 'reminders',
-    group: 'Your queue and Find',
+    group: 'Your queue and Properties',
     title: 'Get a reminder to post',
     keywords: 'reminder notification settings hour',
     steps: [
@@ -364,7 +364,7 @@ const L = ANY_LISTING;
  */
 export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
   'post-listing': [
-    { route: '/queue', target: 'queue-next', title: '1. Open the listing', body: 'Next up is the one to post now. Press Open, or pick any listing in Find.', optional: true },
+    { route: '/queue', target: 'queue-next', title: '1. Open the listing', body: 'Next up is the one to post now. Press Open, or pick any listing in Properties.', optional: true },
     { route: L, target: 'listing-text', title: '2. Copy the caption', body: 'Press Copy. The owner details and the commission are already left out.' },
     { target: 'listing-log', title: '3. Post from this account', body: 'On Facebook, make a new post from the FB account shown here, and paste the caption.' },
     { target: 'listing-photos', title: '4. Add the photos', body: 'Press Open photos, tick the ones you want, and press Download. Add them to the post.', optional: true },
@@ -384,12 +384,12 @@ export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
     { target: 'queue-list', title: 'Or mark it posted', body: 'In the list, a pending listing has Mark posted.', optional: true },
   ],
   cooldown: [
-    { route: L, target: 'listing-verdict', title: 'Can I post it now?', body: 'Ready to post means go ahead, even when it was posted recently.' },
+    { route: L, target: 'listing-checks', title: 'Can I post it now?', body: 'When every check has passed, go ahead, even when it was posted recently.' },
     { target: 'listing-cooldown', title: 'When it was last posted', body: 'Its last posts, the date and the account. It can be posted again at any time.' },
   ],
   'virtual-office': [
-    { route: '/find', target: 'find-chips', title: 'The Virtual office chip', body: 'Press Virtual office to see the ready-made posts. Post one only when an admin highlights it.' },
-    { route: '/queue', target: 'queue-head', title: 'Highlighted ones are on top', body: 'A highlighted virtual office post shows at the top of My queue. Its text is all for posting.', optional: true },
+    { route: '/virtual-office', target: 'vo-text', title: 'Copy the posting text', body: 'Press Copy and paste it into your Facebook post. It is written from the offer.' },
+    { target: 'vo-design', title: 'Then the picture', body: 'Pick a design, press Copy image, and paste it into the same post.' },
   ],
   paste: [
     { route: L, target: 'paste-drive', title: '1. Open the document', body: 'No text on this listing? Press Open in Drive, open the document, then press Ctrl+A and Ctrl+C.', optional: true },
@@ -436,7 +436,6 @@ export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
   ],
   highlight: [
     { route: L, target: 'listing-highlight', title: 'Press Highlight', body: "Add a note for the agents if you like. It tops every agent's queue until you press Remove." },
-    { route: '/find', target: 'find-chips', title: 'Virtual office posts', body: 'A virtual office post is given out only while it is highlighted.' },
   ],
   check: [
     { route: '/tracker', target: 'tracker-posts', title: 'Today on Tracker', body: 'Every post logged today, and who posted it.', optional: true },
@@ -464,7 +463,7 @@ export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
   ],
   'copy-off': [
     { route: L, target: 'listing-text', title: 'Read the line under Copy', body: 'It says why Copy is off. No separator: look over the marked lines, then tick I checked it.' },
-    { target: 'listing-verdict', title: 'Blocked?', body: "A failed check, like an owner's number in the text, blocks Copy. A sold listing can't be copied. Tell your admin." },
+    { target: 'listing-checks', title: 'Blocked?', body: "A failed check, like an owner's number in the text, blocks Copy. A sold listing can't be copied. Tell your admin." },
   ],
   link: [
     { route: L, target: 'listing-log', title: 'The right link', body: "Copy it from the post's date, under your name, not from the group's address." },
