@@ -219,7 +219,7 @@ export const GUIDE: readonly GuideTopic[] = [
     title: 'Your daily goal',
     keywords: 'daily goal quota target cap how many posts a day tracker',
     steps: [
-      'Post at least 6 listings every day, and no more than 8.',
+      'Post at least 4 listings every day, and no more than 6.',
       'Open Tracker to see how many you have posted today, and each post.',
       'A post waiting for approval counts the day you log it.',
     ],
@@ -500,7 +500,7 @@ export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
     { title: 'Reminders need the desktop app', body: 'Reminders show in the Post-It app on your PC, while it is open.' },
   ],
   'daily-goal': [
-    { route: '/tracker', target: 'tracker-goal', title: 'Daily goal', body: 'Post 6 listings a day, and no more than 8. The bar fills as you log each post.', optional: true },
+    { route: '/tracker', target: 'tracker-goal', title: 'Daily goal', body: 'Post 4 listings a day, and no more than 6. The bar fills as you log each post.', optional: true },
     { target: 'tracker-posts', title: "Today's posts", body: 'Each post you logged today, newest first.', optional: true },
   ],
   'my-fb': [

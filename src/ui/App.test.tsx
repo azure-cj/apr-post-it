@@ -292,8 +292,8 @@ describe("the manager's screens", () => {
     expect(heading()).toBe('Tracker');
     const goal = await screen.findByRole('region', { name: 'Daily goal' });
     await waitFor(() => expect(goal.querySelector('.my-goal__n')!.textContent).toBe('2'));
-    expect(within(goal).getByRole('status').textContent).toBe("4 more to reach today's goal.");
-    expect(within(goal).getByText('4 to go')).toBeTruthy();
+    expect(within(goal).getByRole('status').textContent).toBe("2 more to reach today's goal.");
+    expect(within(goal).getByText('2 to go')).toBeTruthy();
     const mine = screen.getByRole('region', { name: 'Your posts today' });
     expect(within(mine).getAllByRole('row').slice(1).map((r) => r.querySelector('.day-posts__listing')!.textContent)).toEqual(['Second listing', 'First listing']);
     expect(within(mine).queryByRole('columnheader', { name: 'Agent' })).toBeNull();

@@ -8,9 +8,9 @@ import { samePerson } from './summary';
 import type { PostLogEntry } from './types';
 
 /** Posts a day each agent must reach. */
-export const DAILY_GOAL = 6;
+export const DAILY_GOAL = 4;
 /** Posts a day no agent should go past. */
-export const DAILY_CAP = 8;
+export const DAILY_CAP = 6;
 
 /** Nothing yet; some, short of the goal; the goal met, within the cap; past the cap. */
 export type GoalState = 'none' | 'short' | 'met' | 'over';

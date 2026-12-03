@@ -131,27 +131,27 @@ describe('TrackerScreen', () => {
     expect(screen.queryByRole('link', { name: /in Records/ })).toBeNull();
   });
 
-  it("shows every active agent's day against the goal of 6, the furthest first, and links to the week", async () => {
+  it("shows every active agent's day against the goal of 4, the furthest first, and links to the week", async () => {
     const { onOpenInterns } = renderTracker({ team: [...TEAM, { name: 'Lea Cruz', role: 'Intern' }] });
     const card = screen.getByRole('region', { name: 'Daily goal' });
     // Today: Jan 4, Mika 6 (one pending), Lea none. Maria is an admin: not held to it.
-    expect(card.querySelector('.goal-summary')!.textContent).toBe('1 of 3 met today’s goal of 6');
+    expect(card.querySelector('.goal-summary')!.textContent).toBe('2 of 3 met today’s goal of 4');
     expect(Array.from(card.querySelectorAll('.goal-row')).map((r) => r.textContent)).toEqual([
-      'Lea Cruz0/6Not started',
-      'Jan Dela Cruz4/62 to go',
-      'Mika Reyes6/6Met',
+      'Lea Cruz0/4Not started',
+      'Jan Dela Cruz4/4Met',
+      'Mika Reyes6/4Met',
     ]);
     const link = within(card).getByRole('link', { name: "See the agents' week" });
     expect(link.getAttribute('href')).toBe('#/interns');
     await userEvent.click(link);
     expect(onOpenInterns).toHaveBeenCalled();
 
-    // Past the cap of 8: said so.
+    // Past the cap of 6: said so.
     cleanup();
-    const busy = Array.from({ length: 9 }, (_, i) => post(`Busy ${i}`, `${String(8 + i).padStart(2, '0')}:00`, 'Jan Dela Cruz'));
+    const busy = Array.from({ length: 7 }, (_, i) => post(`Busy ${i}`, `${String(8 + i).padStart(2, '0')}:00`, 'Jan Dela Cruz'));
     renderTracker({ posts: busy });
     const jan = Array.from(screen.getByRole('region', { name: 'Daily goal' }).querySelectorAll('.goal-row')).find((r) => r.textContent!.includes('Jan'))!;
-    expect(jan.textContent).toBe('Jan Dela Cruz9/6Over cap');
+    expect(jan.textContent).toBe('Jan Dela Cruz7/4Over cap');
   });
 
   it('names those with a queue or a post today when the team is not known', () => {

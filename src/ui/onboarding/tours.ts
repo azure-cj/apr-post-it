@@ -67,7 +67,7 @@ const WELCOME_AGENT: Tour = {
     {
       target: 'nav-tracker',
       title: 'Tracker',
-      body: 'Your daily goal: post 6 listings a day, and no more than 8. Your posts today are listed there too.',
+      body: 'Your daily goal: post 4 listings a day, and no more than 6. Your posts today are listed there too.',
     },
     {
       target: 'queue-next',
@@ -89,7 +89,7 @@ const WELCOME_ADMIN: Tour = {
     {
       target: 'nav-tracker',
       title: 'Tracker',
-      body: "Where you land. Today's posts, each agent's daily goal of 6 posts (8 at most), and the documents to fix."
+      body: "Where you land. Today's posts, each agent's daily goal of 4 posts (6 at most), and the documents to fix."
     },
     {
       target: 'nav-assign',
@@ -247,14 +247,14 @@ const TRACKER: Tour = {
       route: '/tracker',
       target: 'tracker-goal',
       title: 'Daily goal',
-      body: 'Every agent posts 6 listings a day, and no more than 8. Those furthest from it are at the top; green means met.',
+      body: 'Every agent posts 4 listings a day, and no more than 6. Those furthest from it are at the top; green means met.',
       adminOnly: true,
     },
     {
       route: '/tracker',
       target: 'tracker-goal',
       title: 'Your daily goal',
-      body: 'Post 6 listings a day, and no more than 8. The bar fills as you log each post, and turns green at 6.',
+      body: 'Post 4 listings a day, and no more than 6. The bar fills as you log each post, and turns green at 4.',
       agentOnly: true,
     },
     {
