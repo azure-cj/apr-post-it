@@ -77,7 +77,9 @@ read rather than hundreds of Drive calls.
 3. Add `Code.gs`, `Separators.gs` and `BuildDirectory.gs`, each as its own file. Then
    ⚙ *Project Settings* → "Show `appsscript.json`", and paste the manifest. It sets the
    time zone, the web app's access and the scopes, and enables the advanced Drive service,
-   which `BuildDirectory.gs` needs only to read a `.docx`.
+   which `BuildDirectory.gs` needs only to read a `.docx`. The scope is `documents`, not
+   `documents.readonly`: `DocumentApp.openById` refuses to run with the read-only one, and
+   every document then reads as empty. The scripts only read documents.
 4. Check `CONFIG` at the top of `Code.gs`:
    * `TRACKER_SHEET_ID`: the company tracker's id. Required for a standalone script.
    * `ADMIN_SHEET_ID`: the private sheet from step 1.
