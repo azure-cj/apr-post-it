@@ -774,53 +774,23 @@
   gap: var(--space-4) var(--space-6);
 }
 
-/* "− Add 40 +": the number lives in the button; the steps sit either side. */
+/* "Add 30": fills the queue to 30; full, it reads "Full · 30". */
 .quick-fill {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
 }
 
 .button.quick-fill__add {
   min-width: 92px;
 }
 
-.quick-fill__step {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-chip);
-  background: transparent;
-  color: var(--text-label);
-  font-family: var(--heading-font);
-  font-size: var(--text-title);
-  line-height: 1;
-  cursor: pointer;
-}
-
-.quick-fill__step::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: var(--neutral-bg);
-  opacity: 0;
-  transition: opacity var(--dur-fast) var(--ease-out);
-}
-
-.quick-fill__step:hover:not(:disabled)::before {
-  opacity: 1;
-}
-
-.quick-fill__step:disabled {
-  color: var(--zero-text);
+/* The queue is full: the rows can't be added, and read so. */
+.lib-row--full .lib-row__button {
   cursor: default;
+}
+
+.lib-row--full .lib-row__act {
+  color: var(--zero-text);
 }
 
 .lib__none {
@@ -1196,15 +1166,10 @@
 }
 
 /* What the deadline does, once, under its chips. */
-.assign__deadline-note,
 .assign-review__note {
   color: var(--text-muted);
   font-size: var(--text-caption);
   line-height: var(--lh-caption);
-}
-
-.assign__deadline-note {
-  margin-block-start: var(--space-2);
 }
 
 .assign-review__note {

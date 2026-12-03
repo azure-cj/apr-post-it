@@ -20,6 +20,8 @@ export interface LibraryPanelProps {
   /** Which listings match a search, by the directory's own rule. */
   readonly search: (query: string) => ReadonlySet<string> | null;
   readonly onAdd: (property: Property) => void;
+  /** The queue holds 30: nothing more may go in (1.1.10). */
+  readonly full?: boolean | undefined;
   readonly tab: CategoryTab;
   readonly onTab: (tab: CategoryTab) => void;
   /** The page shown, when it is kept outside (the URL's ?page=). */
@@ -50,6 +52,7 @@ export function LibraryPanel({
   today,
   search,
   onAdd,
+  full = false,
   tab,
   onTab,
   page,
@@ -208,6 +211,7 @@ export function LibraryPanel({
               added={inQueue.has(keyOf(state.property))}
               today={today}
               showCategory={tab === 'all'}
+              full={full}
               onAdd={() => onAdd(state.property)}
             />
           ))}
@@ -228,10 +232,11 @@ interface LibraryRowProps {
   readonly added: boolean;
   readonly today: string;
   readonly showCategory: boolean;
+  readonly full: boolean;
   readonly onAdd: () => void;
 }
 
-function LibraryRow({ state, added, today, showCategory, onAdd }: LibraryRowProps) {
+function LibraryRow({ state, added, today, showCategory, full, onAdd }: LibraryRowProps) {
   const metaId = useId();
   const { property } = state;
   // Already in the queue (an earlier day's own item, moved here): it reads as added.
@@ -273,15 +278,15 @@ function LibraryRow({ state, added, today, showCategory, onAdd }: LibraryRowProp
   }
 
   return (
-    <li className={`lib-row${added ? ' lib-row--added' : ''}`}>
+    <li className={`lib-row${added ? ' lib-row--added' : full ? ' lib-row--full' : ''}`}>
       <button
         type="button"
         className="lib-row__button"
-        aria-label={added ? `${property.name}, in the queue` : `Add ${property.name}`}
+        aria-label={added ? `${property.name}, in the queue` : full ? `${property.name}, the queue is full` : `Add ${property.name}`}
         aria-describedby={metaId}
-        aria-disabled={added || undefined}
+        aria-disabled={added || full || undefined}
         onClick={() => {
-          if (!added) onAdd();
+          if (!added && !full) onAdd();
         }}
       >
         <span className="lib-row__body">
@@ -302,56 +307,32 @@ function LibraryRow({ state, added, today, showCategory, onAdd }: LibraryRowProp
   );
 }
 
-/** 1.1.10: no more than a week's cap goes in at once. */
+/** 1.1.10: a queue is one week, and holds 30 at most. */
 export const FILL_MAX = WEEKLY_CAP;
 
-/** One step of the quick fill's stepper: by 5, by 1 below 5. */
-export function stepCount(n: number, by: 1 | -1): number {
-  const step = (by > 0 ? n : n - 1) < 5 ? 1 : 5;
-  const next = by > 0 ? Math.floor(n / step) * step + step : Math.ceil(n / step) * step - step;
-  return Math.max(1, Math.min(FILL_MAX, next));
-}
-
 export interface QuickFillProps {
+  /** Room left in the queue: what Add puts in. */
   readonly count: number;
-  readonly onCount: (n: number) => void;
   /** The tab's name, for the button's accessible name: "Warehouse", "All". */
   readonly scope: string;
   readonly onFill: (count: number) => void;
   readonly disabled: boolean;
 }
 
-/** "Add 40" from the tab shown, with − and + either side to change how many. */
-export function QuickFill({ count, onCount, scope, onFill, disabled }: QuickFillProps) {
+/** "Add 30": fills the queue up to 30 from the tab shown. Full, it says so. */
+export function QuickFill({ count, scope, onFill, disabled }: QuickFillProps) {
+  const full = count <= 0;
   return (
     <div className="quick-fill" role="group" aria-label="Quick fill">
-      <button
-        type="button"
-        className="quick-fill__step"
-        aria-label="Fewer"
-        disabled={disabled || count <= 1}
-        onClick={() => onCount(stepCount(count, -1))}
-      >
-        <span aria-hidden="true">−</span>
-      </button>
       <Button
         size="small"
         className="quick-fill__add tabular"
-        disabled={disabled}
-        aria-label={scope === 'All' ? `Add ${count}` : `Add ${count} from ${scope}`}
+        disabled={disabled || full}
+        aria-label={full ? `Queue full, ${FILL_MAX}` : scope === 'All' ? `Add ${count}` : `Add ${count} from ${scope}`}
         onClick={() => onFill(count)}
       >
-        Add {count}
+        {full ? `Full · ${FILL_MAX}` : `Add ${count}`}
       </Button>
-      <button
-        type="button"
-        className="quick-fill__step"
-        aria-label="More"
-        disabled={disabled || count >= FILL_MAX}
-        onClick={() => onCount(stepCount(count, 1))}
-      >
-        <span aria-hidden="true">+</span>
-      </button>
     </div>
   );
 }

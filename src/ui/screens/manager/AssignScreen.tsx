@@ -380,8 +380,6 @@ export function AssignScreen({
   const [pending, setPending] = useState<Pending | null>(null);
   const [mode, setMode] = useState<Mode>('library');
   const [tab, setTab] = useState<CategoryTab>('all');
-  // Per week of the queue: a 2-week queue fills twice as many.
-  const [fillCount, setFillCount] = useState(Math.min(perWeek * weeks, FILL_MAX));
   const [pasteText, setPasteText] = useState('');
   const [matched, setMatched] = useState<Matched | null>(null);
   const [seed, setSeed] = useState<Seed | null>(null);
@@ -401,11 +399,6 @@ export function AssignScreen({
     setPending(null);
     setMatched(null);
   }, [queueFor]);
-
-  // Another queue, or another length: Add aims for the rules' number per week of it.
-  useEffect(() => {
-    setFillCount(Math.min(perWeek * weeks, FILL_MAX));
-  }, [queueFor, weeks, perWeek]);
 
   useEffect(() => {
     if (dirty) setSavedNote(false);
@@ -429,12 +422,16 @@ export function AssignScreen({
 
   // ---- adding -------------------------------------------------------------
 
-  /** What of `picked` may go in now, as entries, in order. */
+  // 1.1.10: a week's queue holds 30, no more.
+  const room = Math.max(0, FILL_MAX - entries.length);
+
+  /** What of `picked` may go in now, as entries, in order, up to the room left. */
   const addable = useCallback(
     (picked: readonly Property[]): QueueEntry[] => {
       if (!rules || over) return [];
       const fresh: QueueEntry[] = [];
       for (const property of picked) {
+        if (fresh.length >= room) break;
         const entry = rules.entryFor(property);
         if (inQueue.has(entry.key) || fresh.some((e) => e.key === entry.key)) continue;
         const state = stateByKey.get(entry.key);
@@ -444,7 +441,7 @@ export function AssignScreen({
       }
       return fresh;
     },
-    [rules, over, inQueue, stateByKey],
+    [rules, over, inQueue, stateByKey, room],
   );
 
   const add = useCallback(
@@ -1096,9 +1093,6 @@ export function AssignScreen({
           {intern}
         </h1>
         <p className="assign__due">{dueWords}</p>
-        {!over && period ? (
-          <p className="assign__deadline-note">After the deadline, what isn't posted is cleared from the queue and flagged as missed.</p>
-        ) : null}
       </div>
       {choice && period ? (
         <QueuePicker
@@ -1204,8 +1198,7 @@ export function AssignScreen({
             mode === 'library' ? (
               <div className="assign__add-actions">
                 <QuickFill
-                  count={fillCount}
-                  onCount={setFillCount}
+                  count={room}
                   scope={scope}
                   onFill={(n) => quickFill(n, tab)}
                   disabled={rules === null || loading}
@@ -1250,6 +1243,7 @@ export function AssignScreen({
               today={today}
               search={searchKeys}
               onAdd={(p) => add([p])}
+              full={room === 0}
               tab={tab}
               onTab={(next) => setTab(next)}
               page={libraryPage}
@@ -1358,8 +1352,8 @@ export function AssignScreen({
               <p className="assign__quiet" ref={emptyRef} tabIndex={-1}>
                 Nothing queued.
               </p>
-              <Button size="small" disabled={rules === null || loading} onClick={() => quickFill(fillCount, tab)}>
-                {scope === 'All' ? `Add ${fillCount}` : `Add ${fillCount} from ${scope}`}
+              <Button size="small" disabled={rules === null || loading} onClick={() => quickFill(room, tab)}>
+                {scope === 'All' ? `Add ${room}` : `Add ${room} from ${scope}`}
               </Button>
             </div>
           ) : (

@@ -11,7 +11,7 @@ import { AppStateProvider } from '../../state/AppState';
 import { EXEC, fakeServer, intern as janUser, manager } from '../../state/testing';
 import { AssignScreen, type AssignScreenProps, type QueueSave } from './index';
 import { cardOrder, cardStatus } from './AssignPicker';
-import { stepCount } from './AssignLibrary';
+import { QuickFill } from './AssignLibrary';
 
 // Wednesday of the week 26–30 Oct.
 const TODAY = '2026-10-28';
@@ -427,7 +427,7 @@ describe('Assign, quick fill', () => {
   it('offers the week’s target, from the chosen category, tinted, with Undo', async () => {
     render(<Harness settings={{ cooldownDays: 7, repostDueDays: 14, perWeek: 2 }} />);
     await userEvent.click(chip(/Warehouse/));
-    await userEvent.click(screen.getByRole('button', { name: 'Add 20 from Warehouse' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add 26 from Warehouse' }));
 
     // A week's 20 asked for: every free warehouse goes in, and it says that is all.
     expect(queueNames()).toEqual(['Verdant Hills Lot 12', 'Sta. Rosa Lot 22', 'Meycauayan Warehouse B', 'Calamba Warehouse C', 'Valenzuela Warehouse A']);
@@ -438,21 +438,27 @@ describe('Assign, quick fill', () => {
     expect(queueNames()).toEqual(['Verdant Hills Lot 12', 'Sta. Rosa Lot 22']);
   });
 
-  it('starts at a week of 20 to 30 (1.1.10), and − and + change it, never past 30', async () => {
+  it('fills the queue up to 30, with no number to change (1.1.10)', () => {
     render(<Harness />);
-    // The rules say 40: a week holds 30 at most.
-    expect(screen.getByRole('button', { name: 'Add 30' })).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'More' }));
-    expect(screen.getByRole('button', { name: 'Add 30' })).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'Fewer' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Fewer' }));
-    expect(screen.getByRole('button', { name: 'Add 20' })).toBeTruthy();
-    expect([stepCount(5, -1), stepCount(4, 1), stepCount(27, 1), stepCount(1, -1)]).toEqual([4, 5, 30, 1]);
+    // 4 queued, posted ones too: Add puts in the 26 left.
+    expect(screen.getByRole('button', { name: 'Add 26' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'More' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Fewer' })).toBeNull();
+  });
+
+  it('says Full at 30, and adds nothing more', async () => {
+    const onFill = vi.fn();
+    render(<QuickFill count={0} scope="All" onFill={onFill} disabled={false} />);
+    const full = screen.getByRole('button', { name: 'Queue full, 30' });
+    expect(full.textContent).toBe('Full · 30');
+    expect(full.hasAttribute('disabled')).toBe(true);
+    await userEvent.click(full);
+    expect(onFill).not.toHaveBeenCalled();
   });
 
   it('never adds a held, sold or cooling listing, and says when it ran out', async () => {
     render(<Harness />);
-    await userEvent.click(screen.getByRole('button', { name: 'Add 30' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add 26' }));
     const names = queueNames();
     expect(names).toEqual(expect.arrayContaining(['Casa Amara House & Lot', 'Meycauayan Warehouse B', 'Valenzuela Warehouse A', 'Calamba Warehouse C']));
     for (const no of ['Seaside Residences 2BR', 'BGC Office 18F', 'Verdant Hills Lot 7', 'Kapitolyo Retail', 'Makati Retail', 'Alabang Office 3F']) {
@@ -781,7 +787,7 @@ describe('Assign, highlighted listings (1.1.6)', () => {
         highlights={[highlight('f3', 'Casa Amara House & Lot'), highlight('w2', 'Meycauayan Warehouse B')]}
       />,
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Add 20' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Add \d+$/ }));
     const added = Array.from(document.querySelectorAll('.queue-row--preview .queue-row__name')).map((n) => n.textContent);
     expect(added.slice(0, 2).sort()).toEqual(['Casa Amara House & Lot', 'Meycauayan Warehouse B']);
   });
