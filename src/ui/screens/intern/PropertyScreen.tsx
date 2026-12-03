@@ -7,6 +7,7 @@ import { normalize } from '@/core/matcher';
 import { copyTextFor, cutPasted, flaggedLinesOf, wholePasted, withoutDriveLinks, linesOf, STANDARD_SEPARATOR } from '@/core/posting-text';
 import { callToAction, withCallToAction } from '@/core/flyer';
 import { rewordProblem } from '@/core/reword';
+import { PROBLEM_FIX, postingProblem, type PostingProblem } from '@/core/summary';
 import {
   canManage,
   type CheckResult,
@@ -169,7 +170,11 @@ function PropertyPage({ id }: { readonly id: string }) {
   const [draft, setDraft] = useState('');
   const [pasted, setPasted] = useState<string | null>(null);
   const loadedWithheld = loaded !== null && !manager && !isUnseparated(loaded, manager) && isWithheld(loaded);
-  const pasteable = loaded !== null && !isSold(loaded) && !isSold(summary) && (loadedWithheld || !loaded.publicText.trim());
+  // Incomplete (1.1.10): the directory found a problem that stops it being posted. Nothing is copied or
+  // logged, and no text may be pasted in its place, until the listing is fixed.
+  const problem = postingProblem(loaded ?? summary ?? {});
+  const pasteable =
+    loaded !== null && !problem && !isSold(loaded) && !isSold(summary) && (loadedWithheld || !loaded.publicText.trim());
   const detail = loaded !== null && pasteable && pasted !== null ? fromPasted(loaded, pasted) : loaded;
   const name = detail?.name ?? summary?.name ?? '';
   const known: Property | undefined = detail ?? summary;
@@ -240,6 +245,7 @@ function PropertyPage({ id }: { readonly id: string }) {
 
   const gate = copyGate({
     detail,
+    problem,
     copyText: chosenText,
     sold,
     withheld,
@@ -667,7 +673,7 @@ function PropertyPage({ id }: { readonly id: string }) {
           <LogStep
             ref={linkRef}
             property={known ?? null}
-            blocked={sold}
+            blocked={sold || problem !== undefined}
             primary={copiedAt !== null}
             section={section}
           />
@@ -827,7 +833,7 @@ type CopyGate =
   | { readonly kind: 'waiting'; readonly text: string }
   /** Nothing blocks, but nobody has separated the document: it waits for "I checked it" (D15). */
   | { readonly kind: 'confirm'; readonly text: string }
-  | { readonly kind: 'blocked'; readonly cause: 'sold' | 'no-document' | 'withheld' | 'check' | 'empty'; readonly text: string };
+  | { readonly kind: 'blocked'; readonly cause: 'sold' | 'incomplete' | 'no-document' | 'withheld' | 'check' | 'empty'; readonly text: string };
 
 /**
  * Every failed check blocks Copy; so do a sold listing, a withheld or missing
@@ -836,6 +842,8 @@ type CopyGate =
  */
 function copyGate(input: {
   detail: PropertyDetail | null;
+  /** What makes the listing incomplete (1.1.10), if anything. */
+  problem: PostingProblem | undefined;
   /** What Copy would copy: the public text, less any flagged lines. */
   copyText: string;
   sold: boolean;
@@ -849,6 +857,9 @@ function copyGate(input: {
 }): CopyGate {
   const { detail, withheld, noDocument, checks, manager } = input;
   if (input.sold) return { kind: 'blocked', cause: 'sold', text: 'Copy is blocked: this listing is sold.' };
+  if (input.problem) {
+    return { kind: 'blocked', cause: 'incomplete', text: `Can't be posted until ${PROBLEM_FIX[input.problem]}.` };
+  }
   if (!detail) return { kind: 'waiting', text: 'Reading the document…' };
   if (noDocument) {
     return { kind: 'blocked', cause: 'no-document', text: 'Copy is blocked: this listing has no posting document yet.' };

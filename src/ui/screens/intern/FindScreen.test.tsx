@@ -273,8 +273,9 @@ describe('Find, narrowing and ordering', () => {
     await openFind();
     await filter('Ready to post');
     expect(filterChip('Ready to post').getAttribute('aria-pressed')).toBe('true');
-    // Not sold, has a document: one with no separator counts, and so does one posted yesterday (1.1.9).
-    expect(names().slice(0, 3)).toEqual(['Alabang Loft 2BR', 'Bonifacio Tower 12F', 'Dasma Warehouse 1']);
+    // Not sold, and complete (1.1.10): one with no separator is not ready; one posted yesterday is (1.1.9).
+    expect(names().slice(0, 2)).toEqual(['Alabang Loft 2BR', 'Bonifacio Tower 12F']);
+    expect(names()).not.toContain('Dasma Warehouse 1');
     expect(names()).not.toContain('Cubao Corner Lot');
     expect(names()).not.toContain('Ermita Studio');
 

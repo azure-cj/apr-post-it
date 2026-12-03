@@ -654,3 +654,19 @@ behind what is shown and replaces it only if it changed. A failed read leaves it
 except when the listing is gone. A refresh of the list no longer drops what was read: it
 marks it stale, so it still opens at once and is read again. What is kept stays in memory
 only, up to 200 listings, and sign-out clears it (D1). Nothing is written or posted.
+
+### D46. Only a complete listing is queued or posted (Dec 3, 2026)
+
+A queue held listings whose document was broken, and an agent found out only on opening
+one. Now a listing is complete only when the directory found nothing wrong with it: a
+separated Google Doc it could read, with text above the separator, and photos. Anything
+else makes it incomplete: no separator, no document, a Word file, a document or folder it
+couldn't read, an empty document, or no photos. An incomplete listing is left out of Fill
+queues, can't be added in Assign (typed or pasted), isn't Ready in Properties, and is never
+Next up. Its page says what to fix; Copy, the paste box and logging the post are off until
+the directory is rebuilt without the problem. One queued before it broke stays in the
+queue, marked with its problem. The virtual office's posts are never incomplete (D35, D43).
+
+This replaces D15 for a listing the directory flags with no separator: it is no longer
+posted after a check. A document whose separator went after the last rebuild is still
+shown whole to be checked, as D15 has it, until the next rebuild flags it.

@@ -6,7 +6,7 @@ import type { User } from '@/core/types';
 import type { FakePlatform } from '@/platform/fake';
 import { AppShell, routerFuture } from '../../App';
 import { AppStateProvider } from '../../state/AppState';
-import { EXEC, fakeServer, intern, manager, renderApp } from '../../state/testing';
+import { EXEC, fakeServer, intern, manager, PROPERTIES, renderApp } from '../../state/testing';
 
 /** 10:00 in Manila on a given day. */
 const at = (day: string) => Date.parse(`${day}T02:00:00Z`);
@@ -99,6 +99,18 @@ describe('My queue: this week', () => {
     expect(await screen.findByText('Nothing in your queue')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Find a property' })).toBeTruthy();
     expect(document.querySelector('.queue__week')).toBeNull();
+  });
+
+  it('never offers an incomplete listing as Next up, and says what it is missing (1.1.10)', async () => {
+    const properties = {
+      ...PROPERTIES,
+      properties: PROPERTIES.properties.map((p) => (p.id === '1VerdantHillsLot12' ? { ...p, hasIssues: true, issues: 'No photos' } : p)),
+    };
+    renderOn(THURSDAY, fakeServer({ assignments: QUEUE, posts: POSTS, properties }));
+    const next = await screen.findByRole('region', { name: 'Next up' });
+    expect(within(next).getByText('Valenzuela Warehouse 1,200 sqm')).toBeTruthy();
+    const verdant = screen.getByRole('link', { name: /^Verdant Hills Lot 12/ }).closest('li')!;
+    expect(verdant.querySelector('.pill')!.textContent).toBe('No photos');
   });
 
   it('counts a post the queue has not caught up with yet', async () => {

@@ -349,6 +349,7 @@ export const GUIDE: readonly GuideTopic[] = [
     keywords: 'copy blocked disabled greyed separator check failed',
     steps: [
       'Read the line under Copy: it says why.',
+      "Can't be posted until …: the listing is incomplete. Tell your admin what it says.",
       'No separator: look over the marked lines, then tick I checked it.',
       "A failed check, like an owner's number or the commission in the text, blocks Copy. Tell your admin.",
       'A sold listing cannot be copied.',

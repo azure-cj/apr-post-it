@@ -137,13 +137,17 @@ describe('Copy', () => {
 });
 
 describe('a document nobody has separated, shown to be checked (D15)', () => {
-  /** A v7 server's reply: the whole document, with the owner's line flagged. */
+  /**
+   * A v7 server's reply: the whole document, with the owner's line flagged. The
+   * directory hasn't flagged it yet (it was built before the separator went):
+   * one it has flagged is incomplete, and can't be posted at all (1.1.10).
+   */
   const UNSEPARATED = propertyReply({
     hasInternal: false,
     withheld: false,
     unseparated: true,
     cutAt: '',
-    issues: 'No separator line — the whole document is treated as postable. Check it.',
+    issues: '',
     publicText: 'FOR SALE: 320 sqm lot in Verdant Hills\nPrice: ₱4.2M\n\nCall the owner, Mr. Lim, 0918 555 0135\n\nTitle clean, ready for transfer.',
     flaggedLines: [3],
   });
@@ -283,7 +287,7 @@ describe('a document nobody has separated, shown to be checked (D15)', () => {
 describe('a document nobody has separated, from an older server or with no document', () => {
   it('shows an intern the explanation and none of the text', async () => {
     const platform = fakeServer({
-      property: propertyReply({ hasInternal: false, withheld: true, cutAt: '', publicText: '', issues: 'No separator line' }),
+      property: propertyReply({ hasInternal: false, withheld: true, cutAt: '', publicText: '', issues: '' }),
     });
     renderApp({ platform, path: PATH });
 
@@ -323,20 +327,46 @@ describe('a document nobody has separated, from an older server or with no docum
     expect(document.body.textContent).not.toContain('Edgardo Lim');
   });
 
-  it('says so differently when the folder has no document at all', async () => {
+  it('says so differently when the folder has no document at all, and offers nothing to post (1.1.10)', async () => {
     const platform = fakeServer({
       property: propertyReply({ hasInternal: false, withheld: true, cutAt: '', publicText: '', issues: 'No document' }),
     });
     renderApp({ platform, path: PATH });
     expect(await screen.findByText("There's no posting document yet")).toBeTruthy();
-    expect(reason()).toBe('Copy is blocked: this listing has no posting document yet.');
-    expect(screen.getByRole('textbox', { name: 'Write or paste the post' })).toBeTruthy();
+    expect(reason()).toBe("Can't be posted until its folder has a posting document.");
+    expect(screen.queryByRole('textbox', { name: 'Write or paste the post' })).toBeNull();
+  });
+});
+
+describe('an incomplete listing (1.1.10)', () => {
+  it("can't be copied, pasted over or logged until the directory finds nothing wrong with it", async () => {
+    const platform = fakeServer({
+      property: propertyReply({
+        hasInternal: false,
+        withheld: false,
+        cutAt: '',
+        publicText: '',
+        issues: 'Could not read document: Required permissions: https://www.googleapis.com/auth/documents',
+      }),
+    });
+    renderApp({ platform, user: manager, path: PATH });
+    await waitFor(() => expect(reason()).toBe("Can't be posted until the directory can read its document."));
+    expect(copyButton().disabled).toBe(true);
+    expect(screen.queryByRole('textbox', { name: 'Paste the document’s text' })).toBeNull();
+    expect(screen.getByRole('textbox', { name: /post link/i }).matches(':disabled')).toBe(true);
+  });
+
+  it('says what is missing when it has no photos', async () => {
+    const platform = fakeServer({ property: propertyReply({ issues: 'No photos' }) });
+    renderApp({ platform, path: PATH });
+    await waitFor(() => expect(reason()).toBe("Can't be posted until its folder has photos."));
+    expect(copyButton().disabled).toBe(true);
   });
 });
 
 describe('text pasted by hand, when the app has none to show (1.1.8)', () => {
-  /** A Word file the server couldn't read: no text, no separator. */
-  const UNREAD = propertyReply({ hasInternal: false, withheld: true, cutAt: '', publicText: '', issues: 'Could not read document: Word file' });
+  /** A document the server couldn't read just now, though the directory found nothing wrong with it: no text, no separator. */
+  const UNREAD = propertyReply({ hasInternal: false, withheld: true, cutAt: '', publicText: '', issues: '' });
   const OWNER_LINE = 'Call Mr. Lim, 0918 555 0135';
   const flaggedRows = () => Array.from(document.querySelectorAll('.post-text__row--flag')).map((r) => r.textContent);
 

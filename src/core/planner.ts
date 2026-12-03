@@ -29,16 +29,27 @@
 
 import { cooldown } from './cooldown';
 import { normalize } from './matcher';
-import { inputWeek, readIssues, samePerson, weekReferenceDay, type DirectoryRow, type Rules } from './summary';
+import { inputWeek, postingProblem, samePerson, weekReferenceDay, type DirectoryRow, type PostingProblem, type Rules } from './summary';
 import type { QueueItemInput } from './tracker';
 import { DEFAULT_RULES, queueStatus, type Assignment, type PostLogEntry } from './types';
 import { isRowOver, periodReferenceDay, type QueuePeriod } from './queues';
 import { assignmentWeek } from './week';
 
-export type SkipReason = 'sold' | 'noSeparator' | 'noDocument' | 'held' | 'cooldown';
+/** Why a listing is left out: sold, incomplete (1.1.10: any problem that stops it being posted), held, or in its cooldown. */
+export type SkipReason = 'sold' | PostingProblem | 'held' | 'cooldown';
 
 /** The order reasons are checked and reported in. A listing is counted under its first. */
-export const SKIP_REASONS: readonly SkipReason[] = ['sold', 'noSeparator', 'noDocument', 'held', 'cooldown'];
+export const SKIP_REASONS: readonly SkipReason[] = [
+  'sold',
+  'noSeparator',
+  'noDocument',
+  'wordFile',
+  'unreadable',
+  'empty',
+  'noPhotos',
+  'held',
+  'cooldown',
+];
 
 export interface PlanInput {
   /** The Directory rows. A row's `issues`, when present, is read for "no separator". */
@@ -259,13 +270,10 @@ function candidatesOf(
       skip('sold');
       continue;
     }
-    const issues = row.issues ? readIssues(row.issues) : [];
-    if (issues.some((issue) => issue.kind === 'noSeparator')) {
-      skip('noSeparator');
-      continue;
-    }
-    if (issues.some((issue) => issue.kind === 'noDocument')) {
-      skip('noDocument');
+    // Only a complete listing is queued (1.1.10): nothing in the queue stops at the document.
+    const problem = postingProblem(row);
+    if (problem) {
+      skip(problem);
       continue;
     }
     if (taken.get(id, row.name)) {

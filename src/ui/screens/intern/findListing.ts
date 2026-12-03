@@ -1,7 +1,7 @@
 /**
  * What Find says about each listing, and how it narrows and orders them: the
- * one status pill (Ready, In cooldown until …, Sold, No separator, No
- * document), who has it (In your queue, With Jan), the deal (sale, lease),
+ * one status pill (Ready, In cooldown until …, Sold, or what makes it
+ * incomplete: No separator, No document, No photos …), who has it (In your queue, With Jan), the deal (sale, lease),
  * and the orders Best match, Name, Newest and Last posted. Pure: the screen
  * passes the list, the posts and queues it may see, and the day.
  */
@@ -9,14 +9,15 @@
 import { cooldown, RECENT_POST_DAYS } from '@/core/cooldown';
 import { normalizeForSearch } from '@/core/directory';
 import { normalize } from '@/core/matcher';
-import { ago, daysBetween, firstName, heldBy, heldListings, lastPostOf, postingProblem, samePerson } from '@/core/summary';
+import { ago, daysBetween, firstName, heldBy, heldListings, lastPostOf, postingProblem, PROBLEM_WORDS, samePerson } from '@/core/summary';
 import type { Assignment, PostLogEntry, Property, Settings } from '@/core/types';
 import { currentQueue, rowsOf } from '@/core/queues';
 import { categoryKind, type CategoryKind, type Tone } from '../../components';
 import type { FindFilters, FindSort } from '../../state';
 import { dayMonth, shortDate } from './format';
 
-export type FindStatusKind = 'ready' | 'cooldown' | 'sold' | 'noSeparator' | 'noDocument';
+/** noSeparator, noDocument and incomplete (1.1.10: any other problem) can't be posted. */
+export type FindStatusKind = 'ready' | 'cooldown' | 'sold' | 'noSeparator' | 'noDocument' | 'incomplete';
 
 export interface FindStatus {
   readonly kind: FindStatusKind;
@@ -112,7 +113,7 @@ export function listingFacts(list: readonly Property[], input: FactsInput): Map<
 
 /** The one pill: what stops it first, else Ready. A missing document outranks a cooldown: there is nothing to post either way. */
 export function statusOf(
-  property: Pick<Property, 'availability' | 'issues' | 'hasIssues'>,
+  property: Pick<Property, 'availability' | 'issues' | 'hasIssues' | 'onRequest'>,
   lastPosted: string | undefined,
   rules: Pick<Settings, 'cooldownDays'>,
   today: string,
@@ -122,6 +123,7 @@ export function statusOf(
   if (problem === 'noDocument') return { kind: 'noDocument', text: 'No document', tone: 'danger' };
   if (problem === 'wordFile') return { kind: 'noDocument', text: 'Word file', tone: 'danger' };
   if (problem === 'noSeparator') return { kind: 'noSeparator', text: 'No separator', tone: 'warn' };
+  if (problem) return { kind: 'incomplete', text: PROBLEM_WORDS[problem], tone: 'danger' };
   // 1.1.9: a recent post stops nothing. It is said, as information: still ready, posted so long ago.
   const recent = cooldown(lastPosted, today, { cooldownDays: RECENT_POST_DAYS });
   if (recent.blocked && recent.daysAgo !== undefined) {
@@ -131,9 +133,9 @@ export function statusOf(
   return { kind: 'ready', text: 'Ready', tone: 'ok' };
 }
 
-/** Ready to post: not sold, not in its cooldown, and has a document (one with no separator counts: it is posted after a check). */
+/** Ready to post: not sold, and complete (1.1.10): a separated, readable document with text, and photos. */
 export function isReady(facts: Pick<ListingFacts, 'status'>): boolean {
-  return facts.status.kind === 'ready' || facts.status.kind === 'noSeparator';
+  return facts.status.kind === 'ready';
 }
 
 export function filterCount(filters: FindFilters): number {

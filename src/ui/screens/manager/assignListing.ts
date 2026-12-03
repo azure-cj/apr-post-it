@@ -12,16 +12,19 @@ import {
   heldBy,
   holderName,
   postingProblem,
+  PROBLEM_WORDS,
   type AssignCheck,
   type AssignRules,
   type DirectoryRow,
   type HeldListing,
+  type PostingProblem,
 } from '@/core/summary';
 import { normalize } from '@/core/matcher';
 import { weekLabel, weekOf } from '@/core/week';
 import type { PostLogEntry } from '@/core/types';
 
-export type UnavailableKind = 'sold' | 'noSeparator' | 'noDocument' | 'held' | 'mine' | 'cooldown' | 'otherQueue';
+/** Why a listing can't be added. An incomplete one (1.1.10) is said by its problem. */
+export type UnavailableKind = 'sold' | PostingProblem | 'held' | 'mine' | 'cooldown' | 'otherQueue';
 
 export interface ListingState {
   readonly property: DirectoryRow;
@@ -88,8 +91,8 @@ export function listingState(property: DirectoryRow, { rules, held, intern, week
 
   if (property.availability === 'Sold') return no('sold', 'Sold');
   const problem = postingProblem(property);
-  if (problem === 'noSeparator') return no('noSeparator', 'No separator');
-  if (problem === 'noDocument') return no('noDocument', 'No document');
+  // Only a complete listing goes in a queue (1.1.10).
+  if (problem) return no(problem, PROBLEM_WORDS[problem]);
   const hold = heldBy(held, property);
   const mine = hold ? hold.heldBy.trim().toLowerCase() === intern.trim().toLowerCase() : false;
   if (hold && !(mine && weekOfHold(hold) === week)) {

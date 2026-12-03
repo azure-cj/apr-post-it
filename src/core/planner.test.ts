@@ -90,7 +90,7 @@ describe('planning queues', () => {
     expect(ids(result.queues.get('Jan'))).toEqual(['flagged', 'fresh', 'old', 'recent']);
   });
 
-  it("reads BuildDirectory.gs's own Issues wording for no separator and no document, in any case", () => {
+  it("reads BuildDirectory.gs's own Issues wording, in any case, and queues only complete listings (1.1.10)", () => {
     const result = plan({
       properties: [
         prop('sep', { hasIssues: true, issues: 'No separator line — the whole document is treated as postable. Check it. · No photos' }),
@@ -99,14 +99,24 @@ describe('planning queues', () => {
         prop('nodocLower', { hasIssues: true, issues: 'no document' }),
         prop('photos', { hasIssues: true, issues: 'No photos' }),
         prop('empty', { hasIssues: true, issues: 'Document is empty above the separator' }),
+        prop('unread', { hasIssues: true, issues: 'Could not read document: Required permissions: https://www.googleapis.com/auth/documents' }),
+        prop('word', { hasIssues: true, issues: 'Word file — save it as a Google Doc' }),
+        prop('fine', { hasIssues: false, issues: '' }),
+        prop('vo', { hasIssues: true, issues: 'Word file — save it as a Google Doc', onRequest: true }),
       ],
+      highlighted: new Set(['vo']),
     });
 
     expect(result.skipped).toEqual([
       { reason: 'noSeparator', count: 2 },
       { reason: 'noDocument', count: 2 },
+      { reason: 'wordFile', count: 1 },
+      { reason: 'unreadable', count: 1 },
+      { reason: 'empty', count: 1 },
+      { reason: 'noPhotos', count: 1 },
     ]);
-    expect(ids(result.queues.get('Jan'))).toEqual(['empty', 'photos']);
+    // The virtual office's post is never incomplete: its words and pictures come from the app.
+    expect(ids(result.queues.get('Jan'))).toEqual(['vo', 'fine']);
   });
 
   it('leaves nothing out for a recent post (1.1.9): the longest unposted first, a pending post counted as a post', () => {

@@ -409,6 +409,20 @@ describe('assignRules — ported from AssignmentServiceTests', () => {
     }
   });
 
+  it('keeps an incomplete listing out of every queue, and says what to fix (1.1.10)', () => {
+    const broken = { ...named('Verdant Hills Lot 12'), issues: 'Could not read document: Required permissions' };
+    const r = assignRules({ intern: JAN, date: TODAY, today: TODAY, posts: HISTORY, assignments: [], settings: RULES,
+      properties: LISTINGS.map((p) => (p.name === broken.name ? broken : p)) });
+    // Asked by name only, as a pasted list is: the directory's row is what's judged.
+    expect(r.check({ id: broken.id, name: broken.name })).toMatchObject({
+      canAdd: false,
+      block: 'incomplete',
+      problem: 'unreadable',
+      reason: "Can't be queued until the directory can read its document.",
+    });
+    expect(r.check(named('Seaside Residences 2BR')).canAdd).toBe(true);
+  });
+
   it('needs a week or a date, and a real today', () => {
     const input = { intern: JAN, today: TODAY, posts: HISTORY, assignments: [], properties: LISTINGS, settings: RULES };
     expect(() => assignRules(input)).toThrow();
@@ -584,8 +598,10 @@ describe('doc health', () => {
       { kind: 'wordFile', text: 'Could not read document: Word file — enable the Drive advanced service, or save it as a Google Doc' },
     ]);
     expect(readIssues('Document is empty above the separator\nCould not open folder: Access denied')).toEqual([
-      { kind: 'other', text: 'Document is empty above the separator · Could not open folder: Access denied' },
+      { kind: 'unreadable', text: 'Could not open folder: Access denied' },
+      { kind: 'empty', text: 'Document is empty above the separator' },
     ]);
+    expect(readIssues('Something new the directory says')).toEqual([{ kind: 'other', text: 'Something new the directory says' }]);
     expect(readIssues('')).toEqual([]);
     expect(readIssues('  ·  ')).toEqual([]);
   });
@@ -626,12 +642,15 @@ describe('doc health', () => {
     expect(folderLink('a b')).toBe('https://drive.google.com/drive/folders/a%20b');
   });
 
-  it("says what stops a listing being posted, and nothing for a problem that doesn't", () => {
+  it('says what makes a listing incomplete, and nothing for a complete one (1.1.10)', () => {
     expect(postingProblem({ issues: 'No photos · No separator line — the whole document is treated as postable. Check it.' })).toBe('noSeparator');
     expect(postingProblem({ issues: 'No document · No photos' })).toBe('noDocument');
     expect(postingProblem({ issues: 'Could not read document: Word file — save it as a Google Doc' })).toBe('wordFile');
-    expect(postingProblem({ issues: 'No photos' })).toBeUndefined();
-    expect(postingProblem({ issues: 'Document is empty above the separator' })).toBeUndefined();
+    expect(postingProblem({ issues: 'Could not read document: Required permissions: https://www.googleapis.com/auth/documents' })).toBe('unreadable');
+    expect(postingProblem({ issues: 'Document is empty above the separator' })).toBe('empty');
+    expect(postingProblem({ issues: 'No photos' })).toBe('noPhotos');
+    expect(postingProblem({ issues: 'Something new the directory says' })).toBeUndefined();
+    expect(postingProblem({ issues: 'Word file — save it as a Google Doc', onRequest: true })).toBeUndefined();
     expect(postingProblem(property('A Lot'))).toBeUndefined(); // the list as it is today: no Issues text
   });
 

@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { postLinkProblem } from '@/core/links';
 import { currentQueue, unfinishedQueues, type QueuePeriod } from '@/core/queues';
-import { fridayWarning, fridayWarningWords, queueProgress, waitingPosts } from '@/core/summary';
+import { fridayWarning, fridayWarningWords, postingProblem, PROBLEM_WORDS, queueProgress, waitingPosts } from '@/core/summary';
 import { canManage, type AssignmentStatus, type Property } from '@/core/types';
 import { Button, CategoryDot, EmptyState, Notice, PAGE_SIZE, Pagination, Pill, TextInput, categoryKind, categoryLabel, usePaged } from '../../components';
 import {
@@ -238,6 +238,8 @@ function Row({ item, listLoaded, onChanged }: { readonly item: QueueItem; readon
   const name = property?.name ?? assignment.propertyName;
   // An admin's own queue (D31): they are the one who fixes it.
   const manager = canManage(useUser());
+  // Queued before it broke (1.1.10): it can't be posted until it is fixed, and says why.
+  const problem = status === 'Not Shared' && property ? postingProblem(property) : undefined;
 
   return (
     <li className={`queue-item queue-item--${status === 'Not Shared' ? 'to-post' : status.toLowerCase()}${canOpen ? ' queue-item--link' : ''}`}>
@@ -258,9 +260,15 @@ function Row({ item, listLoaded, onChanged }: { readonly item: QueueItem; readon
         ) : null}
       </div>
       <div className="queue-item__end">
-        <Pill tone={STATUS_TONE[status]} dot>
-          {STATUS_WORD[status]}
-        </Pill>
+        {problem ? (
+          <Pill tone="danger" dot>
+            {PROBLEM_WORDS[problem]}
+          </Pill>
+        ) : (
+          <Pill tone={STATUS_TONE[status]} dot>
+            {STATUS_WORD[status]}
+          </Pill>
+        )}
         {status === 'Pending' ? <PendingActions item={item} onChanged={onChanged} /> : null}
         {status === 'Posted' && post?.postLink ? <ViewPost link={post.postLink} /> : null}
       </div>

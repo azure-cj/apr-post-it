@@ -41,6 +41,10 @@ export const SKIP_WORDS: Record<SkipReason, string> = {
   sold: 'Sold or not available',
   noSeparator: 'No separator',
   noDocument: 'No document',
+  wordFile: 'Word file',
+  unreadable: "Can't read document",
+  empty: 'Empty document',
+  noPhotos: 'No photos',
   held: 'Held by someone else',
   cooldown: 'In cooldown',
 };

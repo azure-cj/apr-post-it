@@ -448,7 +448,7 @@ export interface QueueEntry {
   readonly property?: Property | undefined;
 }
 
-export type AssignBlock = 'cooldown' | 'otherQueue';
+export type AssignBlock = 'cooldown' | 'otherQueue' | 'incomplete';
 
 /** May this listing go into this queue, and if not, why not. */
 export interface AssignCheck {
@@ -465,6 +465,8 @@ export interface AssignCheck {
   readonly daysLeft: number;
   /** In someone else's queue that week: their name, as the sheet has it. */
   readonly holder?: string | undefined;
+  /** Incomplete (1.1.10): what stops it being posted. */
+  readonly problem?: PostingProblem | undefined;
   /** Why it can't be added, as a sentence that says what to do next. Blank when it can. */
   readonly reason: string;
 }
@@ -624,6 +626,20 @@ export function assignRules(input: AssignInput): AssignRules {
     const lastPost = lastPostOf(posts, property);
     // 1.1.9: a recent post no longer keeps a listing out of a queue. Only someone else's queue does.
     const due = isDueForRepost(lastPost?.date, date, settings);
+    // 1.1.10: only a complete listing goes in a queue, so nothing in it stops at the document.
+    const row = resolve(directory, property.id, property.name);
+    const problem = row ? postingProblem(row) : undefined;
+    if (problem) {
+      return {
+        canAdd: false,
+        block: 'incomplete',
+        ...(lastPost ? { lastPost } : {}),
+        due,
+        daysLeft: 0,
+        problem,
+        reason: `Can't be queued until ${PROBLEM_FIX[problem]}.`,
+      };
+    }
     const holder = holderOf(others, property);
     if (holder) {
       return {
@@ -775,26 +791,54 @@ export function searchProperties(properties: readonly Property[], query: string)
 
 /**
  * What the directory's Issues column can say about a listing, worst first.
- * The first three mean it can't be posted until someone fixes the document.
+ * All but 'other' mean the listing is incomplete: it is kept out of queues and
+ * can't be posted until someone fixes it (1.1.10).
  */
-export type IssueKind = 'noSeparator' | 'noDocument' | 'wordFile' | 'other' | 'noPhotos';
+export type IssueKind = 'noSeparator' | 'noDocument' | 'wordFile' | 'unreadable' | 'empty' | 'noPhotos' | 'other';
 
-export const ISSUE_ORDER: readonly IssueKind[] = ['noSeparator', 'noDocument', 'wordFile', 'other', 'noPhotos'];
+export const ISSUE_ORDER: readonly IssueKind[] = ['noSeparator', 'noDocument', 'wordFile', 'unreadable', 'empty', 'noPhotos', 'other'];
 
-const BLOCKING: ReadonlySet<IssueKind> = new Set<IssueKind>(['noSeparator', 'noDocument', 'wordFile']);
+/** A problem that makes a listing incomplete. */
+export type PostingProblem = Exclude<IssueKind, 'other'>;
 
-/** Stops the listing being posted at all: Copy is blocked or there is no text. */
-export function isBlocking(kind: IssueKind): boolean {
-  return BLOCKING.has(kind);
+/** Each problem in a few words, for a pill or a count. */
+export const PROBLEM_WORDS: Readonly<Record<PostingProblem, string>> = {
+  noSeparator: 'No separator',
+  noDocument: 'No document',
+  wordFile: 'Word file',
+  unreadable: "Can't read document",
+  empty: 'Empty document',
+  noPhotos: 'No photos',
+};
+
+/** What to fix, as the end of a sentence: "… can't be posted until ___." */
+export const PROBLEM_FIX: Readonly<Record<PostingProblem, string>> = {
+  noSeparator: 'its document has a separator above the owner’s details',
+  noDocument: 'its folder has a posting document',
+  wordFile: 'its Word file is saved as a Google Doc',
+  unreadable: 'the directory can read its document',
+  empty: 'its document has text above the separator',
+  noPhotos: 'its folder has photos',
+};
+
+/** Makes the listing incomplete: it is kept out of queues and can't be posted. */
+export function isBlocking(kind: IssueKind): kind is PostingProblem {
+  return kind !== 'other';
 }
 
 /**
- * The worst problem in a listing's Issues that stops it being posted at all:
- * Copy is blocked, or there is no text. Undefined when there is none, or when
- * the list doesn't carry the Issues text.
+ * The worst problem in a listing's Issues that makes it incomplete (1.1.10):
+ * no separator, no document, a Word file, a document that can't be read or is
+ * empty, or no photos. Undefined when it is complete, or when the list doesn't
+ * carry the Issues text. The virtual office's posts are never incomplete: their
+ * text and pictures come from the app (D35, D43).
  */
-export function postingProblem(row: Pick<HealthSource, 'issues' | 'hasIssues'>): IssueKind | undefined {
-  return readIssues(row.issues ?? '').find((issue) => isBlocking(issue.kind))?.kind;
+export function postingProblem(
+  row: Pick<HealthSource, 'issues' | 'hasIssues'> & { readonly onRequest?: boolean | undefined },
+): PostingProblem | undefined {
+  if (row.onRequest) return undefined;
+  for (const issue of readIssues(row.issues ?? '')) if (isBlocking(issue.kind)) return issue.kind;
+  return undefined;
 }
 
 export interface Issue {
@@ -809,6 +853,8 @@ function classify(text: string): IssueKind {
   if (/\bword file\b|\.docx?\b|microsoft word/.test(t)) return 'wordFile';
   if (/^no (?:posting )?doc(?:ument)?\b/.test(t)) return 'noDocument';
   if (/^no photos?\b/.test(t)) return 'noPhotos';
+  if (/^could ?n[o']t (?:read|open)\b/.test(t)) return 'unreadable';
+  if (/\bempty above\b|^document is empty\b/.test(t)) return 'empty';
   return 'other';
 }
 

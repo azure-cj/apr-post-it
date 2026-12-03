@@ -1,6 +1,6 @@
 import { normalize } from '@/core/matcher';
 import { rowsOf, type QueuePeriod } from '@/core/queues';
-import { isDate, samePerson } from '@/core/summary';
+import { isDate, postingProblem, samePerson } from '@/core/summary';
 import { queueStatus, type Assignment, type AssignmentStatus, type PostLogEntry, type Property } from '@/core/types';
 
 /**
@@ -73,7 +73,8 @@ export function openable(item: QueueItem, listLoaded: boolean): boolean {
 
 /** The next one to post: the first not posted yet, in the admin's order, that can be opened. */
 export function nextToPost(items: readonly QueueItem[], listLoaded: boolean): QueueItem | undefined {
-  return items.find((i) => i.status === 'Not Shared' && openable(i, listLoaded));
+  // An incomplete listing (1.1.10) can't be posted, so it is never Next up.
+  return items.find((i) => i.status === 'Not Shared' && openable(i, listLoaded) && !(i.property && postingProblem(i.property)));
 }
 
 /**
