@@ -4,6 +4,7 @@
  * posted or pending approval: either way it is on Facebook. The cap only
  * warns; nothing is refused for it.
  */
+import { addDays } from './dates';
 import { samePerson } from './summary';
 import type { PostLogEntry } from './types';
 
@@ -58,4 +59,27 @@ export function goalSentence(count: number): string {
   }
   if (count === DAILY_CAP) return `Goal met, and today's cap of ${DAILY_CAP} reached. That's enough for today.`;
   return `Past today's cap of ${DAILY_CAP}. Post more only if your admin asks.`;
+}
+
+/** Working days in a queue's week, Monday to Friday. */
+export const WORK_DAYS = 5;
+/** Posts a week each agent must reach: the daily goal, every working day. */
+export const WEEKLY_GOAL = DAILY_GOAL * WORK_DAYS;
+/** Posts a week no agent should go past: the daily cap, every working day. */
+export const WEEKLY_CAP = DAILY_CAP * WORK_DAYS;
+
+/**
+ * Listings in one week's queue: the rules' number, kept between the weekly
+ * goal and cap (20 to 30), and the cap when there is none. A queue holds no
+ * more than can be posted, and enough to meet the goal.
+ */
+export function weeklyQueueSize(perWeek?: number | undefined): number {
+  if (perWeek === undefined || !Number.isFinite(perWeek)) return WEEKLY_CAP;
+  return Math.min(WEEKLY_CAP, Math.max(WEEKLY_GOAL, Math.round(perWeek)));
+}
+
+/** One person's posts in the week starting `monday` (yyyy-MM-dd), posted and pending, Monday to Sunday. */
+export function postsInWeek(posts: readonly PostLogEntry[], name: string, monday: string): readonly PostLogEntry[] {
+  const sunday = addDays(monday, 6);
+  return posts.filter((p) => p.date >= monday && p.date <= sunday && samePerson(p.postedBy, name));
 }

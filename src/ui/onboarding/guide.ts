@@ -323,10 +323,10 @@ export const GUIDE: readonly GuideTopic[] = [
   {
     id: 'rules',
     group: 'For admins',
-    title: 'Change the listings a week or the queue length',
+    title: 'Change the listings a week',
     adminOnly: true,
-    keywords: 'rules cooldown queue length per week',
-    steps: ['Open Settings, Rules.', 'Change Due for repost, Listings per week or Queue length, then press Save.'],
+    keywords: 'rules cooldown queue per week',
+    steps: ['Open Settings, Rules.', 'Change Due for repost or Listings per week (20 to 30), then press Save.'],
   },
   {
     id: 'records',
@@ -537,7 +537,7 @@ export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
     { target: 'settings-panel', title: 'Keys and access', body: 'Open a person. Under Access, New key replaces a lost key; Turn off stops their access.' },
   ],
   rules: [
-    { route: '/settings?tab=rules', target: 'settings-panel', title: 'The rules', body: 'Change Due for repost, Listings per week or Queue length, then press Save.' },
+    { route: '/settings?tab=rules', target: 'settings-panel', title: 'The rules', body: 'Change Due for repost or Listings per week (20 to 30), then press Save.' },
   ],
   records: [
     { route: '/records', target: 'records-period', title: 'Pick a period', body: 'This month, Last 30 days, or Custom dates. Copy summary copies the totals.' },

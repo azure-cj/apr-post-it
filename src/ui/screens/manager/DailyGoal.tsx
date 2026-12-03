@@ -6,13 +6,24 @@ import './DailyGoal.css';
  * The daily goal (1.1.10), drawn: a bar to the cap, with the goal marked on it.
  * Short of the goal it is gold, met it is green, past the cap it is amber.
  */
-export function GoalBar({ count, size = 'small' }: { readonly count: number; readonly size?: 'small' | 'large' | undefined }) {
-  const filled = Math.min(count, DAILY_CAP) / DAILY_CAP;
-  const state = count >= DAILY_GOAL ? (count > DAILY_CAP ? 'over' : 'met') : 'short';
+export function GoalBar({
+  count,
+  size = 'small',
+  goal = DAILY_GOAL,
+  cap = DAILY_CAP,
+}: {
+  readonly count: number;
+  readonly size?: 'small' | 'large' | undefined;
+  /** The goal and cap it is drawn against: the day's unless given (a week's on Assign). */
+  readonly goal?: number | undefined;
+  readonly cap?: number | undefined;
+}) {
+  const filled = Math.min(count, cap) / cap;
+  const state = count >= goal ? (count > cap ? 'over' : 'met') : 'short';
   return (
     <span className={`goal-bar goal-bar--${size} goal-bar--${state}`} aria-hidden="true">
       <span className="goal-bar__fill" style={{ width: `${filled * 100}%` }} />
-      <span className="goal-bar__mark" style={{ insetInlineStart: `${(DAILY_GOAL / DAILY_CAP) * 100}%` }} />
+      <span className="goal-bar__mark" style={{ insetInlineStart: `${(goal / cap) * 100}%` }} />
     </span>
   );
 }

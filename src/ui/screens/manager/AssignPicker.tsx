@@ -1,7 +1,9 @@
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Card, Chip, EmptyState, Pill, SearchBox, type Tone } from '../../components';
+import { postsInWeek, WEEKLY_CAP, WEEKLY_GOAL } from '@/core/goal';
 import { plural, samePerson, shortDate, teamWeek, type TeamWeekRow } from '@/core/summary';
 import type { Assignment, PostLogEntry } from '@/core/types';
+import { GoalBar } from './DailyGoal';
 
 export interface AssignPickerProps {
   /** Whose queues can be built, in the order to show them. */
@@ -94,6 +96,7 @@ export function AssignPicker({ interns, admins = NONE, me, managedInHub = false,
     <li key={row.name}>
       <InternCard
         row={row}
+        weekPosts={postsInWeek(posts, row.name, week).length}
         you={me !== undefined && samePerson(row.name, me)}
         onPick={() => onPick(row.name)}
         // Only while there is something to clear: listings not shared yet, in a queue still running.
@@ -172,18 +175,19 @@ function Group({ title, empty, children }: { readonly title: string; readonly em
 
 function InternCard({
   row,
+  weekPosts,
   you,
   onPick,
   onClear,
 }: {
   readonly row: TeamWeekRow;
+  /** Their posts that week, posted and pending: drawn against the weekly goal and cap (1.1.10). */
+  readonly weekPosts: number;
   readonly you: boolean;
   readonly onPick: () => void;
   readonly onClear?: (() => void) | undefined;
 }) {
   const status = STATUS[cardStatus(row)];
-  const done = row.posted + row.pending;
-  const of = Math.max(row.target, 1);
   const has = row.target > 0;
   // No queue: a small card, the name and that there is none. Nothing else to say about it.
   if (!has) {
@@ -209,19 +213,14 @@ function InternCard({
           {status.label}
         </Pill>
       </span>
+      {/* The week against the goal (1.1.10): the bar runs to the cap, with the goal marked on it. */}
       <span className="assign-pick__progress">
-        <span className="assign-pick__bar" aria-hidden="true">
-          <span className="assign-pick__bar-posted" style={{ width: `${(Math.min(row.posted, of) / of) * 100}%` }} />
-          <span
-            className="assign-pick__bar-pending"
-            style={{ width: `${(Math.min(row.pending, Math.max(of - row.posted, 0)) / of) * 100}%` }}
-          />
-        </span>
+        <GoalBar count={weekPosts} goal={WEEKLY_GOAL} cap={WEEKLY_CAP} />
         <span className="assign-pick__count tabular">
-          {done} / {row.target}
+          {weekPosts} / {WEEKLY_GOAL}
           <span className="visually-hidden">
             {' '}
-            posted{row.pending > 0 ? `, ${row.pending} pending` : ''}
+            posts this week, {WEEKLY_CAP} at most
           </span>
         </span>
       </span>

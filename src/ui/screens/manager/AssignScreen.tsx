@@ -23,7 +23,7 @@ import {
   type Rules,
 } from '@/core/summary';
 import type { QueueItemInput, QueueWhen } from '@/core/tracker';
-import { DEFAULT_RULES, queueStatus, UserFacingError, type Assignment, type PostLogEntry, type Property } from '@/core/types';
+import { queueStatus, UserFacingError, type Assignment, type PostLogEntry, type Property } from '@/core/types';
 import {
   chooseQueue,
   currentQueue,
@@ -32,15 +32,14 @@ import {
   periodLabel,
   queuesOf,
   queueInWeek,
-  queueWeeksOf,
   rowsOf,
   unfinishedQueues,
-  weeksLabel,
   withWeeks,
 } from '@/core/queues';
 import { weekOf } from '@/core/week';
+import { weeklyQueueSize } from '@/core/goal';
 import { MenuButton, MoreIcon } from './AssignMenu';
-import { LibraryPanel, QuickFill, tabLabel, type CategoryTab } from './AssignLibrary';
+import { FILL_MAX, LibraryPanel, QuickFill, tabLabel, type CategoryTab } from './AssignLibrary';
 import { PastePanel, type Matched } from './AssignPaste';
 import { AssignPicker, NoInterns } from './AssignPicker';
 import { heldWords, listingState, type ListingState } from './assignListing';
@@ -48,8 +47,7 @@ import { Dialog } from './Dialog';
 import { FillQueues, type FillQueuesProps } from './FillQueues';
 import { ManagerIcon } from './ManagerIcon';
 import { DoneRow, QueueRow } from './QueueRow';
-import { LengthPicker, QueuePicker } from './QueuePicker';
-import { WeekPicker } from './WeekPicker';
+import { QueuePicker } from './QueuePicker';
 import { Highlighted } from '../intern/Highlighted';
 import './AssignScreen.css';
 
@@ -261,8 +259,14 @@ export function AssignScreen({
   const cancelClearRef = useRef<HTMLButtonElement>(null);
   const highlighted = useMemo(() => highlightedIds(highlights), [highlights]);
   const { cooldownDays, repostDueDays } = settings;
-  const perWeek = settings.perWeek ?? settings.perIntern ?? DEFAULT_RULES.perWeek;
-  const defaultWeeks = queueWeeksOf(settings.queueWeeks ?? DEFAULT_RULES.queueWeeks);
+  // 1.1.10: a queue is one week, of 20 to 30 listings (4 to 6 a day), whatever the old rules say.
+  const perWeek = weeklyQueueSize(settings.perWeek ?? settings.perIntern);
+  const defaultWeeks = 1;
+  // Everyone's cards are always this week's (the coming week's at the weekend): back from
+  // reviewing a past queue, the week returns to it.
+  useEffect(() => {
+    if (intern === null && week !== weekOf(today)) onWeekChange(weekOf(today));
+  }, [intern, week, today, onWeekChange]);
 
   // v14: whose queue, and which: a saved one, a new one, or none (a week gone by).
   const choice = useMemo(
@@ -279,13 +283,6 @@ export function AssignScreen({
   const weeks = length && length.for === queueFor ? length.weeks : savedWeeks;
   const period = choice ? (weeks === choice.period.weeks ? choice.period : withWeeks(choice.period, weeks)) : null;
   const lengthChanged = Boolean(choice?.saved || justSaved) && weeks !== savedWeeks;
-  // A length may be chosen when it ends before the next queue, and (once it has started) not before today.
-  const lengthAllowed = (n: number): boolean => {
-    if (!choice) return false;
-    const due = withWeeks(choice.period, n).due;
-    if (choice.latestDue !== undefined && due > choice.latestDue) return false;
-    return !(choice.saved && due < today);
-  };
 
   const over = intern === null ? false : choice === null || choice.past || (choice.saved && isQueueOver(choice.period, today));
   const held = useMemo(() => heldListings(assignments, today), [assignments, today]);
@@ -384,7 +381,7 @@ export function AssignScreen({
   const [mode, setMode] = useState<Mode>('library');
   const [tab, setTab] = useState<CategoryTab>('all');
   // Per week of the queue: a 2-week queue fills twice as many.
-  const [fillCount, setFillCount] = useState(perWeek * weeks);
+  const [fillCount, setFillCount] = useState(Math.min(perWeek * weeks, FILL_MAX));
   const [pasteText, setPasteText] = useState('');
   const [matched, setMatched] = useState<Matched | null>(null);
   const [seed, setSeed] = useState<Seed | null>(null);
@@ -407,7 +404,7 @@ export function AssignScreen({
 
   // Another queue, or another length: Add aims for the rules' number per week of it.
   useEffect(() => {
-    setFillCount(perWeek * weeks);
+    setFillCount(Math.min(perWeek * weeks, FILL_MAX));
   }, [queueFor, weeks, perWeek]);
 
   useEffect(() => {
@@ -957,7 +954,8 @@ export function AssignScreen({
             Assign
           </h1>
           <div className="assign__header-end">
-            <WeekPicker week={week} today={today} onChange={onWeekChange} />
+            {/* 1.1.10: Assign is this week's queues only; at the weekend, the coming week's. */}
+            <span className="assign__this-week">This week</span>
             {onSaveQueues ? (
               <Button icon={<Icon name="assign" size={18} />} onClick={() => setFilling(true)} disabled={waiting} data-tour="assign-fill">
                 Fill queues
@@ -1098,18 +1096,6 @@ export function AssignScreen({
           {intern}
         </h1>
         <p className="assign__due">{dueWords}</p>
-        {!over && period ? (
-          <LengthPicker
-            weeks={weeks}
-            allowed={lengthAllowed}
-            disabled={saving}
-            dueWords={(n) => shortDate(withWeeks(period, n).due)}
-            onChange={(n) => {
-              setLength({ for: queueFor, weeks: n });
-              announce(`${weeksLabel(n)}. Due ${shortDate(withWeeks(period, n).due)}.`);
-            }}
-          />
-        ) : null}
         {!over && period ? (
           <p className="assign__deadline-note">After the deadline, what isn't posted is cleared from the queue and flagged as missed.</p>
         ) : null}

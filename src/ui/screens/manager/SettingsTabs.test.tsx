@@ -263,20 +263,20 @@ describe('Settings → Rules', () => {
   });
 
   it('reads perWeek from a v6 server, and saves it under that name', async () => {
-    const V6 = { cooldownDays: 7, repostDueDays: 14, perWeek: 40 };
+    const V6 = { cooldownDays: 7, repostDueDays: 14, perWeek: 25 };
     const platform = fakeServer({
       ping: ping(EXPECTED_SERVER_VERSION, V6),
       setRules: (body) => ({ ok: true, rules: { ...V6, ...body } }),
     });
     renderApp({ platform, user: admin, path: '/settings?tab=rules' });
     const per = (await screen.findByLabelText('Listings per week')) as HTMLInputElement;
-    await waitFor(() => expect(per.value).toBe('40'));
-    expect(screen.getByText('Each agent’s target per week of a queue.')).toBeTruthy();
+    await waitFor(() => expect(per.value).toBe('25'));
+    expect(screen.getByText('Each agent’s queue for the week.')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Fewer: Listings per week' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Saved')).toBeTruthy();
-    expect(platform.posts.find((p) => p.action === 'setRules')!.body).toMatchObject({ perWeek: 39 });
-    expect(per.value).toBe('39');
+    expect(platform.posts.find((p) => p.action === 'setRules')!.body).toMatchObject({ perWeek: 24 });
+    expect(per.value).toBe('24');
   });
 
   it('asks the server once on arrival, even when its rules differ from the kept ones', async () => {
@@ -330,22 +330,25 @@ describe('Settings → App', () => {
   });
 });
 
-describe('Settings → Rules: the queue length (v14)', () => {
-  it('reads the queue length, and saves it as queueWeeks', async () => {
-    const V14 = { cooldownDays: 7, repostDueDays: 14, perWeek: 40, queueWeeks: 2 };
+describe('Settings → Rules: the queue length (v14, 1.1.10)', () => {
+  it('has no queue length to set: a queue is one week, saved as 1, and a week holds 20 to 30', async () => {
+    const V14 = { cooldownDays: 7, repostDueDays: 14, perWeek: 25, queueWeeks: 2 };
     const platform = fakeServer({
       ping: ping(EXPECTED_SERVER_VERSION, V14),
       setRules: (body) => ({ ok: true, rules: { ...V14, ...body } }),
     });
     renderApp({ platform, user: admin, path: '/settings?tab=rules' });
-    const length = (await screen.findByLabelText('Queue length')) as HTMLInputElement;
-    await waitFor(() => expect(length.value).toBe('2'));
-    await userEvent.click(screen.getByRole('button', { name: 'More: Queue length' }));
-    expect(length.value).toBe('3');
-    // 3 weeks is the longest.
-    expect((screen.getByRole('button', { name: 'More: Queue length' }) as HTMLButtonElement).disabled).toBe(true);
+    const per = (await screen.findByLabelText('Listings per week')) as HTMLInputElement;
+    await waitFor(() => expect(per.value).toBe('25'));
+    expect(screen.queryByLabelText('Queue length')).toBeNull();
+    await userEvent.clear(per);
+    await userEvent.type(per, '31');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(per.getAttribute('aria-invalid')).toBe('true');
+    await userEvent.clear(per);
+    await userEvent.type(per, '30');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Saved')).toBeTruthy();
-    expect(platform.posts.find((p) => p.action === 'setRules')!.body).toMatchObject({ queueWeeks: 3 });
+    expect(platform.posts.find((p) => p.action === 'setRules')!.body).toMatchObject({ perWeek: 30, queueWeeks: 1 });
   });
 });

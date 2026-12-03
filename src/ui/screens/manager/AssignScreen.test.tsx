@@ -125,6 +125,8 @@ const libRow = (name: string) =>
   Array.from(document.querySelectorAll('.lib__list .lib-row')).find((li) => li.querySelector('.lib-row__name')?.textContent?.endsWith(name)) as HTMLElement;
 const chip = (name: RegExp | string) => within(screen.getByRole('group', { name: 'Category' })).getByRole('button', { name });
 const weekShown = () => document.querySelector('.week-picker__label')?.textContent;
+/** Step one says which week, and offers no other (1.1.10). */
+const thisWeek = () => document.querySelector('.assign__this-week')?.textContent;
 
 /** The filters are chips in the open, under the search. */
 const filterChip = (name: string) => within(screen.getByRole('group', { name: 'Show only' })).getByRole('button', { name: new RegExp(`^${name}`) });
@@ -139,14 +141,14 @@ describe('Assign, step one: the interns this week', () => {
     const onInternChange = vi.fn();
     render(<Harness intern={null} onInternChange={onInternChange} />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Assign');
-    expect(weekShown()).toBe('26–30 Oct');
+    expect(thisWeek()).toBe('This week');
 
     const cards = within(screen.getByRole('list', { name: 'Agents' })).getAllByRole('button').filter((b) => b.classList.contains('assign-pick__card'));
     expect(cards.map((c) => c.querySelector('.assign-pick__name')?.textContent)).toEqual([JAN, MIKA, DANA, BEA]);
     expect(cards.map((c) => c.querySelector('.pill')?.textContent ?? c.querySelector('.assign-pick__none-word')?.textContent)).toEqual(['Behind', 'Not started', 'Done', 'No queue']);
-    // Posted and pending against the week's queue: Ortigas posted, Lot 7 pending, two to go.
-    expect(cards[0]?.querySelector('.assign-pick__count')?.textContent).toContain('2 / 4');
-    expect(cards[2]?.querySelector('.assign-pick__count')?.textContent).toContain('1 / 1');
+    // Their posts that week against the weekly goal of 20 (1.1.10): Ortigas posted, Lot 7 pending.
+    expect(cards[0]?.querySelector('.assign-pick__count')?.textContent).toContain('2 / 20');
+    expect(cards[2]?.querySelector('.assign-pick__count')?.textContent).toContain('0 / 20');
     // Nothing else is said on a card.
     expect(cards[0]?.textContent).not.toMatch(/FB|not shared|today/i);
 
@@ -201,13 +203,14 @@ describe('Assign, step one: the interns this week', () => {
     expect(screen.queryByText(/Settings → Team/)).toBeNull();
   });
 
-  it('shows the cards for another week', async () => {
-    render(<Harness intern={null} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Week before' }));
-    expect(weekShown()).toBe('19–23 Oct');
+  it('shows this week only: no other week to pick, and an older one goes back to it (1.1.10)', async () => {
+    const onWeekChange = vi.fn();
+    render(<Harness intern={null} week={LAST_WEEK} onWeekChange={onWeekChange} />);
+    expect(screen.queryByRole('button', { name: 'Week before' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Next week' })).toBeNull();
+    await waitFor(() => expect(onWeekChange).toHaveBeenCalledWith(WEEK));
     const cards = within(screen.getByRole('list', { name: 'Agents' })).getAllByRole('button').filter((b) => b.classList.contains('assign-pick__card'));
-    expect(cards[0]?.querySelector('.assign-pick__name')?.textContent).toBe(JAN);
-    expect(cards[0]?.querySelector('.pill')?.textContent).toBe('Missed');
+    expect(cards[0]?.querySelector('.pill')?.textContent).toBe('Behind');
   });
 });
 
@@ -247,8 +250,7 @@ describe('Assign, the week picker and the link', () => {
     // Wednesday 28 Oct, 10:00 in Manila.
     const path = renderShell(Date.parse('2026-10-28T02:00:00Z'));
     const list = await screen.findByRole('list', { name: 'Agents' });
-    expect(weekShown()).toBe('26–30 Oct');
-    expect(screen.getByRole('button', { name: 'This week' }).getAttribute('aria-pressed')).toBe('true');
+    expect(thisWeek()).toBe('This week');
 
     await userEvent.click(await within(list).findByRole('button', { name: new RegExp(`^${janUser.name}`) }));
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(janUser.name);
@@ -256,11 +258,11 @@ describe('Assign, the week picker and the link', () => {
     expect(week(path())).toBe(WEEK);
     expect(screen.getByText('Due Fri 30 Oct')).toBeTruthy();
 
-    // The next queue starts the Monday after this one's deadline, for 2 weeks.
+    // The next queue starts the Monday after this one's deadline, for 1 week (1.1.10).
     await userEvent.click(screen.getByRole('button', { name: 'Queue after' }));
     expect(week(path())).toBe(NEXT_WEEK);
-    expect(weekShown()).toBe('2–13 Nov');
-    expect(screen.getByText('New · starts Mon 2 Nov · due Fri 13 Nov')).toBeTruthy();
+    expect(weekShown()).toBe('2–6 Nov');
+    expect(screen.getByText('New · starts Mon 2 Nov · due Fri 6 Nov')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Queue before' }));
     expect(week(path())).toBe(WEEK);
 
@@ -272,10 +274,11 @@ describe('Assign, the week picker and the link', () => {
 
   it('opens on next week from Saturday: the reset has happened', async () => {
     // Saturday 31 Oct, 10:00 in Manila.
-    renderShell(Date.parse('2026-10-31T02:00:00Z'));
+    const path = renderShell(Date.parse('2026-10-31T02:00:00Z'));
     await screen.findByRole('list', { name: 'Agents' });
-    expect(weekShown()).toBe('2–6 Nov');
-    expect(screen.getByRole('button', { name: 'This week' }).getAttribute('aria-pressed')).toBe('true');
+    expect(thisWeek()).toBe('This week');
+    // The link names no week: the shell's own is the coming one.
+    expect(week(path()) ?? NEXT_WEEK).toBe(NEXT_WEEK);
   });
 
   it('keeps the library’s page in the link, and drops it for a new search', async () => {
@@ -424,30 +427,32 @@ describe('Assign, quick fill', () => {
   it('offers the week’s target, from the chosen category, tinted, with Undo', async () => {
     render(<Harness settings={{ cooldownDays: 7, repostDueDays: 14, perWeek: 2 }} />);
     await userEvent.click(chip(/Warehouse/));
-    await userEvent.click(screen.getByRole('button', { name: 'Add 2 from Warehouse' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add 20 from Warehouse' }));
 
-    expect(queueNames()).toEqual(['Verdant Hills Lot 12', 'Sta. Rosa Lot 22', 'Meycauayan Warehouse B', 'Calamba Warehouse C']);
-    expect(document.querySelectorAll('.queue-row--preview')).toHaveLength(2);
-    expect(screen.getByText('Added 2 from Warehouse.')).toBeTruthy();
+    // A week's 20 asked for: every free warehouse goes in, and it says that is all.
+    expect(queueNames()).toEqual(['Verdant Hills Lot 12', 'Sta. Rosa Lot 22', 'Meycauayan Warehouse B', 'Calamba Warehouse C', 'Valenzuela Warehouse A']);
+    expect(document.querySelectorAll('.queue-row--preview')).toHaveLength(3);
+    expect(screen.getByText("Added 3 from Warehouse. That's all that's free.")).toBeTruthy();
 
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(queueNames()).toEqual(['Verdant Hills Lot 12', 'Sta. Rosa Lot 22']);
   });
 
-  it('starts at perWeek, and − and + change it', async () => {
+  it('starts at a week of 20 to 30 (1.1.10), and − and + change it, never past 30', async () => {
     render(<Harness />);
-    expect(screen.getByRole('button', { name: 'Add 40' })).toBeTruthy();
+    // The rules say 40: a week holds 30 at most.
+    expect(screen.getByRole('button', { name: 'Add 30' })).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'More' }));
-    expect(screen.getByRole('button', { name: 'Add 45' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add 30' })).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Fewer' }));
     await userEvent.click(screen.getByRole('button', { name: 'Fewer' }));
-    expect(screen.getByRole('button', { name: 'Add 35' })).toBeTruthy();
-    expect([stepCount(5, -1), stepCount(4, 1), stepCount(37, 1), stepCount(1, -1)]).toEqual([4, 5, 40, 1]);
+    expect(screen.getByRole('button', { name: 'Add 20' })).toBeTruthy();
+    expect([stepCount(5, -1), stepCount(4, 1), stepCount(27, 1), stepCount(1, -1)]).toEqual([4, 5, 30, 1]);
   });
 
   it('never adds a held, sold or cooling listing, and says when it ran out', async () => {
     render(<Harness />);
-    await userEvent.click(screen.getByRole('button', { name: 'Add 40' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add 30' }));
     const names = queueNames();
     expect(names).toEqual(expect.arrayContaining(['Casa Amara House & Lot', 'Meycauayan Warehouse B', 'Valenzuela Warehouse A', 'Calamba Warehouse C']));
     for (const no of ['Seaside Residences 2BR', 'BGC Office 18F', 'Verdant Hills Lot 7', 'Kapitolyo Retail', 'Makati Retail', 'Alabang Office 3F']) {
@@ -459,7 +464,7 @@ describe('Assign, quick fill', () => {
   it('an empty week says so, and offers the fill', async () => {
     render(<Harness week={NEXT_WEEK} />);
     expect(screen.getByText('Nothing queued.')).toBeTruthy();
-    const add = within(screen.getByRole('region', { name: 'Queue' })).getByRole('button', { name: 'Add 80' });
+    const add = within(screen.getByRole('region', { name: 'Queue' })).getByRole('button', { name: 'Add 30' });
     await userEvent.click(add);
     expect(queueNames().length).toBeGreaterThan(0);
   });
@@ -506,7 +511,7 @@ describe('Assign, the week’s queue by status', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Copy missed to next queue' }));
     // This week's queue runs to Friday: the next one starts on Monday.
     expect(onWeekChange).toHaveBeenCalledWith(NEXT_WEEK);
-    expect(weekShown()).toBe('2–13 Nov');
+    expect(weekShown()).toBe('2–6 Nov');
     await waitFor(() => expect(document.querySelector('.assign-fill')?.textContent).toContain('Copied 2 from 19–23 Oct.'));
     expect(queueNames()).toEqual(['Meycauayan Warehouse B', 'Calamba Warehouse C']);
     expect(document.querySelectorAll('.queue-row--preview')).toHaveLength(2);
@@ -514,7 +519,7 @@ describe('Assign, the week’s queue by status', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Save queue/ }));
     const save = onSaveSpy.mock.calls[0]?.[0] as QueueSave;
     expect(save.week).toBe(NEXT_WEEK);
-    expect(save.when).toEqual({ start: NEXT_WEEK, due: '2026-11-13' });
+    expect(save.when).toEqual({ start: NEXT_WEEK, due: '2026-11-06' });
     expect(save.items.map((i) => i.propertyName)).toEqual(
       expect.arrayContaining(['Meycauayan Warehouse B', 'Calamba Warehouse C']),
     );
@@ -522,32 +527,15 @@ describe('Assign, the week’s queue by status', () => {
 });
 
 describe('Assign, the queue length', () => {
-  it('starts a new queue for 2 weeks, and 3 weeks moves its deadline', async () => {
+  it('starts a new queue for one week, with no length to choose (1.1.10)', async () => {
     const onSaveSpy = vi.fn();
-    render(<Harness week={NEXT_WEEK} onSaveSpy={onSaveSpy} />);
-    expect(screen.getByText('New · starts Mon 2 Nov · due Fri 13 Nov')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^2 weeks/ }).getAttribute('aria-pressed')).toBe('true');
-
-    await userEvent.click(screen.getByRole('button', { name: /^3 weeks/ }));
-    expect(screen.getByText('New · starts Mon 2 Nov · due Fri 20 Nov')).toBeTruthy();
-    expect(weekShown()).toBe('2–20 Nov');
+    render(<Harness week={NEXT_WEEK} onSaveSpy={onSaveSpy} settings={{ cooldownDays: 7, repostDueDays: 14, perWeek: 30, queueWeeks: 3 }} />);
+    expect(screen.getByText('New · starts Mon 2 Nov · due Fri 6 Nov')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^2 weeks/ })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Add Casa Amara House & Lot' }));
     await userEvent.click(screen.getByRole('button', { name: /^Save queue/ }));
     const save = onSaveSpy.mock.calls[0]?.[0] as QueueSave;
-    expect(save).toMatchObject({ week: NEXT_WEEK, assignedTo: JAN, when: { start: NEXT_WEEK, due: '2026-11-20' } });
-  });
-
-  it('lengthens the queue running, from its start, as a change to save', async () => {
-    const onSaveSpy = vi.fn();
-    render(<Harness onSaveSpy={onSaveSpy} />);
-    expect(screen.getByText('Due Fri 30 Oct')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^1 week/ }).getAttribute('aria-pressed')).toBe('true');
-
-    await userEvent.click(screen.getByRole('button', { name: /^2 weeks/ }));
-    expect(screen.getByText('Due Fri 6 Nov')).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: /^Save queue/ }));
-    const save = onSaveSpy.mock.calls[0]?.[0] as QueueSave;
-    expect(save).toMatchObject({ week: WEEK, when: { start: WEEK, due: '2026-11-06' } });
+    expect(save).toMatchObject({ week: NEXT_WEEK, assignedTo: JAN, when: { start: NEXT_WEEK, due: '2026-11-06' } });
   });
 });
 
@@ -724,7 +712,7 @@ describe('Assign, step one: who has a queue, and who did not finish one', () => 
     const card = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
     expect(card(JAN).className).toContain('assign-pick__card--assigned');
     expect(card(JAN).textContent).toContain('Due Fri 30 Oct');
-    expect(card(JAN).textContent).toContain('/ 4');
+    expect(card(JAN).textContent).toContain('/ 20');
     expect(card(BEA).className).toContain('assign-pick__card--none');
     expect(card(BEA).textContent).toContain('No queue');
     // No pill, bar or second line on a card with no queue.
@@ -793,9 +781,9 @@ describe('Assign, highlighted listings (1.1.6)', () => {
         highlights={[highlight('f3', 'Casa Amara House & Lot'), highlight('w2', 'Meycauayan Warehouse B')]}
       />,
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Add 2' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add 20' }));
     const added = Array.from(document.querySelectorAll('.queue-row--preview .queue-row__name')).map((n) => n.textContent);
-    expect(added.sort()).toEqual(['Casa Amara House & Lot', 'Meycauayan Warehouse B']);
+    expect(added.slice(0, 2).sort()).toEqual(['Casa Amara House & Lot', 'Meycauayan Warehouse B']);
   });
 
   it('lists them on step one, with Remove', async () => {

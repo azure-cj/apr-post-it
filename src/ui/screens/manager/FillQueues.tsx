@@ -1,13 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
 import { Button, Notice, TextInput } from '../../components';
-import { DEFAULT_PER_WEEK, planQueues, type Plan, type SkipReason } from '@/core/planner';
+import { planQueues, type Plan, type SkipReason } from '@/core/planner';
 import { firstName, plural, samePerson, type DirectoryRow, type Rules } from '@/core/summary';
-import { chooseQueue, periodLabel, queueWeeksOf, withWeeks, type QueuePeriod } from '@/core/queues';
+import { chooseQueue, periodLabel, withWeeks, type QueuePeriod } from '@/core/queues';
+import { WEEKLY_CAP, WEEKLY_GOAL, weeklyQueueSize } from '@/core/goal';
+import { weekLabel } from '@/core/week';
 import { shortDate } from '@/core/summary';
 import type { QueueInput } from '@/core/tracker';
-import { DEFAULT_RULES, UserFacingError, type Assignment, type PostLogEntry } from '@/core/types';
-import { LengthPicker } from './QueuePicker';
-import { WeekPicker } from './WeekPicker';
+import { UserFacingError, type Assignment, type PostLogEntry } from '@/core/types';
 import { Dialog } from './Dialog';
 import './FillQueues.css';
 
@@ -82,8 +82,8 @@ export function fillPeriods(
 }
 
 /**
- * Fill several interns' queues at once: choose who, how many a week, which
- * week and how long a new queue runs, preview the plan, and save it in one
+ * Fill several interns' queues at once: choose who and how many (20 to 30,
+ * for this week only, 1.1.10), preview the plan, and save it in one
  * go. Someone with a queue running that week has it filled; anyone else gets
  * a new one. Nothing is written until Save all.
  */
@@ -102,14 +102,16 @@ export function FillQueues({
   onSaved,
   onClose,
 }: FillQueuesProps) {
-  const [perText, setPerText] = useState(String(rules.perWeek ?? rules.perIntern ?? DEFAULT_PER_WEEK));
+  // 1.1.10: 20 to 30 a week (4 to 6 a day), 30 unless the rules ask for fewer.
+  const [perText, setPerText] = useState(String(weeklyQueueSize(rules.perWeek ?? rules.perIntern)));
   // An admin who is also listed as an agent is ticked with the agents.
   const admins = useMemo(() => allAdmins.filter((name) => !interns.some((n) => samePerson(n, name))), [allAdmins, interns]);
   // Who is ticked follows the lists until a box is changed: the team may arrive after the dialog opens (D31).
   const [picked, setPicked] = useState<ReadonlySet<string> | null>(null);
   const chosen = useMemo<ReadonlySet<string>>(() => picked ?? new Set(tickAgents ? interns : []), [picked, tickAgents, interns]);
-  const [week, setWeek] = useState(startWeek);
-  const [weeks, setWeeks] = useState(() => queueWeeksOf(rules.queueWeeks ?? DEFAULT_RULES.queueWeeks));
+  // 1.1.10: this week's queues only, each one week long.
+  const week = startWeek;
+  const weeks = 1;
   const [keep, setKeep] = useState(true);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [saving, setSaving] = useState(false);
@@ -117,7 +119,7 @@ export function FillQueues({
   const perRef = useRef<HTMLInputElement>(null);
 
   const per = Number(perText);
-  const perOk = Number.isInteger(per) && per >= 1 && per <= 200;
+  const perOk = Number.isInteger(per) && per >= WEEKLY_GOAL && per <= WEEKLY_CAP;
   const who = useMemo(() => [...interns, ...admins].filter((n) => chosen.has(n)), [interns, admins, chosen]);
   const ticked = (names: readonly string[]) => names.filter((n) => chosen.has(n)).length;
 
@@ -190,22 +192,14 @@ export function FillQueues({
           label="Per week"
           type="number"
           inputMode="numeric"
-          min={1}
-          max={200}
+          min={WEEKLY_GOAL}
+          max={WEEKLY_CAP}
           value={perText}
           readOnly={saving}
-          error={perOk ? undefined : 'A number from 1 to 200.'}
+          error={perOk ? undefined : `A number from ${WEEKLY_GOAL} to ${WEEKLY_CAP}.`}
           onChange={(e) => changed(setPerText)(e.target.value)}
         />
-        <div className="fill__field">
-          <span className="fill__label" aria-hidden="true">
-            Week
-          </span>
-          <WeekPicker week={week} today={today} onChange={changed(setWeek)} />
-        </div>
-        <div className="fill__field">
-          <LengthPicker weeks={weeks} allowed={() => true} disabled={saving} onChange={changed(setWeeks)} />
-        </div>
+        <p className="fill__when">This week: {weekLabel(week)}</p>
         <label className="fill__check fill__keep">
           <input type="checkbox" checked={keep} disabled={saving} onChange={(e) => changed(setKeep)(e.target.checked)} />
           Keep existing queues

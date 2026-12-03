@@ -110,7 +110,7 @@ const WELCOME_ADMIN: Tour = {
     {
       target: 'nav-settings',
       title: 'Settings',
-      body: 'The team and their keys, the listing library, and the rules: listings a week and the queue length.',
+      body: 'The team and their keys, the listing library, and the rules: listings a week.',
     },
     HELP_STEP,
   ],
@@ -350,7 +350,7 @@ const SETTINGS: Tour = {
       route: '/settings',
       target: 'settings-tabs',
       title: 'Four tabs',
-      body: 'Team: people and keys. Listings: rebuild the directory. Rules: listings a week and the queue length. App: theme and reminders.',
+      body: 'Team: people and keys. Listings: rebuild the directory. Rules: listings a week. App: theme and reminders.',
       adminOnly: true,
     },
     {

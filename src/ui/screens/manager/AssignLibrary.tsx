@@ -1,5 +1,6 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Button, CategoryDot, Chip, Icon, PAGE_SIZE, Pagination, SearchBox, categoryLabel, usePaged, type CategoryKind } from '../../components';
+import { WEEKLY_CAP } from '@/core/goal';
 import { plural } from '@/core/summary';
 import type { Property } from '@/core/types';
 import { byPriority, lastPostedWords, placeWords, type ListingState } from './assignListing';
@@ -301,7 +302,8 @@ function LibraryRow({ state, added, today, showCategory, onAdd }: LibraryRowProp
   );
 }
 
-export const FILL_MAX = 200;
+/** 1.1.10: no more than a week's cap goes in at once. */
+export const FILL_MAX = WEEKLY_CAP;
 
 /** One step of the quick fill's stepper: by 5, by 1 below 5. */
 export function stepCount(n: number, by: 1 | -1): number {

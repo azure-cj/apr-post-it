@@ -474,6 +474,23 @@
   gap: var(--space-6) var(--space-12);
 }
 
+/* 1.1.10: which week, said and not chosen: Assign is this week's queues only. */
+.assign__this-week {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--space-6);
+  border: var(--border-width) solid var(--gold-edge);
+  border-radius: var(--radius-chip);
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-family: var(--heading-font);
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--weight-label);
+  white-space: nowrap;
+}
+
 .assign-pick {
   display: grid;
   gap: var(--space-8);
@@ -673,23 +690,6 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-6);
-}
-
-/* Posted green, then pending amber, on a neutral track; the number says it in words. */
-.assign-pick__bar {
-  display: flex;
-  height: 8px;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-  background: var(--neutral-soft);
-}
-
-.assign-pick__bar-posted {
-  background: var(--ok-strong);
-}
-
-.assign-pick__bar-pending {
-  background: var(--warn-text);
 }
 
 .assign-pick__count {

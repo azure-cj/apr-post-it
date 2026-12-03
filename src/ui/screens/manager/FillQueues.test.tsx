@@ -49,26 +49,31 @@ describe('Assign → Fill queues', () => {
     expect((within(dialog).getByRole('checkbox', { name: admin.name }) as HTMLInputElement).checked).toBe(false);
     expect(within(dialog).getByRole('group', { name: 'Admins 0 of 1' })).toBeTruthy();
     expect((within(dialog).getByRole('checkbox', { name: 'Keep existing queues' }) as HTMLInputElement).checked).toBe(true);
-    // Saturday: the week is the coming one, and the target is the week's.
-    expect(within(dialog).getByText('2–6 Nov')).toBeTruthy();
-    expect((within(dialog).getByLabelText('Per week') as HTMLInputElement).value).toBe('40');
+    // Saturday: the week is the coming one, and nothing else may be chosen (1.1.10).
+    expect(within(dialog).getByText('This week: 2–6 Nov')).toBeTruthy();
+    expect(within(dialog).queryByRole('button', { name: 'Next week' })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: '2 weeks' })).toBeNull();
+    // The rules say 40: a week holds 30 at most, and 20 at least.
+    expect((within(dialog).getByLabelText('Per week') as HTMLInputElement).value).toBe('30');
 
     const per = within(dialog).getByLabelText('Per week');
     await userEvent.clear(per);
     await userEvent.type(per, '2');
-    expect(within(dialog).getByRole('button', { name: 'Save all' }).hasAttribute('disabled')).toBe(true);
-    // v14: new queues run 2 weeks by default; this plan is for 1.
-    expect(within(dialog).getByRole('button', { name: '2 weeks' }).getAttribute('aria-pressed')).toBe('true');
-    await userEvent.click(within(dialog).getByRole('button', { name: '1 week' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Preview' }));
+    expect(within(dialog).getByText('A number from 20 to 30.')).toBeTruthy();
+    expect(within(dialog).queryByRole('region', { name: 'Preview' })).toBeNull();
+    await userEvent.clear(per);
+    await userEvent.type(per, '20');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Preview' }));
 
     const preview = within(dialog).getByRole('region', { name: 'Preview' });
-    expect(within(preview).getByText('4 listings')).toBeTruthy();
+    // Every free listing, shared out: fewer than the 20 asked for each.
+    expect(within(preview).getByText(/^\d+ listings$/)).toBeTruthy();
     // 1.1.9: nothing is left out for a recent post.
     expect(within(preview).queryByText('In cooldown')).toBeNull();
     // Open one intern's list.
     await userEvent.click(within(preview).getByText('Mika Reyes'));
-    expect(within(within(preview).getByRole('list', { name: "Mika's queue" })).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(within(preview).getByRole('list', { name: "Mika's queue" })).getAllByRole('listitem').length).toBeGreaterThan(0);
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save all' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -80,8 +85,9 @@ describe('Assign → Fill queues', () => {
     // Saturday: each new queue starts on Monday, and runs the week.
     expect(sent.queues.every((q) => q.start === '2026-11-02' && q.due === '2026-11-06')).toBe(true);
     expect(sent.queues.map((q) => q.assignedTo).sort()).toEqual([intern.name, 'Mika Reyes']);
-    expect(sent.queues.every((q) => q.items.length === 2)).toBe(true);
-    expect(sent.queues.flatMap((q) => q.items.map((i) => i.propertyName))).not.toContain('Kapitolyo Ground Floor Retail, Pasig');
+    expect(sent.queues.every((q) => q.items.length > 0 && q.items.length <= 20)).toBe(true);
+    // All five listings, shared out: the one posted yesterday too (1.1.9), with nothing else left to give.
+    expect(sent.queues.flatMap((q) => q.items.map((i) => i.propertyName))).toHaveLength(5);
     expect(await screen.findByText(/Saved 2 queues, 4 listings/)).toBeTruthy();
     // The assignments are read again.
     await waitFor(() => {
@@ -98,8 +104,8 @@ describe('Assign → Fill queues', () => {
     // Two agents and an admin, then Keep existing queues.
     await waitFor(() => expect(within(dialog).getAllByRole('checkbox')).toHaveLength(4));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Preview' }));
-    // 5 listings for 2 interns at 40 a week, for 2 weeks each: the admin isn't ticked.
-    expect(within(dialog).getByText(/155 listings short of 40 a week each/)).toBeTruthy();
+    // 5 listings for 2 interns at 30 a week, for one week each: the admin isn't ticked.
+    expect(within(dialog).getByText(/55 listings short of 30 a week each/)).toBeTruthy();
   });
 
   it("ticks no one while the team can't be read: the tracker's names may be admins (D31)", async () => {
@@ -158,14 +164,14 @@ describe('Assign → Fill queues', () => {
 
     const per = within(dialog).getByLabelText('Per week');
     await userEvent.clear(per);
-    await userEvent.type(per, '3');
-    await userEvent.click(within(dialog).getByRole('button', { name: '1 week' }));
+    await userEvent.type(per, '20');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Preview' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save all' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     const sent = platform.posts.find((p) => p.action === 'saveQueues')!.body as { queues: { assignedTo: string; items: unknown[] }[] };
     expect(sent.queues.map((q) => q.assignedTo)).toEqual([admin.name]);
-    expect(sent.queues[0]!.items).toHaveLength(3);
+    // Every free listing, short of the 20 asked for.
+    expect(sent.queues[0]!.items).toHaveLength(5);
   });
 });

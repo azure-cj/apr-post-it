@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Button, Card, Notice, Spinner } from '../../components';
 import { RULE_LIMITS } from '@/core/types';
+import { WEEKLY_CAP, WEEKLY_GOAL } from '@/core/goal';
 import { sentence } from './SettingsShared';
 
 /** The rules the server keeps on its Settings tab. */
@@ -23,13 +24,13 @@ interface RuleDef {
   readonly max: number;
 }
 
-const { cooldownDays, repostDueDays, perWeek, queueWeeks } = RULE_LIMITS;
+const { repostDueDays } = RULE_LIMITS;
 
 /** The ranges are the server's (RULE_LIMITS, as Code.gs holds them). */
 export const RULES: readonly RuleDef[] = [
   { key: 'repostDueDays', label: 'Due for repost', what: 'Days without a post before a listing is due again.', unit: ['day', 'days'], min: repostDueDays.min, max: repostDueDays.max },
-  { key: 'perWeek', label: 'Listings per week', what: 'Each agent’s target per week of a queue.', unit: ['listing', 'listings'], min: perWeek.min, max: perWeek.max },
-  { key: 'queueWeeks', label: 'Queue length', what: 'Working weeks a new queue runs. Weekends don’t count.', unit: ['week', 'weeks'], min: queueWeeks.min, max: queueWeeks.max },
+  // 1.1.10: a week's queue holds 20 to 30 (4 to 6 posts a day), and runs one week: no length to set.
+  { key: 'perWeek', label: 'Listings per week', what: 'Each agent’s queue for the week.', unit: ['listing', 'listings'], min: WEEKLY_GOAL, max: WEEKLY_CAP },
 ];
 
 /** The problem with a typed value, or null. */
@@ -107,7 +108,7 @@ function RulesForm({ saved, onSave }: { readonly saved: RuleValues; readonly onS
         cooldownDays: Number(values.cooldownDays),
         repostDueDays: Number(values.repostDueDays),
         perWeek: Number(values.perWeek),
-        queueWeeks: Number(values.queueWeeks),
+        queueWeeks: 1, // 1.1.10: one week, always
       });
       setBase(kept);
       setValues(asText(kept));
