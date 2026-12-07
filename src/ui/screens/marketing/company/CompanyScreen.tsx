@@ -10,7 +10,7 @@ import { Button, Chip, TextInput } from '../../../components';
 import { canManage } from '@/core/types';
 import { sentenceOf, useApp, useNotify, useUser } from '../../../state';
 import { photoUrl, PHOTOS } from '../shared';
-import { Area, BackToMarketing, PhotoPicker, PillRow, Posters, PostingText, Sparkle, useFill, type Art } from '../parts';
+import { Area, BackToMarketing, PhotoPicker, PickMenu, Posters, PostingText, Sparkle, useFill, type Art } from '../parts';
 import { COMPANY_DESIGNS, plain } from './designs';
 import { newCaption, newQuote, opening, withQuote, type Quote } from './ideas';
 import { CAPTION_STYLES, COMPANY_EMAIL, COMPANY_POSTS, type CaptionStyle, type CompanyPost } from './posts';
@@ -168,7 +168,7 @@ export function CompanyScreen() {
         ) : null}
       </header>
 
-      <PillRow label="Post" active={pick} onPick={setPick} pills={data.posts.map((p) => ({ key: p.key, label: p.topic }))} />
+      <PickMenu label="Post" active={pick} onPick={setPick} choices={data.posts.map((p) => ({ key: p.key, label: p.topic }))} />
 
       <div className="mk__body" ref={body}>
         <div className="mk__main">

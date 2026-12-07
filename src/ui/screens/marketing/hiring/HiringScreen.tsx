@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button, TextInput } from '../../../components';
 import { canManage } from '@/core/types';
 import { useNotify, useUser } from '../../../state';
-import { Area, BackToMarketing, PhotoPicker, PillRow, Posters, PostingText, useFill, type Art } from '../parts';
+import { Area, BackToMarketing, PhotoPicker, PickMenu, Posters, PostingText, useFill, type Art } from '../parts';
 import { DESIGNS, RoleIcon } from './designs';
 import { caption, ORDER, ROLES, SHARED, type Role, type RoleKey, type Shared } from './roles';
 import '../marketing.css';
@@ -104,11 +104,11 @@ export function HiringScreen() {
         ) : null}
       </header>
 
-      <PillRow
+      <PickMenu
         label="Role"
         active={pick}
         onPick={pickRole}
-        pills={ORDER.map((k) => ({ key: k, label: roles[k].title, icon: <RoleIcon role={k} className="mk-pill__icon" /> }))}
+        choices={ORDER.map((k) => ({ key: k, label: roles[k].title, icon: <RoleIcon role={k} className="mk-pick__icon" /> }))}
       />
 
       <div className="mk__body" ref={body}>

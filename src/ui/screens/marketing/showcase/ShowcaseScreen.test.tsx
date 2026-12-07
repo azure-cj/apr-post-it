@@ -86,7 +86,7 @@ const refused = (code: string, message: string) => Object.assign(new Error(messa
 /** Open the showcase on a kind of property. */
 async function openOn(kind: string) {
   expect(await screen.findByRole('heading', { name: 'Property showcase', level: 1 })).toBeTruthy();
-  await userEvent.click(screen.getByRole('tab', { name: kind }));
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Kind of property' }), kind);
 }
 
 describe('Property showcase', () => {
@@ -94,7 +94,7 @@ describe('Property showcase', () => {
     renderApp({ platform: fakeServer({ properties: LISTINGS }), path: paths.marketing });
     await userEvent.click(await screen.findByRole('link', { name: /Property showcase/ }));
     expect(await screen.findByRole('heading', { name: 'Property showcase', level: 1 })).toBeTruthy();
-    const kinds = within(screen.getByRole('tablist', { name: 'Kind of property' })).getAllByRole('tab').map((t) => t.textContent);
+    const kinds = within(screen.getByRole('combobox', { name: 'Kind of property' })).getAllByRole('option').map((o) => o.textContent);
     expect(kinds).toEqual(['Warehouse', 'Office space', 'Commercial space', 'Condo / house and lot', 'Virtual office']);
     // The one warehouse has no photos yet: the posters use an office photo for now.
     expect(await screen.findByText(/No warehouse listing has photos yet/)).toBeTruthy();

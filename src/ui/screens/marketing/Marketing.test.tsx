@@ -70,6 +70,12 @@ const withClaude = (words: Words) => {
 /** A function's refusal, as Firebase's SDK throws it. */
 const refused = (code: string, message: string) => Object.assign(new Error(message), { code: `functions/${code}` });
 
+/** The option shown in a page's dropdown: "Role", "Post". */
+const chosen = (label: string) => {
+  const select = screen.getByRole('combobox', { name: label }) as HTMLSelectElement;
+  return select.selectedOptions[0]?.textContent;
+};
+
 describe('Marketing', () => {
   it('is one sidebar item with three places to make posts', async () => {
     renderApp({ platform: fakeServer(), path: paths.marketing });
@@ -92,11 +98,11 @@ describe('Hiring', () => {
     renderApp({ platform: fakeServer(), path: paths.hiring });
     expect(await screen.findByRole('heading', { name: 'Hiring', level: 1 })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Edit the post' })).toBeNull();
-    expect(screen.getByRole('tab', { name: 'Marketing Interns' }).getAttribute('aria-selected')).toBe('true');
+    expect(chosen('Role')).toBe('Marketing Interns');
     expect(text().startsWith('LAUNCH YOUR MARKETING CAREER WITH US!')).toBe(true);
     expect(text()).toContain('Send your resume to hrjheane@gmail.com');
 
-    await userEvent.click(screen.getByRole('tab', { name: 'IT Interns' }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Role' }), 'IT Interns');
     expect(text().startsWith('LEVEL UP YOUR TECH CAREER WITH US!')).toBe(true);
     // IT's own posters, and the one with all three roles.
     const designs = within(screen.getByRole('group', { name: 'Choose a design' })).getAllByRole('button');
@@ -125,7 +131,7 @@ describe('Hiring', () => {
     fireEvent.change(within(editor).getByLabelText('Role on the posters'), { target: { value: 'Design Interns' } });
     fireEvent.change(within(editor).getByLabelText('Headline'), { target: { value: 'Design with us!' } });
     expect(text().startsWith('DESIGN WITH US!')).toBe(true);
-    expect(screen.getByRole('tab', { name: 'Design Interns' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Design Interns' })).toBeTruthy();
     expect(stage().textContent).toMatch(/Design/);
     expect(JSON.parse(localStorage.getItem('postit.hiring')!).roles.marketing.title).toBe('Design Interns');
 
@@ -136,7 +142,7 @@ describe('Hiring', () => {
   it("never shows an agent what an admin changed on this PC", async () => {
     localStorage.setItem('postit.hiring', JSON.stringify({ roles: { marketing: { title: 'Changed', headline: 'Changed' } } }));
     renderApp({ platform: fakeServer(), path: paths.hiring });
-    expect(await screen.findByRole('tab', { name: 'Marketing Interns' })).toBeTruthy();
+    expect(await screen.findByRole('option', { name: 'Marketing Interns' })).toBeTruthy();
     expect(text().startsWith('LAUNCH YOUR MARKETING CAREER WITH US!')).toBe(true);
   });
 
@@ -192,8 +198,8 @@ describe('Company', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Previous design' }));
     expect(count()).toBe('4 of 4');
 
-    // The post tabs keep their own arrow keys.
-    screen.getAllByRole('tab')[0]!.focus();
+    // The post dropdown keeps its own arrow keys.
+    screen.getByRole('combobox', { name: 'Post' }).focus();
     await userEvent.keyboard('{ArrowRight}');
     expect(count()).toBe('4 of 4');
   });
@@ -218,7 +224,7 @@ describe('Company', () => {
     expect(firebase.sent[0]!.avoid).toContain('Every listing is someone’s next address.');
     expect(text().startsWith('Your fresh start is here. 🌿')).toBe(true);
     expect(stage().textContent).toContain('fresh start');
-    expect(screen.getByRole('tab', { name: 'Fresh start' }).getAttribute('aria-selected')).toBe('true');
+    expect(chosen('Post')).toBe('Fresh start');
 
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(text().startsWith('Every listing is someone’s next address. 🏡')).toBe(true);

@@ -2,9 +2,9 @@
  * What Hiring and Company share, laid out as Virtual office is: the posting
  * text in a slim column on the left with its one gold Copy, the poster as big
  * as fits on the right with Save PNG and Copy image, and the other designs in
- * a rail beside it. A row of pills on top picks the role or the post.
+ * a rail beside it. A dropdown on top picks the role, the post or the kind.
  */
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { toBlob } from 'html-to-image';
 import { Button, Chip } from '../../components';
 import { BackLink } from '../intern/shared';
@@ -74,12 +74,6 @@ export function BackToMarketing({ to = paths.marketing, label = 'Marketing' }: {
   );
 }
 
-const Arrow = ({ left }: { left?: boolean }) => (
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d={left ? 'm15 6-6 6 6 6' : 'm9 6 6 6-6 6'} />
-  </svg>
-);
-
 export const Sparkle = () => (
   <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
     <path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9z" />
@@ -87,107 +81,32 @@ export const Sparkle = () => (
   </svg>
 );
 
-export interface Pill {
+export interface Choice {
   readonly key: string;
   readonly label: string;
+  /** Shown beside the dropdown while it is the one chosen. */
   readonly icon?: ReactNode;
 }
 
-/**
- * A row of choices on one line, with no scroll bar. When they don't all fit,
- * the edge fades and an arrow at that end shows the rest; the mouse wheel moves
- * the row too, and the chosen one always slides into view. Arrow keys move
- * between them, as tabs do.
- */
-export function PillRow({ label, pills, active, onPick }: { label: string; pills: readonly Pill[]; active: string; onPick: (key: string) => void }) {
-  const row = useRef<HTMLDivElement>(null);
-  const [more, setMore] = useState({ left: false, right: false });
-
-  const read = useCallback(() => {
-    const el = row.current;
-    if (!el) return;
-    const left = el.scrollLeft > 2;
-    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
-    setMore((m) => (m.left === left && m.right === right ? m : { left, right }));
-  }, []);
-
-  useLayoutEffect(() => {
-    const el = row.current;
-    if (!el) return;
-    read();
-    // A mouse wheel turns up and down; here it moves the row sideways.
-    const wheel = (e: WheelEvent) => {
-      if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      e.preventDefault();
-      el.scrollLeft += e.deltaY;
-    };
-    el.addEventListener('scroll', read, { passive: true });
-    el.addEventListener('wheel', wheel, { passive: false });
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
-    ro?.observe(el);
-    return () => {
-      ro?.disconnect();
-      el.removeEventListener('scroll', read);
-      el.removeEventListener('wheel', wheel);
-    };
-  }, [read]);
-
-  // The chosen one in view, with a little of its neighbours.
-  useEffect(() => {
-    const el = row.current;
-    const on = el?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (!el || !on || typeof el.scrollTo !== 'function') return;
-    const pad = 56;
-    const start = on.offsetLeft; // the row is the pills' offset parent (position: relative)
-    if (start - pad < el.scrollLeft) el.scrollTo({ left: start - pad, behavior: 'smooth' });
-    else if (start + on.offsetWidth + pad > el.scrollLeft + el.clientWidth) el.scrollTo({ left: start + on.offsetWidth + pad - el.clientWidth, behavior: 'smooth' });
-  }, [active]);
-
-  const page = (dir: 1 | -1) => {
-    const el = row.current;
-    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.75, behavior: 'smooth' });
-  };
-  const onKey = (e: React.KeyboardEvent, i: number) => {
-    let to = i;
-    if (e.key === 'ArrowRight') to = (i + 1) % pills.length;
-    else if (e.key === 'ArrowLeft') to = (i - 1 + pills.length) % pills.length;
-    else if (e.key === 'Home') to = 0;
-    else if (e.key === 'End') to = pills.length - 1;
-    else return;
-    e.preventDefault();
-    onPick(pills[to]!.key);
-    row.current?.querySelectorAll<HTMLElement>('[role="tab"]')[to]?.focus();
-  };
-
+/** The page's one choice, as a dropdown: "Kind of property [Warehouse]". */
+export function PickMenu({ label, choices, active, onPick }: { label: string; choices: readonly Choice[]; active: string; onPick: (key: string) => void }) {
+  const id = useId();
+  const icon = choices.find((c) => c.key === active)?.icon;
   return (
-    <div className={`mk-pills${more.left ? ' mk-pills--left' : ''}${more.right ? ' mk-pills--right' : ''}`}>
-      {more.left ? (
-        <button type="button" className="mk-pills__arrow mk-pills__arrow--left" tabIndex={-1} aria-label="Show the ones before" onClick={() => page(-1)}>
-          <Arrow left />
-        </button>
-      ) : null}
-      <div className="mk-pills__row" role="tablist" aria-label={label} ref={row}>
-        {pills.map((p, i) => (
-          <button
-            key={p.key}
-            type="button"
-            role="tab"
-            aria-selected={active === p.key}
-            tabIndex={active === p.key ? 0 : -1}
-            className={`mk-pill${active === p.key ? ' mk-pill--on' : ''}`}
-            onClick={() => onPick(p.key)}
-            onKeyDown={(e) => onKey(e, i)}
-          >
-            {p.icon}
-            {p.label}
-          </button>
-        ))}
-      </div>
-      {more.right ? (
-        <button type="button" className="mk-pills__arrow mk-pills__arrow--right" tabIndex={-1} aria-label="Show more" onClick={() => page(1)}>
-          <Arrow />
-        </button>
-      ) : null}
+    <div className="mk-pick">
+      <label className="mk-pick__label" htmlFor={id}>
+        {label}
+      </label>
+      <span className="mk-pick__box">
+        {icon}
+        <select id={id} className="field__input mk-pick__select" value={active} onChange={(e) => onPick(e.target.value)}>
+          {choices.map((c) => (
+            <option key={c.key} value={c.key}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+      </span>
     </div>
   );
 }
@@ -286,7 +205,7 @@ const FILTERS: readonly { key: Filter; label: string }[] = [
   { key: 'story', label: 'Story' },
 ];
 
-/** Arrow keys belong to these when they have focus: typing, the kind tabs, a list or a dialog. */
+/** Arrow keys belong to these when they have focus: typing, a dropdown, a list or a dialog. */
 const KEEPS_ARROWS = 'input, textarea, select, [contenteditable="true"], [role="tab"], [role="tablist"], [role="listbox"], [role="menu"], [role="slider"], [role="dialog"]';
 
 /**

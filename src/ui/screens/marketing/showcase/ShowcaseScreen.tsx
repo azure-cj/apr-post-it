@@ -20,7 +20,7 @@ import type { Photo, Property, PropertyDetail } from '@/core/types';
 import { paths, sentenceOf, useApp, useDirectoryList, useNotify, usePrefetch } from '../../../state';
 import { dealOf, dealWords } from '../../intern/findListing';
 import { photoUrl } from '../shared';
-import { BackToMarketing, PhotoPicker, PillRow, Posters, PostingText, Sparkle, useFill, type Art } from '../parts';
+import { BackToMarketing, PhotoPicker, PickMenu, Posters, PostingText, Sparkle, useFill, type Art } from '../parts';
 import { COMPANY_DESIGNS, plain } from '../company/designs';
 import { withQuote } from '../company/ideas';
 import { CAPTION_STYLES, COMPANY_EMAIL, type CaptionStyle, type CompanyPost } from '../company/posts';
@@ -329,7 +329,7 @@ export function ShowcaseScreen() {
         </div>
       </header>
 
-      <PillRow label="Kind of property" active={kind} onPick={(k) => setKind(k as ShowcaseKind)} pills={SHOWCASE_TYPES.map((t) => ({ key: t.kind, label: t.label }))} />
+      <PickMenu label="Kind of property" active={kind} onPick={(k) => setKind(k as ShowcaseKind)} choices={SHOWCASE_TYPES.map((t) => ({ key: t.kind, label: t.label }))} />
 
       <div className="mk__body" ref={body}>
         <div className="mk__main">
