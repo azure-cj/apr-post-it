@@ -10,6 +10,8 @@
 //! - `photo_data` / `copy_image` / `save_images`: the flyer's pictures. A photo as
 //!   JPEG bytes the page can draw on a canvas and still save, and the PNG pages it
 //!   makes onto the clipboard or into the listing's photo folder.
+//! - `copy_post`: Post now's one Copy, the posting text and the flyer onto the
+//!   clipboard together.
 //! - `read_key` / `write_key`: the person's key, kept by the OS credential store.
 //! - The plugins, each scoped in `capabilities/default.json`: the clipboard (write
 //!   only), HTTP (Google only), the file system (the app's own folders only),
@@ -18,6 +20,7 @@
 //!   a restart.
 
 mod copy_photo;
+mod copy_post;
 mod hosts;
 mod images;
 mod key;
@@ -74,6 +77,7 @@ pub fn run() {
             copy_photo::copy_photo,
             images::photo_data,
             images::copy_image,
+            images::copy_post,
             images::save_images,
             key::read_key,
             key::write_key,

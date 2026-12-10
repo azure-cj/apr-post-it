@@ -157,6 +157,9 @@ describe('My queue', () => {
     // The next one is the one gold button; it opens from the queue.
     const open = within(nextUp).getByRole('link', { name: /Verdant Hills Lot 12, Tagaytay.*next to post/ });
     expect(open.querySelector('.button--primary')).toBeTruthy();
+    // 1.1.10: it opens Post now, the flyer and one Copy.
+    expect(open.textContent).toContain('Post now');
+    expect(open.getAttribute('href')).toMatch(/\/post$/);
     expect(document.querySelectorAll('.button--primary')).toHaveLength(1);
 
     // The rest: pending first, then what is left, then what is done. Last week's item isn't this week's work.
@@ -166,7 +169,7 @@ describe('My queue', () => {
       'Valenzuela Warehouse 1,200 sqm',
       'Kapitolyo Ground Floor Retail, Pasig',
     ]);
-    expect(rows.map((r) => r.querySelector('.pill')?.textContent)).toEqual(['Pending', 'Not shared', 'Posted']);
+    expect(rows.map((r) => r.querySelector('.pill, .queue-item__post')?.textContent)).toEqual(['Pending', 'Post now', 'Posted']);
     expect(rows[1]!.textContent).toContain('Warehouse');
     expect(screen.queryByText('BGC Uptown Office 18F, 240 sqm')).toBeNull();
 

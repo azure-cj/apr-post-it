@@ -104,7 +104,7 @@ describe('a listing read ahead', () => {
     await userEvent.click(screen.getByRole('link', { name: /Next up/ }));
 
     // In the same render as the click: no "Reading the document…" first.
-    expect(screen.getByText(TEXT)).toBeTruthy();
+    expect(screen.getAllByText(TEXT)[0]).toBeTruthy();
     await new Promise((r) => setTimeout(r, 20));
     expect(reads(platform).filter((id) => id === CLEAN.id)).toHaveLength(1);
   });
@@ -121,10 +121,10 @@ describe('a listing read ahead', () => {
     platform.reply('property', behind.reply);
     await userEvent.click(screen.getByRole('link', { name: /Next up/ }));
 
-    expect(screen.getByText(TEXT)).toBeTruthy(); // what was kept, at once, while the server is asked
+    expect(screen.getAllByText(TEXT)[0]).toBeTruthy(); // what was kept, at once, while the server is asked
     await waitFor(() => expect(behind.held.has(CLEAN.id)).toBe(true));
     behind.answer(CLEAN.id);
-    expect(await screen.findByText(/price cut/)).toBeTruthy(); // then the fresh copy
+    expect((await screen.findAllByText(/price cut/))[0]).toBeTruthy(); // then the fresh copy
     expect(reads(platform).filter((id) => id === CLEAN.id)).toHaveLength(2);
   });
 
@@ -141,7 +141,7 @@ describe('a listing read ahead', () => {
 
     await waitFor(() => expect(reads(platform).filter((id) => id === CLEAN.id)).toHaveLength(2));
     await new Promise((r) => setTimeout(r, 20));
-    expect(screen.getByText(TEXT)).toBeTruthy();
+    expect(screen.getAllByText(TEXT)[0]).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 

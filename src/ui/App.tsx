@@ -529,6 +529,7 @@ export function AppShell({ signInNote }: AppProps) {
                 <Route path={paths.find} element={guard(<FindScreen />)} />
                 <Route path="/property/:id" element={guard(<PropertyScreen />)} />
                 <Route path="/property/:id/log" element={guard(<LogPostScreen />)} />
+                <Route path="/property/:id/post" element={guard(<PropertyScreen postNow />)} />
                 <Route path={paths.queue} element={guard(<QueueScreen />)} />
                 <Route path={paths.assign} element={guard(<AssignRoute onDirtyChange={setAssignDirty} />, canManage)} />
                 <Route path={paths.tracker} element={guard(<AnyTrackerRoute />)} />

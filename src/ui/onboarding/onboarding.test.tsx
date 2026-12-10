@@ -100,7 +100,7 @@ describe('the step lists', () => {
   });
 
   it('the listing tour walks one post, from caption to logged link, with Highlight for admins', () => {
-    const before = ['Ready to post?', 'Copy the caption', 'Posted it before? Reword it', 'Photos, flyer and poster'];
+    const before = ['Ready to post?', 'Copy the caption', 'Photos, flyer and poster'];
     const after = ['Post it, then log the link'];
     expect(titles(tourFor('listing', intern))).toEqual([...before, ...after]);
     expect(titles(tourFor('listing', manager))).toEqual([...before, 'Highlight it', ...after]);

@@ -37,17 +37,6 @@ export const GUIDE: readonly GuideTopic[] = [
     ],
   },
   {
-    id: 'reword',
-    group: 'Posting',
-    title: 'Get a fresh caption (Reword)',
-    keywords: 'rewrite paraphrase claude same post again',
-    steps: [
-      'Posted this listing before? Press Reword above the posting text, so Facebook does not see the same post twice.',
-      'Compare Original and Reword by Claude, and pick one.',
-      'Press Copy: it copies the one you picked. Reword again gives another.',
-    ],
-  },
-  {
     id: 'cta',
     group: 'Posting',
     title: 'End the post with a call to action',
@@ -429,10 +418,6 @@ export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
     { target: 'listing-log', title: '3. Post from this account', body: 'On Facebook, make a new post from the FB account shown here, and paste the caption.' },
     { target: 'listing-photos', title: '4. Add the photos', body: 'Press Open photos, tick the ones you want, and press Download. Add them to the post.', optional: true },
     { target: 'listing-log', title: '5. Log the link', body: "Post it. Copy the post's link from its date, paste it in Post link, and press Posted." },
-  ],
-  reword: [
-    { route: L, target: 'listing-reword', title: 'Press Reword', body: 'Posted this listing before? Reword writes a fresh caption, so Facebook does not see the same post twice.', optional: true },
-    { target: 'listing-text', title: 'Pick one, then Copy', body: 'Choose Original or Reword by Claude. Copy copies the one you picked. Reword again gives another.' },
   ],
   cta: [
     { route: L, target: 'listing-cta', title: 'Tick End with a call to action', body: 'Copy then adds one line asking people to schedule a viewing.' },

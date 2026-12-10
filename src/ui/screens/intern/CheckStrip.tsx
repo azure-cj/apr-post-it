@@ -11,7 +11,7 @@ export interface CheckStripProps {
   readonly checks: readonly CheckResult[];
   /** In place of the checks while there are none to run: "Waiting for the document…". */
   readonly waiting?: ReactNode;
-  /** After the count, when the checks ran on something other than the original: "On the reword". */
+  /** After the count, when the checks ran on something other than the original. */
   readonly note?: string | undefined;
 }
 

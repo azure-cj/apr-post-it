@@ -211,19 +211,19 @@ export function QueueScreen() {
   );
 }
 
-/** The next one to post: the whole card opens it, and it carries the screen's one gold button. */
+/** The next one to post: the whole card opens Post now, and it carries the screen's one gold button. */
 function NextUp({ item }: { readonly item: QueueItem }) {
   const { assignment, property } = item;
   return (
     <section className="next-up" aria-label="Next up" data-tour="queue-next">
-      <Link className="next-up__open" to={paths.property(idOf(item))} state={FROM_QUEUE}>
+      <Link className="next-up__open" to={paths.postNow(idOf(item))} state={FROM_QUEUE}>
         <span className="next-up__main">
           <span className="next-up__label">Next up</span>
           <span className="next-up__name">{property?.name ?? assignment.propertyName}</span>
           {property ? <Category property={property} /> : null}
         </span>
         <span className="button button--primary queue__go" aria-hidden="true">
-          <span className="button__label">Open</span>
+          <span className="button__label">Post now</span>
         </span>
         <span className="visually-hidden">, next to post</span>
       </Link>
@@ -264,6 +264,10 @@ function Row({ item, listLoaded, onChanged }: { readonly item: QueueItem; readon
           <Pill tone="danger" dot>
             {PROBLEM_WORDS[problem]}
           </Pill>
+        ) : status === 'Not Shared' && canOpen ? (
+          <Link className="button button--ghost button--small queue-item__post" to={paths.postNow(idOf(item))} state={FROM_QUEUE} aria-label={`Post now: ${name}`}>
+            <span className="button__label">Post now</span>
+          </Link>
         ) : (
           <Pill tone={STATUS_TONE[status]} dot>
             {STATUS_WORD[status]}

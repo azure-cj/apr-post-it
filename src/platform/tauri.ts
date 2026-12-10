@@ -152,6 +152,14 @@ export function createTauriPlatform(): Platform {
       }
     },
 
+    async copyPost(text, png, name) {
+      try {
+        await invoke('copy_post', framed({ name, text }, [png]));
+      } catch (err) {
+        throw fromRust(err, 'Could not copy the post');
+      }
+    },
+
     async saveImages(property, images) {
       const head = { property, images: images.map(({ name, png }) => ({ name, size: png.byteLength })) };
       try {

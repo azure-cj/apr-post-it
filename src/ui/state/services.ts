@@ -138,13 +138,6 @@ export interface Services {
   /** Reads listings ahead of their being opened, a few at a time (D45). */
   readonly prefetch: Prefetcher;
   /**
-   * Claude's reword of a posting text (AID-129), through Post-It's `paraphrase`
-   * function on the hub's key and within the hub's limits. Send only what Copy
-   * would copy: never the internal section. Rejects with a sentence (a limit
-   * reached, Claude off or down).
-   */
-  reword(text: string): Promise<string>;
-  /**
    * A new quote for a Company post, written by Claude through Post-It's
    * `marketingWords` function, on the hub's key and within its limits. `avoid`
    * is the headlines already in use; `about`, a kind of property to showcase
@@ -388,21 +381,6 @@ export function createServices(
     },
 
     prefetch,
-
-    async reword(text) {
-      const firebase = getFirebase();
-      if (!firebase) throw new UserFacingError('Rewording needs you signed in with your account.');
-      let reply: { readonly text?: unknown };
-      try {
-        reply = await firebase.call<{ readonly text?: unknown }>('paraphrase', { text });
-      } catch (err) {
-        throw new UserFacingError(claudeFailure(err, 'post the original'), err);
-      }
-      if (typeof reply.text !== 'string' || !reply.text.trim()) {
-        throw new UserFacingError("Claude's reword came back empty. Try again, or post the original.");
-      }
-      return reply.text;
-    },
 
     async marketingQuote(avoid, about) {
       const firebase = getFirebase();

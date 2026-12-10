@@ -463,3 +463,83 @@
     overflow: visible;
   }
 }
+
+/* ---- Post now (1.1.10): the flyer as the whole page ---- */
+
+.flyer--page {
+  margin-block: var(--space-6) var(--space-8);
+}
+
+.flyer__body--page .flyer__panel {
+  max-height: none;
+}
+
+/* No design yet: the designs fill the page, and the choices wait. */
+.flyer__body--choosing {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.flyer__postbar {
+  display: grid;
+  gap: var(--space-3);
+  align-self: stretch;
+}
+
+.flyer__postbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.flyer__choose {
+  display: grid;
+  gap: var(--space-5);
+  align-self: stretch;
+}
+
+.flyer__choose-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(184px, 1fr));
+  gap: var(--space-5);
+}
+
+.flyer__look--big {
+  padding: var(--space-4);
+  font-size: var(--text-body);
+}
+
+.flyer__more {
+  margin-top: var(--space-5);
+}
+
+.flyer__more > summary {
+  padding: var(--space-4) var(--space-6);
+  border: var(--border-width) solid var(--border-soft);
+  border-radius: var(--radius-row);
+  color: var(--text-label);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.flyer__more[open] > summary {
+  margin-bottom: var(--space-5);
+}
+
+/* What Copy takes, to read before posting. */
+.flyer__text > summary {
+  color: var(--info-text);
+  font-size: var(--text-meta);
+  cursor: pointer;
+}
+
+.flyer__text-body {
+  max-height: 220px;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-5);
+  overflow-y: auto;
+  border-radius: var(--radius-input);
+  background: var(--surface-raised);
+  white-space: pre-wrap;
+  font-size: var(--text-meta);
+}

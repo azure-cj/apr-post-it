@@ -7,6 +7,7 @@ fn main() {
             "copy_photo",
             "photo_data",
             "copy_image",
+            "copy_post",
             "save_images",
             "read_key",
             "write_key",

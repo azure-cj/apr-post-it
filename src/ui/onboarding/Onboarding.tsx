@@ -43,7 +43,7 @@ export interface HelpApi {
 /** The tours, in the order the Help page lists them. */
 const HELP_TOURS: readonly (HelpTour & { readonly admin?: boolean; readonly agent?: boolean; readonly queue?: boolean })[] = [
   { id: 'queue', label: 'My queue', about: 'Your listings, Next up, and what is due.', queue: true },
-  { id: 'listing', label: "A listing's page", about: 'Copy, Reword, photos, then log the post.' },
+  { id: 'listing', label: "A listing's page", about: 'Copy, photos, then log the post.' },
   { id: 'find', label: 'Properties', about: 'Search and narrow down every listing.' },
   { id: 'tracker', label: 'Tracker', about: "The day's posts, and documents to fix.", admin: true },
   { id: 'assign', label: 'Assign', about: "Fill queues, or change one person's queue.", admin: true },

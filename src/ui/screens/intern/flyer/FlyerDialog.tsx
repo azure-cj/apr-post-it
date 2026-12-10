@@ -3,6 +3,10 @@
  * flyer, then pages of the photos that don't fit on it, then, if asked for, a
  * satellite map with the "somewhere in here" ring. Made only from the text
  * Copy takes, so nothing below the line goes on it.
+ *
+ * Two frames for one maker: a dialog over the listing (Make a flyer), and
+ * Post now's whole page (1.1.10), where a design is picked first and one Copy
+ * puts the posting text and the flyer on the clipboard together.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -11,7 +15,7 @@ import { flyerContent, FLYER_DEALS, laterPages, LOOKS, OFFICE_DEALS, PER_PAGE_CH
 import { UserFacingError, type Photo, type PropertyDetail } from '@/core/types';
 import { Button } from '../../../components';
 import { sentenceOf, useApp } from '../../../state';
-import { Dialog } from '../../manager/Dialog';
+import { Dialog, type DialogProps } from '../../manager/Dialog';
 import { FlyerPage, MAP_BOX, PAGE_H, PAGE_W, pageHeight, type FlyerModel, type FlyerPageKind, type MapState } from './FlyerPages';
 import { drawLocationMap } from './locationMap';
 import './Flyer.css';
@@ -23,17 +27,46 @@ export interface FlyerDialogProps {
   readonly onClose: () => void;
 }
 
+/** Post now (1.1.10): the flyer as the whole page, with one Copy for the text and the picture. */
+export interface PostNowFlyerProps {
+  readonly detail: PropertyDetail;
+  /** The text the flyer is made from: Copy's, before any call to action. */
+  readonly text: string;
+  /** What Copy puts on the clipboard with the picture. */
+  readonly postText: string;
+  /** After the text went onto the clipboard, with or without the picture. */
+  readonly onCopied: () => void;
+  /** More for the Copy bar: the call to action. */
+  readonly extra?: ReactNode;
+}
+
+type MakerProps = (FlyerDialogProps & { readonly page?: false }) | (PostNowFlyerProps & { readonly page: true });
+
 type Status = { readonly tone: 'ok' | 'fail' | 'busy'; readonly text: string; readonly folder?: string } | null;
 const LOOK_ORDER: readonly FlyerLook[] = ['framed', 'big', 'light', 'gold', 'poster'];
 
-export function FlyerDialog({ detail, text, onClose }: FlyerDialogProps) {
+export function FlyerDialog(props: FlyerDialogProps) {
+  return <FlyerMaker {...props} />;
+}
+
+export function PostNowFlyer(props: PostNowFlyerProps) {
+  return <FlyerMaker {...props} page />;
+}
+
+function FlyerMaker(props: MakerProps) {
+  const { detail, text } = props;
+  const post = props.page === true ? props : null;
+  const whole = post !== null;
+  const onClose = props.page === true ? () => undefined : props.onClose;
   const app = useApp();
   const content = useMemo(() => flyerContent(text, detail), [text, detail]);
   // A virtual office post is a plan, not a property: its own deals, and no map, since it has no position (D42).
   const office = content.virtualOffice;
   const photos = detail.photos;
 
-  const [look, setLook] = useState<FlyerLook>('framed');
+  // Post now starts with no design: the person picks one before Copy.
+  const [chosenLook, setLook] = useState<FlyerLook | null>(whole ? null : 'framed');
+  const look: FlyerLook = chosenLook ?? 'framed';
   const [picked, setPicked] = useState<readonly string[]>(() => photos.slice(0, LOOKS.framed.photos).map((p) => p.id));
   const [per, setPer] = useState<PerPage>(4);
   const [page, setPage] = useState(0);
@@ -226,6 +259,35 @@ export function FlyerDialog({ detail, text, onClose }: FlyerDialogProps) {
     }
   };
 
+  // Post now: the text and the page shown, onto the clipboard together.
+  const copyPost = async () => {
+    if (busy || !post || chosenLook === null) return;
+    setWorking('copy');
+    setStatus({ tone: 'busy', text: poster ? 'Making the poster…' : `Making page ${shown + 1}…` });
+    try {
+      const [png] = await render(shown);
+      await app.platform.copyPost(post.postText, png!, poster ? 'Poster' : 'Flyer');
+      setStatus({ tone: 'ok', text: `Text and ${poster ? 'poster' : 'flyer'} copied. Paste them into Facebook with Ctrl+V.` });
+      post.onCopied();
+    } catch (err) {
+      setStatus({ tone: 'fail', text: sentenceOf(err) });
+    } finally {
+      setWorking(null);
+    }
+  };
+
+  // When Facebook takes only the picture: the text again, on its own.
+  const copyTextOnly = async () => {
+    if (busy || !post) return;
+    try {
+      await app.platform.copyText(post.postText);
+      setStatus({ tone: 'ok', text: 'Text copied. Paste it into Facebook with Ctrl+V.' });
+      post.onCopied();
+    } catch (err) {
+      setStatus({ tone: 'fail', text: sentenceOf(err) });
+    }
+  };
+
   // ---- choosing photos ----
   const toggle = (id: string) => {
     // The poster takes one photo: a click makes it the one, and keeps the others' order for the other looks.
@@ -249,32 +311,93 @@ export function FlyerDialog({ detail, text, onClose }: FlyerDialogProps) {
         ? `The flyer, with ${count(coverCount, 'photo')}.`
         : `The flyer with ${count(coverCount, 'photo')}, then ${picked.length - coverCount} more on ${later.length === 1 ? 'page 2' : `pages 2 to ${later.length + 1}`}.`;
   const highlightCount = content.highlights.filter((_, i) => highlightsOn[i]).length;
+  const thumbModel = (l: FlyerLook): FlyerModel => ({ ...model, look: l, posterSize: 'feed', highlights: content.highlights.filter((_, i) => highlightsOn[i]).slice(0, LOOKS[l].highlights) });
+
+  const dialog: DialogProps | null = post
+    ? null
+    : {
+        title: 'Flyer',
+        size: 'wide',
+        className: 'flyer',
+        onClose,
+        busy,
+        initialFocus: copyRef,
+        actions: (
+          <>
+            <p className="flyer__safe meta">When it looks right, copy it or save it. Only the posting text is used, nothing internal.</p>
+            <Button onClick={onClose} disabled={busy}>
+              Close
+            </Button>
+            <Button onClick={() => void save()} busy={working === 'save'} disabled={picked.length === 0 || working === 'copy'}>
+              {poster ? 'Save the poster' : pages.length > 1 ? `Save all ${pages.length} pages` : 'Save the flyer'}
+            </Button>
+            <Button ref={copyRef} variant="primary" nudge onClick={() => void copy()} busy={working === 'copy'} disabled={picked.length === 0 || working === 'save'}>
+              {pages.length > 1 ? `Copy page ${shown + 1}` : 'Copy image'}
+            </Button>
+          </>
+        ),
+      };
+
+  // Post now: one Copy for the text and the picture, once a design is picked.
+  const postBar = post ? (
+    <div className="flyer__postbar">
+      <div className="flyer__postbar-actions">
+        <Button
+          ref={copyRef}
+          variant="primary"
+          nudge={chosenLook !== null}
+          onClick={() => void copyPost()}
+          busy={working === 'copy'}
+          disabled={chosenLook === null || picked.length === 0 || busy}
+        >
+          {working === 'copy' ? 'Copying…' : 'Copy'}
+        </Button>
+        <Button variant="link" onClick={() => void copyTextOnly()} disabled={busy}>
+          Copy text only
+        </Button>
+      </div>
+      <p className="flyer__safe meta">
+        {chosenLook === null
+          ? 'Pick a design. Copy then takes the posting text and the flyer together.'
+          : shown > 0
+            ? `Copy takes the posting text and page ${shown + 1}.`
+            : `Copy takes the posting text and the ${poster ? 'poster' : 'flyer'}. Paste both with Ctrl+V.`}
+      </p>
+      {post.extra}
+      <details className="flyer__text">
+        <summary>See the posting text</summary>
+        <p className="flyer__text-body">{post.postText}</p>
+      </details>
+    </div>
+  ) : null;
+
+  const chooser = (
+    <div className="flyer__choose">
+      <h2 className="section-title">Pick a design</h2>
+      <div className="flyer__choose-grid">
+        {LOOK_ORDER.map((l) => (
+          <button key={l} type="button" className="flyer__look flyer__look--big" aria-pressed={false} onClick={() => setLook(l)}>
+            <span className="flyer__mini">
+              <Scaled width={168}>
+                <FlyerPage model={thumbModel(l)} page={pagesFor(srcOf, l)[0]!} />
+              </Scaled>
+            </span>
+            {LOOKS[l].name}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+  const choosing = whole && chosenLook === null;
 
   return (
-    <Dialog
-      title="Flyer"
-      size="wide"
-      className="flyer"
-      onClose={onClose}
-      busy={busy}
-      initialFocus={copyRef}
-      actions={
-        <>
-          <p className="flyer__safe meta">When it looks right, copy it or save it. Only the posting text is used, nothing internal.</p>
-          <Button onClick={onClose} disabled={busy}>
-            Close
-          </Button>
-          <Button onClick={() => void save()} busy={working === 'save'} disabled={picked.length === 0 || working === 'copy'}>
-            {poster ? 'Save the poster' : pages.length > 1 ? `Save all ${pages.length} pages` : 'Save the flyer'}
-          </Button>
-          <Button ref={copyRef} variant="primary" nudge onClick={() => void copy()} busy={working === 'copy'} disabled={picked.length === 0 || working === 'save'}>
-            {pages.length > 1 ? `Copy page ${shown + 1}` : 'Copy image'}
-          </Button>
-        </>
-      }
-    >
-      <div className="flyer__body">
+    <Frame dialog={dialog}>
+      <div className={`flyer__body${whole ? ' flyer__body--page' : ''}${choosing ? ' flyer__body--choosing' : ''}`}>
         <div className="flyer__stage">
+          {/* Pick a design, then Copy: the designs come first until one is picked. */}
+          {choosing ? chooser : null}
+          {postBar}
+          {choosing ? null : <>
           <p className="flyer__note meta">{poster ? `Made at ${POSTER_SIZES[posterSize].made}.` : "Made at 1080 × 1350, the shape Facebook's feed shows whole."}</p>
           <div className="flyer__paper">
             <Scaled width={PAGE_W * (pageH > PAGE_H ? 0.6 : 0.8)} height={pageH}>
@@ -298,6 +421,7 @@ export function FlyerDialog({ detail, text, onClose }: FlyerDialogProps) {
               </button>
             ))}
           </div>
+          </>}
           {status ? (
             <p className={`flyer__status flyer__status--${status.tone}`} role="status">
               {status.text}
@@ -312,7 +436,7 @@ export function FlyerDialog({ detail, text, onClose }: FlyerDialogProps) {
           )}
         </div>
 
-        <div className="flyer__panel">
+        {choosing ? null : <div className="flyer__panel">
           <section className="flyer__grp" aria-labelledby="flyer-look">
             <h3 id="flyer-look">
               <span className="flyer__step" aria-hidden="true">1</span>
@@ -321,10 +445,10 @@ export function FlyerDialog({ detail, text, onClose }: FlyerDialogProps) {
             <p className="flyer__help">Click the one you like. You can change it any time.</p>
             <div className="flyer__looks">
               {LOOK_ORDER.map((l) => (
-                <button key={l} type="button" className="flyer__look" aria-pressed={look === l} onClick={() => setLook(l)}>
+                <button key={l} type="button" className="flyer__look" aria-pressed={chosenLook === l} onClick={() => setLook(l)}>
                   <span className="flyer__mini">
                     <Scaled width={80}>
-                      <FlyerPage model={{ ...model, look: l, posterSize: 'feed', highlights: content.highlights.filter((_, i) => highlightsOn[i]).slice(0, LOOKS[l].highlights) }} page={pagesFor(srcOf, l)[0]!} />
+                      <FlyerPage model={thumbModel(l)} page={pagesFor(srcOf, l)[0]!} />
                     </Scaled>
                   </span>
                   {LOOKS[l].name}
@@ -353,6 +477,7 @@ export function FlyerDialog({ detail, text, onClose }: FlyerDialogProps) {
             ) : null}
           </section>
 
+          <More page={whole}>
           <section className="flyer__grp" aria-labelledby="flyer-photos">
             <h3 id="flyer-photos">
               <span className="flyer__step" aria-hidden="true">2</span>
@@ -499,7 +624,8 @@ export function FlyerDialog({ detail, text, onClose }: FlyerDialogProps) {
               </p>
             ) : null}
           </section>}
-        </div>
+          </More>
+        </div>}
       </div>
 
       {/* The pages at full size, off screen, made from the full photos: what Copy and Save turn into pictures. */}
@@ -510,7 +636,28 @@ export function FlyerDialog({ detail, text, onClose }: FlyerDialogProps) {
           ))}
         </div>
       ) : null}
-    </Dialog>
+    </Frame>
+  );
+}
+
+/** A dialog over the listing, or (Post now) part of the page. */
+function Frame({ dialog, children }: { readonly dialog: DialogProps | null; readonly children: ReactNode }) {
+  if (dialog) return <Dialog {...dialog}>{children}</Dialog>;
+  return (
+    <section className="flyer flyer--page" aria-label="Flyer">
+      {children}
+    </section>
+  );
+}
+
+/** Post now keeps the photos, heading, facts and map folded away: a design and Copy are the whole job. */
+function More({ page, children }: { readonly page: boolean; readonly children: ReactNode }) {
+  if (!page) return <>{children}</>;
+  return (
+    <details className="flyer__more">
+      <summary>Photos, heading and facts</summary>
+      {children}
+    </details>
   );
 }
 

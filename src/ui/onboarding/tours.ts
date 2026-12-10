@@ -132,12 +132,6 @@ const LISTING: Tour = {
       body: 'Owner details and commission are already left out. Press Copy, then paste into Facebook. Tick End with a call to action to add a viewing line.',
     },
     {
-      target: 'listing-reword',
-      title: 'Posted it before? Reword it',
-      body: 'Press Reword for a fresh caption, then Copy the one you pick.',
-      optional: true,
-    },
-    {
       target: 'listing-photos',
       title: 'Photos, flyer and poster',
       body: 'Press Open photos and add them to your post. Make a flyer turns them into a flyer or a poster, posted first.',
@@ -186,7 +180,7 @@ const PASTE: Tour = {
     {
       target: 'paste-use',
       title: 'Use this text',
-      body: 'Press Use this text. Look over the marked lines, tick I checked it, then press Copy. Reword gives a fresh caption.',
+      body: 'Press Use this text. Look over the marked lines, tick I checked it, then press Copy.',
     },
   ],
 };

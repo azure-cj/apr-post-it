@@ -6,7 +6,6 @@ import { cooldown, lastPostedOn, RECENT_POST_DAYS } from '@/core/cooldown';
 import { normalize } from '@/core/matcher';
 import { copyTextFor, cutPasted, flaggedLinesOf, wholePasted, withoutDriveLinks, linesOf, STANDARD_SEPARATOR } from '@/core/posting-text';
 import { callToAction, withCallToAction } from '@/core/flyer';
-import { rewordProblem } from '@/core/reword';
 import { PROBLEM_FIX, postingProblem, type PostingProblem } from '@/core/summary';
 import {
   canManage,
@@ -48,18 +47,11 @@ import {
 import { HighlightControl } from './HighlightControl';
 import { LogStep } from './LogStep';
 import { PhotoPicker } from './PhotoPicker';
-import { FlyerDialog } from './flyer/FlyerDialog';
+import { FlyerDialog, PostNowFlyer } from './flyer/FlyerDialog';
 import { FlyerPreview } from './flyer/FlyerPreview';
 import { CheckStrip } from './CheckStrip';
 import { BackLink, Key, Waiting } from './shared';
 import './PropertyScreen.css';
-
-/** Claude's reword of the public text (AID-129). `from` is the text it reworded. */
-type RewordState =
-  | { readonly status: 'idle' }
-  | { readonly status: 'asking' }
-  | { readonly status: 'failed'; readonly error: string }
-  | { readonly status: 'ready'; readonly from: string; readonly text: string };
 
 type Load =
   | { readonly status: 'loading' }
@@ -104,13 +96,17 @@ const SHORTCUTS = { copy: 'KeyC', photos: 'KeyP', log: 'KeyL', flyer: 'KeyF' } a
  * pre-post checks (any failure blocks Copy), the photos, when it was last posted, and
  * the log step under the text. Keyed by the listing, so opening the next one
  * starts clean.
+ *
+ * Post now (1.1.10, `/property/:id/post`): the same listing as one page of
+ * flyer. Pick a design, and one Copy puts the posting text and the flyer on
+ * the clipboard together; Log the post sits under it.
  */
-export function PropertyScreen() {
+export function PropertyScreen({ postNow = false }: { readonly postNow?: boolean } = {}) {
   const { id = '' } = useParams();
-  return <PropertyPage key={id} id={id} />;
+  return <PropertyPage key={postNow ? `${id}:post` : id} id={id} postNow={postNow} />;
 }
 
-function PropertyPage({ id }: { readonly id: string }) {
+function PropertyPage({ id, postNow }: { readonly id: string; readonly postNow: boolean }) {
   const location = useLocation();
   const navigate = useNavigate();
   const app = useApp();
@@ -166,7 +162,7 @@ function PropertyPage({ id }: { readonly id: string }) {
   // When the app has no text to show (a Word file it can't read, no separator
   // from an older server, no document), the agent may paste the document's
   // text from Drive. It is cut and flagged as a document is, and only kept
-  // on this screen: never saved, never sent anywhere but a reword.
+  // on this screen: never saved, never sent anywhere.
   const [draft, setDraft] = useState('');
   const [pasted, setPasted] = useState<string | null>(null);
   const loadedWithheld = loaded !== null && !manager && !isUnseparated(loaded, manager) && isWithheld(loaded);
@@ -210,30 +206,6 @@ function PropertyPage({ id }: { readonly id: string }) {
   // "I checked it": once per listing, since the page is keyed by it.
   const [checked, setChecked] = useState(false);
 
-  // ---- a reword from Claude (AID-129) ---------------------------------------
-  // Offered for a separated document whose public text passes every check: only
-  // what Copy would copy is sent, never the internal section. The reword gets
-  // the same checks, and one whose numbers differ from the original's can't be
-  // chosen. Copy takes whichever the person chooses. Pasted text with no
-  // separator only once it is ticked as checked, and without its marked lines.
-  const [reword, setReword] = useState<RewordState>({ status: 'idle' });
-  const [chooseReword, setChooseReword] = useState(false);
-  const mayReword =
-    app.usesAccounts &&
-    detail !== null &&
-    ((detail.hasInternal && !unseparated) || (pasted !== null && unseparated && checked)) &&
-    !withheld &&
-    !sold &&
-    copyText.trim() !== '' &&
-    checks.every((c) => c.status !== 'fail');
-  // A reword of text that has since changed (the document re-read) is dropped.
-  const rewordText = reword.status === 'ready' && reword.from === copyText ? reword.text : null;
-  const rewordChecks: readonly CheckResult[] = rewordText === null ? [] : runChecks({ publicText: rewordText, hasInternal: true });
-  const rewordBlocked = rewordText === null ? null : rewordProblem(copyText, rewordText, rewordChecks);
-  const usingReword = mayReword && chooseReword && rewordText !== null && rewordBlocked === null;
-  const chosenText = usingReword ? rewordText : copyText;
-  const chosenChecks = usingReword ? rewordChecks : checks;
-
   const mine = posts.data && name ? postsOf(posts.data, { id, name }) : [];
   // Your own posts, and (v19) anyone's latest from the listing's detail: the later of the two.
   const ownLast = posts.data && name ? lastPostedOn(posts.data, { id, name }) : undefined;
@@ -246,14 +218,14 @@ function PropertyPage({ id }: { readonly id: string }) {
   const gate = copyGate({
     detail,
     problem,
-    copyText: chosenText,
+    copyText: copyText,
     sold,
     withheld,
     noDocument,
     unseparated,
     checked,
     hitLine,
-    checks: chosenChecks,
+    checks: checks,
     manager,
   });
   const canCopy = gate.kind === 'ready';
@@ -272,35 +244,16 @@ function PropertyPage({ id }: { readonly id: string }) {
     setCopying(true);
     setCopyError(null);
     try {
-      // The public text, or its checked reword, and nothing else: never the internal section, never a flagged line.
-      await app.platform.copyText(withCta ? withCallToAction(chosenText, detail.onRequest === true) : chosenText);
+      // The public text and nothing else: never the internal section, never a flagged line.
+      await app.platform.copyText(withCta ? withCallToAction(copyText, detail.onRequest === true) : copyText);
       setCopiedAt(manilaTime(app.now()));
       complete('copy-text');
-      notify(usingReword ? 'Copied the reword. Paste it into Facebook.' : 'Copied. Paste it into Facebook.');
+      notify('Copied. Paste it into Facebook.');
     } catch (err) {
       setCopyError(sentenceOf(err));
     } finally {
       setCopying(false);
     }
-  };
-
-  const askReword = async () => {
-    if (!mayReword || reword.status === 'asking') return;
-    const from = copyText;
-    setReword({ status: 'asking' });
-    try {
-      const text = await app.reword(from);
-      setReword({ status: 'ready', from, text });
-      setChooseReword(false);
-      setCopiedAt(null);
-    } catch (err) {
-      setReword({ status: 'failed', error: sentenceOf(err) });
-    }
-  };
-
-  const choose = (useIt: boolean) => {
-    setChooseReword(useIt);
-    setCopiedAt(null);
   };
 
   // An admin fixing a document with no separator: the marker to paste where its public text ends (AID-176).
@@ -363,20 +316,16 @@ function PropertyPage({ id }: { readonly id: string }) {
     }
   };
 
-  // The pasted text, used or taken back to change: each starts the checks and any reword afresh.
+  // The pasted text, used or taken back to change: each starts the checks afresh.
   const usePasted = () => {
     if (!draft.trim()) return;
     setPasted(draft);
     setChecked(false);
-    setReword({ status: 'idle' });
-    setChooseReword(false);
     setCopiedAt(null);
   };
   const changePasted = () => {
     setPasted(null);
     setChecked(false);
-    setReword({ status: 'idle' });
-    setChooseReword(false);
   };
 
   const openInDrive = async () => {
@@ -410,8 +359,6 @@ function PropertyPage({ id }: { readonly id: string }) {
   const checkId = useId();
   const textTitleId = useId();
   const photosTitleId = useId();
-  const choiceName = useId();
-  const rewordWhyId = useId();
 
   // ---- the screen --------------------------------------------------------------
 
@@ -446,6 +393,104 @@ function PropertyPage({ id }: { readonly id: string }) {
     );
   }
 
+  if (postNow) {
+    const postText = withCta && detail ? withCallToAction(copyText, detail.onRequest === true) : copyText;
+    const cta =
+      detail && !withheld && copyText.trim() !== '' ? (
+        <label className="post-text__cta meta">
+          <input type="checkbox" checked={withCta} onChange={(e) => setWithCta(e.target.checked)} />
+          <span>
+            End with a call to action <small>“{callToAction(copyText, detail.onRequest === true)}”</small>
+          </span>
+        </label>
+      ) : null;
+    const copied = () => {
+      setCopiedAt(manilaTime(app.now()));
+      complete('copy-text');
+    };
+    return (
+      <div className="page property post-now">
+        <BackLink to={backPaths[section]}>{backLabels[section]}</BackLink>
+        <header className="page-header property__header property__header--top">
+          <div className="property__heading">
+            <h1 className="page-header__title" tabIndex={-1}>
+              {name || 'Opening…'}
+            </h1>
+            {known ? <Facts property={known} checker={summary} /> : null}
+          </div>
+          <CheckStrip
+            checks={checks}
+            waiting={detail === null ? <Waiting>Waiting for the document…</Waiting> : withheld ? 'Run once the document is separated.' : undefined}
+          />
+        </header>
+
+        {sold ? (
+          <Notice tone="danger" title="Sold" className="property__sold">
+            Don’t post or log this listing.
+          </Notice>
+        ) : null}
+
+        {gate.kind === 'waiting' ? (
+          <Waiting>{gate.text}</Waiting>
+        ) : gate.kind !== 'ready' ? (
+          <Notice
+            tone={gate.kind === 'confirm' ? 'warn' : 'danger'}
+            title="Not ready to post"
+            action={
+              <Button size="small" onClick={() => navigate(paths.property(id), { state: location.state })}>
+                Open the listing
+              </Button>
+            }
+          >
+            {gate.kind === 'confirm' ? 'This document has no separator. Check it on the listing first.' : gate.text}
+          </Notice>
+        ) : mayFlyer && detail ? (
+          <PostNowFlyer detail={detail} text={copyText} postText={postText} onCopied={copied} extra={cta} />
+        ) : detail ? (
+          <section className="post-text post-text--ready post-now__text" aria-labelledby={textTitleId}>
+            <div className="post-text__head">
+              <div className="post-text__heading">
+                <h2 id={textTitleId} className="section-title">
+                  Posting text
+                </h2>
+                <p className="meta">{photos.length === 0 ? 'No photos, so no flyer.' : 'The flyer is made in the desktop app.'}</p>
+              </div>
+              <Button
+                ref={copyRef}
+                variant={copiedAt ? 'ghost' : 'primary'}
+                className="post-text__copy"
+                nudge={copiedAt === null}
+                busy={copying}
+                onClick={() => void copy()}
+              >
+                {copying ? 'Copying…' : 'Copy'}
+              </Button>
+            </div>
+            {cta}
+            <PostText
+              detail={detail}
+              withheld={withheld}
+              noDocument={noDocument}
+              blocked={false}
+              copyable
+              unseparated={unseparated}
+              flagged={flagged}
+              hitLine={hitLine?.index ?? null}
+            />
+          </section>
+        ) : null}
+
+        {copyError ? (
+          <Notice tone="danger" live>
+            {copyError}
+          </Notice>
+        ) : null}
+
+        <LogStep ref={linkRef} property={known ?? null} blocked={sold || problem !== undefined} primary={copiedAt !== null} section={section} postNow />
+      </div>
+    );
+  }
+
   const wholeDocument = detail !== null && !detail.hasInternal && manager && !unseparated;
   // The directory's "No separator line" is what the notice on the text already says.
   const issues = detail ? detail.issues.split(/\s+·\s+/).filter((i) => i.trim() !== '' && !(unseparated && /no separator/i.test(i))) : [];
@@ -463,8 +508,7 @@ function PropertyPage({ id }: { readonly id: string }) {
         </div>
         {id && name ? <HighlightControl propertyId={id} property={name} manager={manager} onRequest={Boolean(detail?.onRequest ?? summary?.onRequest)} /> : null}
         <CheckStrip
-          checks={chosenChecks}
-          note={usingReword ? 'On the reword' : undefined}
+          checks={checks}
           waiting={detail === null ? <Waiting>Waiting for the document…</Waiting> : withheld ? 'Run once the document is separated.' : undefined}
         />
       </header>
@@ -486,16 +530,6 @@ function PropertyPage({ id }: { readonly id: string }) {
                 </h2>
                 {wholeDocument ? <p className="meta">Not separated: may hold owner and commission details.</p> : null}
               </div>
-              {mayReword ? (
-                <Button
-                  className="post-text__reword"
-                  data-tour="listing-reword"
-                  busy={reword.status === 'asking'}
-                  onClick={() => void askReword()}
-                >
-                  {reword.status === 'asking' ? 'Rewording…' : rewordText !== null ? 'Reword again' : 'Reword'}
-                </Button>
-              ) : null}
               <Button
                 ref={copyRef}
                 variant={copiedAt ? 'ghost' : 'primary'}
@@ -548,7 +582,7 @@ function PropertyPage({ id }: { readonly id: string }) {
               <label data-tour="listing-cta" className="post-text__cta meta">
                 <input type="checkbox" checked={withCta} onChange={(e) => setWithCta(e.target.checked)} />
                 <span>
-                  End with a call to action <small>“{callToAction(chosenText, detail.onRequest === true)}”</small>
+                  End with a call to action <small>“{callToAction(copyText, detail.onRequest === true)}”</small>
                 </span>
               </label>
             ) : null}
@@ -593,66 +627,16 @@ function PropertyPage({ id }: { readonly id: string }) {
               </Notice>
             ) : null}
 
-            {mayReword && reword.status === 'failed' ? (
-              <Notice tone="warn" live title="No reword">
-                {reword.error}
-              </Notice>
-            ) : null}
-
-            {mayReword && rewordText !== null ? (
-              <div className="post-text__compare">
-                <fieldset className="post-text__choices">
-                  <legend className="post-text__sr">Which text Copy takes</legend>
-                  <div className={`post-text__option${usingReword ? '' : ' post-text__option--chosen'}`}>
-                    <label className="post-text__choice">
-                      <input type="radio" name={choiceName} checked={!usingReword} onChange={() => choose(false)} />
-                      Original
-                    </label>
-                    <PostText
-                      detail={detail}
-                      withheld={withheld}
-                      noDocument={noDocument}
-                      blocked={gate.kind === 'blocked'}
-                      copyable={canCopy && !usingReword}
-                      unseparated={unseparated}
-                      flagged={flagged}
-                      hitLine={hitLine?.index ?? null}
-                    />
-                  </div>
-                  <div className={`post-text__option${usingReword ? ' post-text__option--chosen' : ''}`}>
-                    <label className="post-text__choice">
-                      <input
-                        type="radio"
-                        name={choiceName}
-                        checked={usingReword}
-                        disabled={rewordBlocked !== null}
-                        aria-describedby={rewordBlocked !== null ? rewordWhyId : undefined}
-                        onChange={() => choose(true)}
-                      />
-                      Reword <span className="meta">by Claude</span>
-                    </label>
-                    <RewordText text={rewordText} copyable={canCopy && usingReword} blocked={rewordBlocked !== null} />
-                    {rewordBlocked !== null ? (
-                      <p id={rewordWhyId} className="post-text__reword-blocked">
-                        <Icon name="fail" size={18} />
-                        <span>Can’t be posted. {rewordBlocked} Post the original, or reword again.</span>
-                      </p>
-                    ) : null}
-                  </div>
-                </fieldset>
-              </div>
-            ) : (
-              <PostText
-                detail={detail}
-                withheld={withheld}
-                noDocument={noDocument}
-                blocked={gate.kind === 'blocked'}
-                copyable={canCopy}
-                unseparated={unseparated}
-                flagged={flagged}
-                hitLine={hitLine?.index ?? null}
-              />
-            )}
+            <PostText
+              detail={detail}
+              withheld={withheld}
+              noDocument={noDocument}
+              blocked={gate.kind === 'blocked'}
+              copyable={canCopy}
+              unseparated={unseparated}
+              flagged={flagged}
+              hitLine={hitLine?.index ?? null}
+            />
 
             {pasteable && pasted === null ? (
               <PasteBox
@@ -1112,25 +1096,6 @@ function PostText({
  * The part that is never posted, folded away under a warning, and where the cut
  * was made. Everyone may read it (D1); nobody can select or copy it.
  */
-/** Claude's reword, beside the original. Like it, not copied by hand until Copy may take it. */
-function RewordText({ text, copyable, blocked }: { readonly text: string; readonly copyable: boolean; readonly blocked: boolean }) {
-  const refuse = (event: ClipboardEvent) => {
-    if (!copyable) event.preventDefault();
-  };
-  return (
-    <div
-      className={`post-text__body post-text__body--reword${blocked ? ' post-text__body--blocked' : ''}`}
-      onCopy={refuse}
-      onCut={refuse}
-      tabIndex={0}
-      role="document"
-      aria-label={blocked ? 'Reword, blocked from copying' : 'Reword'}
-    >
-      {text}
-    </div>
-  );
-}
-
 function InternalSection({ detail }: { readonly detail: PropertyDetail }) {
   return (
     <details className="internal" onCopy={(e) => e.preventDefault()}>

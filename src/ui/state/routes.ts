@@ -8,6 +8,8 @@ export const paths = {
   find: '/find',
   property: (id: string) => `/property/${encodeURIComponent(id)}`,
   logPost: (id: string) => `/property/${encodeURIComponent(id)}/log`,
+  /** Post now (1.1.10): the listing as one page of flyer, one Copy and the log. */
+  postNow: (id: string) => `/property/${encodeURIComponent(id)}/post`,
   queue: '/queue',
   assign: '/assign',
   tracker: '/tracker',

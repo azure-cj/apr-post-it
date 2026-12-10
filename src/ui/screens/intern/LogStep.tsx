@@ -42,7 +42,9 @@ export const LogStep = forwardRef<HTMLInputElement, {
   /** This step holds the screen's one gold button (once the text is copied). */
   readonly primary: boolean;
   readonly section: NavKey;
-}>(function LogStep({ property, blocked, primary, section }, linkRef) {
+  /** On Post now (1.1.10): the next listing opens as Post now too. */
+  readonly postNow?: boolean;
+}>(function LogStep({ property, blocked, primary, section, postNow = false }, linkRef) {
   const app = useApp();
   const user = useUser();
   const notify = useNotify();
@@ -118,7 +120,7 @@ export const LogStep = forwardRef<HTMLInputElement, {
       type: property.category,
     };
     const moveOn = () => {
-      if (next) navigate(paths.property(next.id), { state: FROM_QUEUE });
+      if (next) navigate(postNow ? paths.postNow(next.id) : paths.property(next.id), { state: FROM_QUEUE });
       else navigate(section === 'queue' || !canManage(user) ? paths.queue : paths.find);
     };
     try {
