@@ -70,13 +70,6 @@ export interface Platform {
   copyImage(png: Uint8Array, name: string): Promise<void>;
 
   /**
-   * Post now's one Copy: the posting text and a PNG (the flyer) on the
-   * clipboard together, so one Ctrl+V can paste both. `name` ("Flyer") is for
-   * the message when it can't be copied.
-   */
-  copyPost(text: string, png: Uint8Array, name: string): Promise<void>;
-
-  /**
    * Save PNGs the page made into Downloads\APG Post-It\<property>, the folder
    * savePhotos uses. Each is named after its `name` (made safe as a photo's
    * is, always .png) and replaces a file of that name: a flyer made again is

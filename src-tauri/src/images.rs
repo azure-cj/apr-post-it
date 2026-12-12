@@ -7,8 +7,6 @@
 //!   be saved. Fetched exactly as `copy_photo` fetches it, turned upright,
 //!   scaled to 2000 px at most, and made a JPG whatever Drive had it as.
 //! - `copy_image`: a PNG the page made, onto the clipboard as an image.
-//! - `copy_post`: the posting text and a PNG the page made, onto the clipboard
-//!   together (`copy_post.rs`), for Post now's one Copy.
 //! - `save_images`: PNGs the page made, into the listing's photo folder,
 //!   replacing files of the same name: a flyer made again is the newest flyer,
 //!   not a copy.
@@ -26,7 +24,7 @@ use serde::Deserialize;
 use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::{AppHandle, Manager};
 
-use crate::{copy_photo, copy_post, hosts, names, photos};
+use crate::{copy_photo, hosts, names, photos};
 
 /// The longest side of a photo for the flyer, in pixels: more than a 1080 ×
 /// 1350 page needs, even for a photo cropped to fill it.
@@ -67,31 +65,6 @@ pub async fn copy_image(app: AppHandle, request: Request<'_>) -> Result<(), Stri
     copy_photo::put_on_clipboard(&app, pixels, &name)
 }
 
-/// Puts the posting text and one PNG on the clipboard together. Sent framed:
-/// `{"name":"Flyer","text":"WAREHOUSE FOR SALE…"}`, then the PNG.
-#[tauri::command]
-pub async fn copy_post(request: Request<'_>) -> Result<(), String> {
-    let unreadable = |why: String| format!("Could not copy the post: {why}.");
-    let body = body_of(&request).map_err(unreadable)?;
-    let (PostHead { name, text }, png) = unframe::<PostHead>(&body).map_err(unreadable)?;
-    if text.trim().is_empty() {
-        return Err("Could not copy the post: there is no posting text.".to_string());
-    }
-    if photos::sniff(png) != Some("png") {
-        return Err(format!("Could not copy \"{name}\": it is not a PNG image."));
-    }
-    let png = png.to_vec();
-    tauri::async_runtime::spawn_blocking(move || {
-        let failed = |why: String| format!("Could not copy \"{name}\": {why}.");
-        let pixels = copy_photo::pixels_of(&png, copy_photo::MAX_SIDE).map_err(failed)?;
-        let png = copy_post::png_of(&pixels).map_err(failed)?;
-        let dib = copy_post::dib_of(&pixels);
-        copy_post::put(&text, &dib, &png).map_err(|why| format!("Could not put the post on the clipboard: {why}."))
-    })
-    .await
-    .map_err(|e| format!("Could not copy the post: {e}."))?
-}
-
 /// Saves PNGs into `<Downloads>\APG Post-It\<listing>\` and answers with that
 /// folder. Sent framed: `{"property":"Lot 7","images":[{"name":"Flyer 1.png",
 /// "size":123456},…]}`, then each PNG in that order.
@@ -113,12 +86,6 @@ pub async fn save_images(app: AppHandle, request: Request<'_>) -> Result<String,
 #[derive(Debug, Deserialize)]
 struct CopyHead {
     name: String,
-}
-
-#[derive(Debug, Deserialize)]
-struct PostHead {
-    name: String,
-    text: String,
 }
 
 #[derive(Debug, Deserialize)]

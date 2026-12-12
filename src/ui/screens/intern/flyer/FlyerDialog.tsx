@@ -84,6 +84,8 @@ function FlyerMaker(props: MakerProps) {
   const mapOn = withMap && !poster;
   const [maps, setMaps] = useState<Partial<Record<FlyerLook, MapState>>>({});
   const [status, setStatus] = useState<Status>(null);
+  // Post now's Copy: the text first, then the picture.
+  const [step, setStep] = useState<'text' | 'picture'>('text');
   const [working, setWorking] = useState<'copy' | 'save' | null>(null);
   const busy = working !== null;
   const copyRef = useRef<HTMLButtonElement>(null);
@@ -259,32 +261,29 @@ function FlyerMaker(props: MakerProps) {
     }
   };
 
-  // Post now: the text and the page shown, onto the clipboard together.
-  const copyPost = async () => {
+  // Post now copies in two steps, the text and then the picture: Facebook's
+  // post box keeps only the picture when one paste holds both.
+  const thing = poster ? 'poster' : shown > 0 ? `page ${shown + 1}` : 'flyer';
+  const copyStep = async () => {
     if (busy || !post || chosenLook === null) return;
     setWorking('copy');
-    setStatus({ tone: 'busy', text: poster ? 'Making the poster…' : `Making page ${shown + 1}…` });
     try {
-      const [png] = await render(shown);
-      await app.platform.copyPost(post.postText, png!, poster ? 'Poster' : 'Flyer');
-      setStatus({ tone: 'ok', text: `Text and ${poster ? 'poster' : 'flyer'} copied. Paste them into Facebook with Ctrl+V.` });
-      post.onCopied();
+      if (step === 'text') {
+        await app.platform.copyText(post.postText);
+        post.onCopied();
+        setStep('picture');
+        setStatus({ tone: 'ok', text: `Text copied. Paste it into Facebook, then copy the ${thing}.` });
+      } else {
+        setStatus({ tone: 'busy', text: poster ? 'Making the poster…' : `Making page ${shown + 1}…` });
+        const [png] = await render(shown);
+        await app.platform.copyImage(png!, poster ? 'Poster' : shown > 0 ? `Page ${shown + 1}` : 'Flyer');
+        setStep('text');
+        setStatus({ tone: 'ok', text: `${thing[0]!.toUpperCase()}${thing.slice(1)} copied. Paste it into the same post.` });
+      }
     } catch (err) {
       setStatus({ tone: 'fail', text: sentenceOf(err) });
     } finally {
       setWorking(null);
-    }
-  };
-
-  // When Facebook takes only the picture: the text again, on its own.
-  const copyTextOnly = async () => {
-    if (busy || !post) return;
-    try {
-      await app.platform.copyText(post.postText);
-      setStatus({ tone: 'ok', text: 'Text copied. Paste it into Facebook with Ctrl+V.' });
-      post.onCopied();
-    } catch (err) {
-      setStatus({ tone: 'fail', text: sentenceOf(err) });
     }
   };
 
@@ -338,7 +337,7 @@ function FlyerMaker(props: MakerProps) {
         ),
       };
 
-  // Post now: one Copy for the text and the picture, once a design is picked.
+  // Post now: one button, Copy text and then Copy flyer, once a design is picked.
   const postBar = post ? (
     <div className="flyer__postbar">
       <div className="flyer__postbar-actions">
@@ -346,22 +345,24 @@ function FlyerMaker(props: MakerProps) {
           ref={copyRef}
           variant="primary"
           nudge={chosenLook !== null}
-          onClick={() => void copyPost()}
+          onClick={() => void copyStep()}
           busy={working === 'copy'}
-          disabled={chosenLook === null || picked.length === 0 || busy}
+          disabled={chosenLook === null || (step === 'picture' && picked.length === 0) || busy}
         >
-          {working === 'copy' ? 'Copying…' : 'Copy'}
+          {working === 'copy' ? 'Copying…' : step === 'text' ? 'Copy text' : `Copy ${thing}`}
         </Button>
-        <Button variant="link" onClick={() => void copyTextOnly()} disabled={busy}>
-          Copy text only
-        </Button>
+        {step === 'picture' ? (
+          <Button variant="link" onClick={() => { setStep('text'); setStatus(null); }} disabled={busy}>
+            Copy the text again
+          </Button>
+        ) : null}
       </div>
       <p className="flyer__safe meta">
         {chosenLook === null
-          ? 'Pick a design. Copy then takes the posting text and the flyer together.'
-          : shown > 0
-            ? `Copy takes the posting text and page ${shown + 1}.`
-            : `Copy takes the posting text and the ${poster ? 'poster' : 'flyer'}. Paste both with Ctrl+V.`}
+          ? 'Pick a design. Then copy the text, paste it, and copy the flyer.'
+          : step === 'text'
+            ? 'Step 1 of 2: copy the text and paste it into Facebook.'
+            : `Step 2 of 2: copy the ${thing} and paste it into the same post.`}
       </p>
       {post.extra}
       <details className="flyer__text">

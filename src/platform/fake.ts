@@ -128,8 +128,6 @@ export interface FakePlatform extends Platform {
   readonly photosRead: readonly string[];
   /** Every image copied to the clipboard, oldest first. */
   readonly copiedImages: readonly FakeImage[];
-  /** Every Post now copy, the text with its picture, oldest first. */
-  readonly copiedPosts: readonly { readonly text: string; readonly image: FakeImage }[];
   /** Every saveImages call, oldest first, including those that failed. */
   readonly imageSaves: readonly FakeImageSave[];
   /** Every notification shown, oldest first. */
@@ -217,7 +215,6 @@ export function createFakePlatform(options: FakePlatformOptions = {}): FakePlatf
   const copiedPhotos: string[] = [];
   const photosRead: string[] = [];
   const copiedImages: FakeImage[] = [];
-  const copiedPosts: { text: string; image: FakeImage }[] = [];
   const imageSaves: FakeImageSave[] = [];
   const opened: string[] = [];
   const installed: string[] = [];
@@ -278,7 +275,6 @@ export function createFakePlatform(options: FakePlatformOptions = {}): FakePlatf
     copiedPhotos,
     photosRead,
     copiedImages,
-    copiedPosts,
     imageSaves,
     opened,
     posts,
@@ -356,13 +352,6 @@ export function createFakePlatform(options: FakePlatformOptions = {}): FakePlatf
       await begin('copyImage');
       if (!isPng(png)) throw new UserFacingError(`Could not copy "${name}": it is not a PNG image.`);
       copiedImages.push({ name, png: png.slice() });
-    },
-
-    async copyPost(text, png, name) {
-      await begin('copyPost');
-      if (text.trim() === '') throw new UserFacingError('Could not copy the post: there is no posting text.');
-      if (!isPng(png)) throw new UserFacingError(`Could not copy "${name}": it is not a PNG image.`);
-      copiedPosts.push({ text, image: { name, png: png.slice() } });
     },
 
     async saveImages(property, images) {

@@ -168,10 +168,6 @@ export function createBrowserPlatform(options: BrowserPlatformOptions = {}): Pla
       throw new UserFacingError('Copying an image works in the desktop app.');
     },
 
-    async copyPost() {
-      throw new UserFacingError('Copying the text and the flyer works in the desktop app.');
-    },
-
     async saveImages() {
       throw new UserFacingError('Saving images works in the desktop app.');
     },
