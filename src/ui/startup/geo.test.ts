@@ -122,8 +122,8 @@ describe('the greeting', () => {
   });
 
   it('dates the day in Manila, whatever the zone of this PC', () => {
-    expect(longDay(at('2026-11-01T00:30:00'))).toBe('Sunday, 1 November'); // still 31 Oct in UTC
-    expect(longDay(at('2026-10-31T10:00:00'))).toBe('Saturday, 31 October');
+    expect(longDay(at('2026-11-01T00:30:00'))).toBe('Sunday, November 1'); // still 31 Oct in UTC
+    expect(longDay(at('2026-10-31T10:00:00'))).toBe('Saturday, October 31');
   });
 });
 

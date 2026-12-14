@@ -44,7 +44,7 @@
 .viewer__img {
   max-width: 100%;
   /* The bar above and the gap below are taken out of the window's height. */
-  max-height: calc(100vh - 56px - var(--space-20));
+  max-height: calc(calc(100vh / var(--zoom, 1)) - 56px - var(--space-20));
   border-radius: var(--radius-chip);
   object-fit: contain;
   pointer-events: auto;

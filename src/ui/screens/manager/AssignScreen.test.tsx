@@ -119,42 +119,101 @@ const queueNames = () =>
   Array.from(document.querySelectorAll('.assign-queue .queue-row__name')).map((n) => n.textContent);
 const groupNames = (name: string) =>
   Array.from(screen.getByRole('region', { name }).querySelectorAll('.queue-row__name')).map((n) => n.textContent);
-const listNames = () =>
-  Array.from(document.querySelectorAll('.lib__list .lib-row__name')).map((n) => n.textContent?.replace("Can't add: ", ''));
+/** A library row's listing name, without the words read only to screen readers or the holder after it. */
+const rowName = (li: Element) =>
+  Array.from(li.querySelector('.lib-row__name')?.childNodes ?? [])
+    .filter((n) => n.nodeType === Node.TEXT_NODE)
+    .map((n) => n.textContent)
+    .join('');
+const listNames = () => Array.from(document.querySelectorAll('.lib__list .lib-row')).map(rowName);
 const libRow = (name: string) =>
-  Array.from(document.querySelectorAll('.lib__list .lib-row')).find((li) => li.querySelector('.lib-row__name')?.textContent?.endsWith(name)) as HTMLElement;
-const chip = (name: RegExp | string) => within(screen.getByRole('group', { name: 'Category' })).getByRole('button', { name });
-const weekShown = () => document.querySelector('.week-picker__label')?.textContent;
-/** Step one says which week, and offers no other (1.1.10). */
-const thisWeek = () => document.querySelector('.assign__this-week')?.textContent;
+  Array.from(document.querySelectorAll('.lib__list .lib-row')).find((li) => rowName(li) === name) as HTMLElement;
+/** A Not shared row's ✕: "Remove Sta. Rosa Lot 22, 2 of 2". */
+const removeButton = (name: string) => screen.queryByRole('button', { name: (n) => n.startsWith(`Remove ${name}, `) });
+/** Step one's only week: the This week chip in the header (by request, 3 Dec). */
+const thisWeek = () => screen.getByRole('button', { name: 'This week' });
+/** Step two's switch under the agent's name: This week / Next week (by request, 7 Dec). */
+const weekRadio = (name: RegExp) => screen.getByRole('radio', { name }) as HTMLInputElement;
+const agentCards = () =>
+  within(screen.getByRole('list', { name: 'Agents' }))
+    .getAllByRole('button')
+    .filter((b) => b.classList.contains('assign-pick__card'));
+const cardNames = () => agentCards().map((c) => c.querySelector('.assign-pick__name')?.textContent);
+/** The ✕ that closes an agent's queue, back to everyone's cards. */
+const closeQueue = (name = JAN) => screen.getByRole('button', { name: `Close ${name}'s queue` });
 
-/** The filters are chips in the open, under the search. */
-const filterChip = (name: string) => within(screen.getByRole('group', { name: 'Show only' })).getByRole('button', { name: new RegExp(`^${name}`) });
+/** The Type menu beside the Listings title: the categories, then "Show only" (by request, 4 Dec). */
+async function openType() {
+  if (!screen.queryByRole('group', { name: 'Type' })) await userEvent.click(screen.getByRole('button', { name: /^Type/ }));
+}
+const typeItem = (name: RegExp) => within(screen.getByRole('group', { name: 'Type' })).getByRole('button', { name });
+/** Picks a category; the menu closes on its own. */
+async function pickType(name: RegExp) {
+  await openType();
+  await userEvent.click(typeItem(name));
+}
+const filterBox = (name: string) =>
+  within(screen.getByRole('group', { name: 'Show only' })).getByRole('checkbox', { name: new RegExp(`^${name}`) }) as HTMLInputElement;
 async function filter(name: string) {
-  await userEvent.click(filterChip(name));
+  await openType();
+  await userEvent.click(filterBox(name));
 }
 
+/** How long after a change the queue saves itself (AssignScreen's AUTOSAVE_MS). */
+const AUTOSAVE_MS = 800;
+
+/**
+ * Fake timers, so the auto-save waits until told. userEvent can't run under them here (Testing
+ * Library drains each action with a setTimeout it only advances under Jest), so these tests
+ * press with fireEvent instead.
+ */
+function fakeClock() {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+}
+/** A click as a person makes it: focus first, then the click. */
+function press(el: HTMLElement) {
+  act(() => el.focus());
+  fireEvent.click(el);
+}
+async function tick(ms: number) {
+  await act(async () => {
+    vi.advanceTimersByTime(ms);
+  });
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 afterEach(cleanup);
 
-describe('Assign, step one: the interns this week', () => {
-  it('shows each intern with the week’s progress and one word, those behind first', async () => {
+describe('Assign, step one: the agents this week', () => {
+  it('shows each agent with the week’s posts against the goal, most posts first', async () => {
     const onInternChange = vi.fn();
     render(<Harness intern={null} onInternChange={onInternChange} />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Assign');
-    expect(thisWeek()).toBe('This week');
+    // Only this week, and its due date, in the header (by request, 3 Dec).
+    expect(thisWeek().getAttribute('aria-pressed')).toBe('true');
+    expect(document.querySelector('.assign__due')?.textContent).toBe('Due Fri Oct 30');
 
-    const cards = within(screen.getByRole('list', { name: 'Agents' })).getAllByRole('button').filter((b) => b.classList.contains('assign-pick__card'));
-    expect(cards.map((c) => c.querySelector('.assign-pick__name')?.textContent)).toEqual([JAN, MIKA, DANA, BEA]);
-    expect(cards.map((c) => c.querySelector('.pill')?.textContent ?? c.querySelector('.assign-pick__none-word')?.textContent)).toEqual(['Behind', 'Not started', 'Done', 'No queue']);
+    // Most posts this week first, then the rest with a queue, then no queue (by request, 4 Dec).
+    const cards = agentCards();
+    expect(cardNames()).toEqual([JAN, MIKA, DANA, BEA]);
+    // A dot says how the week goes; a card with no queue says so.
+    expect(
+      cards.map((c) => c.querySelector('.assign-pick__dot')?.getAttribute('title') ?? c.querySelector('.assign-pick__none-word')?.textContent),
+    ).toEqual(['18 to go this week','No posts this week', 'No posts this week', 'No queue']);
     // Their posts that week against the weekly goal of 20 (1.1.10): Ortigas posted, Lot 7 pending.
     expect(cards[0]?.querySelector('.assign-pick__count')?.textContent).toContain('2 / 20');
     expect(cards[2]?.querySelector('.assign-pick__count')?.textContent).toContain('0 / 20');
     // Nothing else is said on a card.
     expect(cards[0]?.textContent).not.toMatch(/FB|not shared|today/i);
+    // The grid ends in faint filler cells: 4 cards, then 2 to finish a row of 3.
+    expect(document.querySelectorAll('.assign-pick__filler--c3')).toHaveLength(2);
 
     await userEvent.click(cards[0]!);
     expect(onInternChange).toHaveBeenCalledWith(JAN);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(JAN);
+    expect(screen.getByRole('heading', { level: 1, name: JAN })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: `${JAN}'s queue` })).toBeTruthy();
   });
 
   it('sorts every status: behind, not started, missed, on track, done, then no queue', () => {
@@ -174,15 +233,29 @@ describe('Assign, step one: the interns this week', () => {
     expect(cardOrder(rows).map(cardStatus)).toEqual(['behind', 'not-started', 'missed', 'on-track', 'done', 'no-queue']);
   });
 
-  it('with no agents, still says so, above the admins (D31)', () => {
+  it('locks an agent at the week’s goal with Done, and one past the cap with a warning', async () => {
+    // Mika: 20 posts this week, the goal. Bea: 31, past the cap of 30.
+    const many = (who: string, n: number) =>
+      Array.from({ length: n }, (_, i) => ({ ...post('2026-10-26', `TEST Listing ${i}`, `t${i}`, 'Posted', 100 + i), postedBy: who }));
+    const onInternChange = vi.fn();
+    render(<Harness intern={null} onInternChange={onInternChange} posts={[...POSTS, ...many(MIKA, 20), ...many(BEA, 31)]} />);
+    expect(cardNames()).toEqual([BEA, MIKA, JAN, DANA]);
+    const card = (name: string) => agentCards().find((c) => c.querySelector('.assign-pick__name')?.textContent === name)!;
+    expect(card(MIKA).getAttribute('aria-disabled')).toBe('true');
+    expect(card(MIKA).querySelector('.assign-pick__done')?.textContent).toContain('Done');
+    expect(card(BEA).getAttribute('aria-disabled')).toBe('true');
+    expect(card(BEA).querySelector('.assign-pick__over')?.textContent).toContain('Warning: stop posting, might get flagged');
+    expect(card(JAN).getAttribute('aria-disabled')).toBeNull();
+    // Locked: not opened until the week resets.
+    await userEvent.click(card(MIKA));
+    expect(onInternChange).not.toHaveBeenCalled();
+  });
+
+  it('with no agents, says so, and shows no admins on Assign (D31; agents only, by request, 3 Dec)', () => {
     render(<Harness intern={null} interns={[]} admins={['Ana Reyes']} me="Ana Reyes" />);
     const agents = screen.getByRole('heading', { level: 2, name: 'Agents' });
-    expect(agents.nextElementSibling?.textContent).toBe('No agents yet. Add them in Settings → Team.');
-    const admins = screen.getByRole('list', { name: 'Admins' });
-    expect(agents.compareDocumentPosition(admins) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const cards = within(admins).getAllByRole('button').filter((b) => b.classList.contains('assign-pick__card'));
-    expect(cards.map((c) => c.querySelector('.assign-pick__name')?.textContent)).toEqual(['Ana Reyes']);
-    expect(cards[0]?.querySelector('.assign-pick__you')?.textContent).toBe('You');
+    expect(agents.closest('.assign-pick__group')?.querySelector('.assign__quiet')?.textContent).toBe('No agents yet. Add them in Settings → Team.');
+    expect(screen.queryByRole('list', { name: 'Admins' })).toBeNull();
 
     // Nobody at all: the empty state.
     cleanup();
@@ -194,7 +267,9 @@ describe('Assign, step one: the interns this week', () => {
   it("signed in by account, says to add agents on Alpha Listing Hub's People screen", () => {
     render(<Harness intern={null} interns={[]} admins={['Ana Reyes']} managedInHub />);
     const agents = screen.getByRole('heading', { level: 2, name: 'Agents' });
-    expect(agents.nextElementSibling?.textContent).toBe("No agents yet. Add them on Alpha Listing Hub's People screen.");
+    expect(agents.closest('.assign-pick__group')?.querySelector('.assign__quiet')?.textContent).toBe(
+      "No agents yet. Add them on Alpha Listing Hub's People screen.",
+    );
 
     cleanup();
     render(<Harness intern={null} interns={[]} managedInHub />);
@@ -209,12 +284,30 @@ describe('Assign, step one: the interns this week', () => {
     expect(screen.queryByRole('button', { name: 'Week before' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Next week' })).toBeNull();
     await waitFor(() => expect(onWeekChange).toHaveBeenCalledWith(WEEK));
-    const cards = within(screen.getByRole('list', { name: 'Agents' })).getAllByRole('button').filter((b) => b.classList.contains('assign-pick__card'));
-    expect(cards[0]?.querySelector('.pill')?.textContent).toBe('Behind');
+    expect(thisWeek().getAttribute('aria-pressed')).toBe('true');
+    expect(agentCards()[0]?.querySelector('.assign-pick__count')?.textContent).toContain('2 / 20');
+  });
+
+  it('Select puts a box on each card; once one is ticked, Select all, a count and Fill queues', async () => {
+    render(<Harness intern={null} onSaveQueues={vi.fn(async () => undefined) as unknown as AssignScreenProps['onSaveQueues']} />);
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Fill queues' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Select' }));
+    // While selecting, a card's click ticks it rather than open the queue.
+    await userEvent.click(agentCards()[0]!);
+    expect((screen.getByRole('checkbox', { name: `Select ${JAN} for Fill queues` }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('1 selected')).toBeTruthy();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select all' }));
+    expect(screen.getByText('4 selected')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Fill queues' })).toBeTruthy();
+    // Cancel puts the boxes away and clears them.
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('checkbox')).toBeNull();
   });
 });
 
-describe('Assign, the week picker and the link', () => {
+describe('Assign, the week switch and the link', () => {
   function Spy({ onPath }: { onPath: (path: string) => void }) {
     const location = useLocation();
     onPath(location.pathname + location.search);
@@ -250,23 +343,24 @@ describe('Assign, the week picker and the link', () => {
     // Wednesday 28 Oct, 10:00 in Manila.
     const path = renderShell(Date.parse('2026-10-28T02:00:00Z'));
     const list = await screen.findByRole('list', { name: 'Agents' });
-    expect(thisWeek()).toBe('This week');
+    expect(thisWeek().getAttribute('aria-pressed')).toBe('true');
+    expect(await screen.findByText('Due Fri Oct 30')).toBeTruthy();
 
     await userEvent.click(await within(list).findByRole('button', { name: new RegExp(`^${janUser.name}`) }));
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(janUser.name);
+    expect(screen.getByRole('heading', { level: 1, name: janUser.name })).toBeTruthy();
     expect(new URLSearchParams(path().split('?')[1]).get('intern')).toBe(janUser.name);
     expect(week(path())).toBe(WEEK);
-    expect(screen.getByText('Due Fri 30 Oct')).toBeTruthy();
+    expect(weekRadio(/^This week/).checked).toBe(true);
 
-    // The next queue starts the Monday after this one's deadline, for 1 week (1.1.10).
-    await userEvent.click(screen.getByRole('button', { name: 'Queue after' }));
+    // Next week: the queue after this one, from the Monday after its deadline (by request, 7 Dec).
+    await userEvent.click(weekRadio(/^Next week/));
     expect(week(path())).toBe(NEXT_WEEK);
-    expect(weekShown()).toBe('2–6 Nov');
-    expect(screen.getByText('New · starts Mon 2 Nov · due Fri 6 Nov')).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'Queue before' }));
+    expect(weekRadio(/^Next week/).checked).toBe(true);
+    await userEvent.click(weekRadio(/^This week/));
     expect(week(path())).toBe(WEEK);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Everyone' }));
+    await userEvent.click(closeQueue(janUser.name));
+    await waitFor(() => expect(screen.queryByRole('heading', { level: 1, name: janUser.name })).toBeNull());
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Assign');
     expect(path()).not.toContain('intern=');
     expect(week(path())).toBe(WEEK);
@@ -276,7 +370,7 @@ describe('Assign, the week picker and the link', () => {
     // Saturday 31 Oct, 10:00 in Manila.
     const path = renderShell(Date.parse('2026-10-31T02:00:00Z'));
     await screen.findByRole('list', { name: 'Agents' });
-    expect(thisWeek()).toBe('This week');
+    expect(thisWeek().getAttribute('aria-pressed')).toBe('true');
     // The link names no week: the shell's own is the coming one.
     expect(week(path()) ?? NEXT_WEEK).toBe(NEXT_WEEK);
   });
@@ -306,10 +400,10 @@ describe('Assign, the week picker and the link', () => {
     await waitFor(() => expect(new URLSearchParams(path().split('?')[1]).get('page')).toBeNull());
     expect(listNames()[0]).toBe('Marikina Warehouse 01');
 
-    // Another queue starts at the first page too.
+    // Another week's queue starts at the first page too.
     await userEvent.click(within(screen.getByRole('navigation', { name: 'Pages' })).getByRole('button', { name: 'Page 2' }));
     expect(new URLSearchParams(path().split('?')[1]).get('page')).toBe('2');
-    await userEvent.click(screen.getByRole('button', { name: 'Queue after' }));
+    await userEvent.click(weekRadio(/^Next week/));
     expect(new URLSearchParams(path().split('?')[1]).get('page')).toBeNull();
   });
 
@@ -317,24 +411,28 @@ describe('Assign, the week picker and the link', () => {
     const at = `/assign?intern=${encodeURIComponent(janUser.name)}&date=2026-10-21`;
     renderShell(Date.parse('2026-10-28T02:00:00Z'), at);
     await screen.findByRole('heading', { level: 1, name: janUser.name });
-    expect(weekShown()).toBe('19–23 Oct');
-    expect(screen.getByText('Ended Fri 23 Oct')).toBeTruthy();
+    // Jan's queue of Oct 19–23, over: read only, and neither This week nor Next week.
+    await waitFor(() => expect(document.querySelector('.assign-review__sum')?.textContent).toBe('1 posted · 0 missed'));
+    expect(weekRadio(/^This week/).checked).toBe(false);
+    expect(weekRadio(/^Next week/).checked).toBe(false);
   });
 });
 
 describe('Assign, step two: the library by category', () => {
-  it('counts what can go in, per category, and filters by tab and the Filter menu', async () => {
+  it('counts what can go in, per category, and filters by the Type menu', async () => {
     render(<Harness />);
-    expect(screen.getByText('Due Fri 30 Oct')).toBeTruthy();
     // Lot 12 and Sta. Rosa are Jan's this week; Casa Amara is free. Seaside is Mika's.
     // 1.1.9: Lot 7 and Ortigas Office, posted yesterday, count too: nothing waits between posts.
-    expect(chip(/^All/).textContent).toContain('8');
-    expect(chip(/Warehouse/).textContent).toContain('3');
-    expect(chip(/Condo/).textContent).toContain('4');
-    expect(chip(/Office space/).textContent).toContain('1');
+    await openType();
+    expect(typeItem(/^All/).textContent).toContain('8');
+    expect(typeItem(/^Warehouse/).textContent).toContain('3');
+    expect(typeItem(/^Condo/).textContent).toContain('4');
+    expect(typeItem(/^Office space/).textContent).toContain('1');
 
-    await userEvent.click(chip(/Warehouse/));
-    expect(chip(/Warehouse/).getAttribute('aria-pressed')).toBe('true');
+    await userEvent.click(typeItem(/^Warehouse/));
+    // Picking one closes the menu, and its button shows the pick.
+    expect(screen.queryByRole('group', { name: 'Type' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Type: Warehouse' })).toBeTruthy();
     // Never posted first, then the longest since posted. Last week's missed ones are free again.
     expect(listNames()).toEqual(['Meycauayan Warehouse B', 'Calamba Warehouse C', 'Valenzuela Warehouse A']);
     expect(libRow('Calamba Warehouse C').textContent).toContain('Posted 27 days ago');
@@ -342,9 +440,9 @@ describe('Assign, step two: the library by category', () => {
 
     await filter('Due for repost');
     expect(listNames()).toEqual(['Calamba Warehouse C']);
-    expect(filterChip('Due for repost').getAttribute('aria-pressed')).toBe('true');
+    expect(filterBox('Due for repost').checked).toBe(true);
     // Each filter says how many it would show in the category picked.
-    expect(filterChip('Due for repost').textContent).toContain('1');
+    expect(filterBox('Due for repost').closest('label')?.textContent).toContain('1');
     await filter('Due for repost');
     await filter('Never posted');
     expect(listNames()).toEqual(['Meycauayan Warehouse B']);
@@ -359,10 +457,10 @@ describe('Assign, step two: the library by category', () => {
     expect(queueNames()).toContain('Meycauayan Warehouse B');
   });
 
-  it('pages the library ten at a time, back to page 1 on a new tab, search or filter', async () => {
+  it('pages the library ten at a time, back to page 1 on a new type, search or filter', async () => {
     const many = Array.from({ length: 23 }, (_, i) => listing(`m${i}`, `Marikina Warehouse ${String(i + 1).padStart(2, '0')}`, 'WAREHOUSE'));
     render(<Harness properties={[...LIBRARY, ...many]} />);
-    await userEvent.click(chip(/Warehouse/));
+    await pickType(/^Warehouse/);
     expect(listNames()).toHaveLength(10);
     const nav = () => screen.getByRole('navigation', { name: 'Pages' });
     expect(nav().closest('.pagination')!.textContent).toContain('1–10 of 26');
@@ -387,46 +485,64 @@ describe('Assign, step two: the library by category', () => {
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search listings' }), 'warehouse');
     expect(listNames()[0]).toBe('Marikina Warehouse 01');
     await userEvent.click(within(nav()).getByRole('button', { name: 'Next page' }));
-    await userEvent.click(chip(/^All/));
+    await pickType(/^All/);
     expect(within(nav()).getByRole('button', { name: 'Page 1' }).getAttribute('aria-current')).toBe('page');
 
     // Ten or fewer: a count, no pages.
-    await userEvent.click(chip(/Office space/));
+    await userEvent.clear(screen.getByRole('searchbox', { name: 'Search listings' }));
+    await pickType(/^Office space/);
     expect(screen.queryByRole('navigation', { name: 'Pages' })).toBeNull();
   });
 
-  it('searches within the tab', async () => {
+  it('searches within the type picked', async () => {
     render(<Harness />);
-    await userEvent.click(chip(/Condo/));
+    await pickType(/^Condo/);
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search listings' }), 'casa');
     expect(listNames()).toEqual(['Casa Amara House & Lot']);
     expect(libRow('Casa Amara House & Lot').textContent).toContain('Tagaytay · 320 sqm');
   });
 
-  it('hides what can’t go in, and shows it greyed with the reason on request, without an Add', async () => {
+  it('hides what can’t go in, and shows it greyed with why for a search, without an Add', async () => {
     render(<Harness />);
     expect(listNames()).not.toContain('Seaside Residences 2BR');
     expect(listNames()).not.toContain('Alabang Office 3F');
     // Started this week, so in the queue: it says so rather than hiding.
     expect(screen.getByRole('button', { name: 'Verdant Hills Lot 7, in the queue' })).toBeTruthy();
+    // No Unavailable filter any more (by request, 4 Dec): a search shows them.
+    await openType();
+    expect(within(screen.getByRole('group', { name: 'Show only' })).queryByRole('checkbox', { name: /^Unavailable/ })).toBeNull();
 
-    await filter('Unavailable');
-    expect(libRow('Seaside Residences 2BR').textContent).toContain('With Mika, 26–30 Oct');
-    expect(libRow('BGC Office 18F').textContent).toContain('With Mika, 26–30 Oct');
-    expect(libRow('Alabang Office 3F').textContent).toContain("In Dana's queue");
-    expect(libRow('Kapitolyo Retail').textContent).toContain('Sold');
-    expect(libRow('Makati Retail').textContent).toContain('No separator');
-    for (const name of ['Seaside Residences 2BR', 'BGC Office 18F', 'Alabang Office 3F', 'Kapitolyo Retail']) {
+    const search = screen.getByRole('searchbox', { name: 'Search listings' });
+    const off = (name: string) => {
+      expect(removeButton(name)).toBeNull();
       expect(screen.queryByRole('button', { name: `Add ${name}` })).toBeNull();
       expect(libRow(name).classList.contains('lib-row--off')).toBe(true);
-    }
+    };
+    await userEvent.type(search, 'office');
+    // Held by another agent: their name after the listing's.
+    expect(libRow('BGC Office 18F').querySelector('.lib-row__holder')?.textContent).toContain('Mika');
+    expect(libRow('Alabang Office 3F').querySelector('.lib-row__holder')?.textContent).toContain('Dana');
+    off('BGC Office 18F');
+    off('Alabang Office 3F');
+
+    await userEvent.clear(search);
+    await userEvent.type(search, 'seaside');
+    expect(libRow('Seaside Residences 2BR').querySelector('.lib-row__holder')?.textContent).toContain('Mika');
+    off('Seaside Residences 2BR');
+
+    await userEvent.clear(search);
+    await userEvent.type(search, 'retail');
+    expect(libRow('Kapitolyo Retail').textContent).toContain('Sold');
+    expect(libRow('Makati Retail').textContent).toContain('No separator');
+    off('Kapitolyo Retail');
+    off('Makati Retail');
   });
 });
 
 describe('Assign, quick fill', () => {
   it('offers the week’s target, from the chosen category, tinted, with Undo', async () => {
     render(<Harness settings={{ cooldownDays: 7, repostDueDays: 14, perWeek: 2 }} />);
-    await userEvent.click(chip(/Warehouse/));
+    await pickType(/^Warehouse/);
     await userEvent.click(screen.getByRole('button', { name: 'Add 26 from Warehouse' }));
 
     // A week's 20 asked for: every free warehouse goes in, and it says that is all.
@@ -440,8 +556,9 @@ describe('Assign, quick fill', () => {
 
   it('fills the queue up to 30, with no number to change (1.1.10)', () => {
     render(<Harness />);
-    // 4 queued, posted ones too: Add puts in the 26 left.
-    expect(screen.getByRole('button', { name: 'Add 26' })).toBeTruthy();
+    // 4 queued, posted ones too: Add puts in the 26 left. It reads just "Add".
+    const add = screen.getByRole('button', { name: 'Add 26' });
+    expect(add.textContent).toBe('Add');
     expect(screen.queryByRole('button', { name: 'More' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Fewer' })).toBeNull();
   });
@@ -450,7 +567,7 @@ describe('Assign, quick fill', () => {
     const onFill = vi.fn();
     render(<QuickFill count={0} scope="All" onFill={onFill} disabled={false} />);
     const full = screen.getByRole('button', { name: 'Queue full, 30' });
-    expect(full.textContent).toBe('Full · 30');
+    expect(full.textContent).toBe('Full');
     expect(full.hasAttribute('disabled')).toBe(true);
     await userEvent.click(full);
     expect(onFill).not.toHaveBeenCalled();
@@ -470,8 +587,7 @@ describe('Assign, quick fill', () => {
   it('an empty week says so, and offers the fill', async () => {
     render(<Harness week={NEXT_WEEK} />);
     expect(screen.getByText('Nothing queued.')).toBeTruthy();
-    const add = within(screen.getByRole('region', { name: 'Queue' })).getByRole('button', { name: 'Add 30' });
-    await userEvent.click(add);
+    await userEvent.click(screen.getByRole('button', { name: 'Add 30' }));
     expect(queueNames().length).toBeGreaterThan(0);
   });
 });
@@ -486,9 +602,9 @@ describe('Assign, the week’s queue by status', () => {
     const open = within(screen.getByRole('region', { name: 'Posted' })).getByRole('link', { name: 'Open the post of Ortigas Office 9F' });
     expect(open.getAttribute('href')).toBe(link(9));
     // Only what isn't shared yet can be moved or removed.
-    expect(screen.queryByRole('button', { name: 'Remove Ortigas Office 9F' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Remove Verdant Hills Lot 7' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Remove Sta. Rosa Lot 22' })).toBeTruthy();
+    expect(removeButton('Ortigas Office 9F')).toBeNull();
+    expect(removeButton('Verdant Hills Lot 7')).toBeNull();
+    expect(removeButton('Sta. Rosa Lot 22')).toBeTruthy();
   });
 
   it('opens a post through the app', async () => {
@@ -500,35 +616,37 @@ describe('Assign, the week’s queue by status', () => {
 
   it('shows a week that is over read only: what was posted and what was missed', () => {
     render(<Harness week={LAST_WEEK} />);
-    expect(screen.getByText('Ended Fri 23 Oct')).toBeTruthy();
     expect(document.querySelector('.assign-review__sum')?.textContent).toBe('1 posted · 2 missed');
     expect(groupNames('Missed')).toEqual(['Meycauayan Warehouse B', 'Calamba Warehouse C']);
     expect(groupNames('Posted')).toEqual(['Valenzuela Warehouse A']);
     expect(screen.queryByRole('region', { name: 'Not shared' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Save queue/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();
     expect(screen.queryByRole('searchbox', { name: 'Search listings' })).toBeNull();
+    // A past week from Review is neither This week nor Next week.
+    expect(weekRadio(/^This week/).checked).toBe(false);
+    expect(weekRadio(/^Next week/).checked).toBe(false);
   });
 
-  it('copies what was missed to the next queue, after the one running, ready to save', async () => {
+  it('Requeue puts what was missed in next week’s queue, which then saves itself', async () => {
     const onSaveSpy = vi.fn();
     const onWeekChange = vi.fn();
     render(<Harness week={LAST_WEEK} onSaveSpy={onSaveSpy} onWeekChange={onWeekChange} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Copy missed to next queue' }));
-    // This week's queue runs to Friday: the next one starts on Monday.
+    await userEvent.click(screen.getByRole('button', { name: `Requeue ${JAN}'s 2 missed listings` }));
+    // This week's queue runs to Friday: next week's starts on Monday.
     expect(onWeekChange).toHaveBeenCalledWith(NEXT_WEEK);
-    expect(weekShown()).toBe('2–6 Nov');
-    await waitFor(() => expect(document.querySelector('.assign-fill')?.textContent).toContain('Copied 2 from 19–23 Oct.'));
+    expect(weekRadio(/^Next week/).checked).toBe(true);
+    await waitFor(() => expect(document.querySelector('.assign-fill')?.textContent).toContain('Requeued 2 from Oct 19–23.'));
     expect(queueNames()).toEqual(['Meycauayan Warehouse B', 'Calamba Warehouse C']);
     expect(document.querySelectorAll('.queue-row--preview')).toHaveLength(2);
 
-    await userEvent.click(screen.getByRole('button', { name: /^Save queue/ }));
+    // No Save button: it saves itself shortly after the change.
+    expect(screen.queryByRole('button', { name: /^Save/ })).toBeNull();
+    await waitFor(() => expect(onSaveSpy).toHaveBeenCalledTimes(1), { timeout: 3000 });
     const save = onSaveSpy.mock.calls[0]?.[0] as QueueSave;
     expect(save.week).toBe(NEXT_WEEK);
     expect(save.when).toEqual({ start: NEXT_WEEK, due: '2026-11-06' });
-    expect(save.items.map((i) => i.propertyName)).toEqual(
-      expect.arrayContaining(['Meycauayan Warehouse B', 'Calamba Warehouse C']),
-    );
+    expect(save.items.map((i) => i.propertyName)).toEqual(expect.arrayContaining(['Meycauayan Warehouse B', 'Calamba Warehouse C']));
   });
 });
 
@@ -536,16 +654,15 @@ describe('Assign, the queue length', () => {
   it('starts a new queue for one week, with no length to choose (1.1.10)', async () => {
     const onSaveSpy = vi.fn();
     render(<Harness week={NEXT_WEEK} onSaveSpy={onSaveSpy} settings={{ cooldownDays: 7, repostDueDays: 14, perWeek: 30, queueWeeks: 3 }} />);
-    expect(screen.getByText('New · starts Mon 2 Nov · due Fri 6 Nov')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^2 weeks/ })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Add Casa Amara House & Lot' }));
-    await userEvent.click(screen.getByRole('button', { name: /^Save queue/ }));
+    await waitFor(() => expect(onSaveSpy).toHaveBeenCalledTimes(1), { timeout: 3000 });
     const save = onSaveSpy.mock.calls[0]?.[0] as QueueSave;
     expect(save).toMatchObject({ week: NEXT_WEEK, assignedTo: JAN, when: { start: NEXT_WEEK, due: '2026-11-06' } });
   });
 });
 
-describe('Assign, saving', () => {
+describe('Assign, saving on its own', () => {
   it('marks the rows a held refusal names, keeps the rest, and removes them on request', async () => {
     const refusal = Object.assign(new UserFacingError('Casa Amara House & Lot is with Bea.'), {
       held: [{ propertyName: 'Casa Amara House & Lot', propertyId: 'f3', heldBy: BEA, date: WEEK }],
@@ -554,25 +671,32 @@ describe('Assign, saving', () => {
     render(<Harness onSave={onSave} />);
     await userEvent.click(screen.getByRole('button', { name: 'Add Casa Amara House & Lot' }));
     await userEvent.click(screen.getByRole('button', { name: 'Add Meycauayan Warehouse B' }));
-    await userEvent.click(screen.getByRole('button', { name: /^Save queue/ }));
 
-    await screen.findByText('One listing is held by someone else. Remove it, then save again.');
+    await screen.findByText('One listing is held by someone else. Remove it, then save again.', undefined, { timeout: 3000 });
     const refused = document.querySelector('.queue-row--refused')!;
     expect(refused.textContent).toContain('Casa Amara House & Lot');
-    expect(refused.textContent).toContain('With Bea, 26–30 Oct');
+    expect(refused.textContent).toContain('With Bea, Oct 26–30');
     expect(queueNames()).toEqual(['Verdant Hills Lot 12', 'Sta. Rosa Lot 22', 'Casa Amara House & Lot', 'Meycauayan Warehouse B']);
 
     await userEvent.click(screen.getByRole('button', { name: 'Remove it' }));
     expect(queueNames()).toEqual(['Verdant Hills Lot 12', 'Sta. Rosa Lot 22', 'Meycauayan Warehouse B']);
   });
 
-  it('saves the week’s queue in its new order, keeping what was started', async () => {
+  it('saves the week’s queue in its new order, keeping what was started, 800 ms after the change', async () => {
+    fakeClock();
     const onSaveSpy = vi.fn();
     render(<Harness onSaveSpy={onSaveSpy} />);
-    expect(screen.queryByText('Unsaved changes')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Move Sta. Rosa Lot 22 up' }));
-    expect(screen.getByText('Unsaved changes')).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'Save queue (4)' }));
+    // Saved: a tick beside the Queue title.
+    expect(document.querySelector('.assign-queue__saved')).toBeTruthy();
+    removeButton('Sta. Rosa Lot 22')!.focus();
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp', altKey: true });
+    expect(queueNames()).toEqual(['Sta. Rosa Lot 22', 'Verdant Hills Lot 12']);
+    // Changed, not saved yet: no tick.
+    expect(document.querySelector('.assign-queue__saved')).toBeNull();
+    await tick(AUTOSAVE_MS - 100);
+    expect(onSaveSpy).not.toHaveBeenCalled();
+
+    await tick(100);
     expect(onSaveSpy).toHaveBeenCalledTimes(1);
     const save = onSaveSpy.mock.calls[0]?.[0] as QueueSave;
     expect(save.week).toBe(WEEK);
@@ -583,46 +707,25 @@ describe('Assign, saving', () => {
       ['Verdant Hills Lot 12', 'Not Shared'],
       ['Ortigas Office 9F', 'Posted'],
     ]);
-    expect(await screen.findByText('Saved')).toBeTruthy();
+    await act(async () => undefined);
+    expect(screen.getByText('Saved')).toBeTruthy();
+    expect(document.querySelector('.assign-queue__saved')).toBeTruthy();
+    // Once: nothing more to save.
+    await tick(AUTOSAVE_MS * 2);
+    expect(onSaveSpy).toHaveBeenCalledTimes(1);
   });
 });
 
-describe('Assign, kept from before', () => {
-  it('matches a pasted list from the More menu, offers a suggestion for a typo, and adds it once accepted', async () => {
+describe('Assign, reordering and leaving', () => {
+  it('reorders from the keyboard, Alt+Up and Alt+Down from a row, keeping the focus on its ✕', async () => {
     render(<Harness />);
-    await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Paste a list' }));
-    const box = screen.getByRole('textbox', { name: 'Paste a list' });
-    fireEvent.change(box, { target: { value: '1. Casa Amara House & Lot\n2. Verdnt Hills Lot 12\n- Nowhere Plaza' } });
-    await userEvent.click(screen.getByRole('button', { name: 'Match to the library' }));
-
-    const matches = screen.getByRole('region', { name: 'Matches' });
-    expect(matches.textContent).toContain('Not found: “Nowhere Plaza”');
-    expect(matches.textContent).toContain('Did you mean Verdant Hills Lot 12?');
-    await userEvent.click(within(matches).getByRole('button', { name: 'Add 1 found listing' }));
-    expect(queueNames()).toEqual(['Verdant Hills Lot 12', 'Sta. Rosa Lot 22', 'Casa Amara House & Lot']);
-    await userEvent.click(screen.getByRole('button', { name: 'Back to listings' }));
-    expect(screen.getByRole('searchbox', { name: 'Search listings' })).toBeTruthy();
-  });
-
-  it('a pasted listing another intern has this week is refused, and says whose it is', async () => {
-    render(<Harness />);
-    await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Paste a list' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Paste a list' }), { target: { value: 'BGC Office 18F' } });
-    await userEvent.click(screen.getByRole('button', { name: 'Match to the library' }));
-    expect(screen.getByRole('region', { name: 'Matches' }).textContent).toContain("Mika's queue");
-  });
-
-  it('reorders from the keyboard, keeping the focus on the arrow that moved', async () => {
-    render(<Harness />);
-    const down = screen.getByRole('button', { name: 'Move Verdant Hills Lot 12 down' });
-    down.focus();
-    await userEvent.keyboard('{Enter}');
+    // The ▲▼ arrows are gone (by request, 4 Dec).
+    expect(screen.queryByRole('button', { name: /^Move / })).toBeNull();
+    removeButton('Verdant Hills Lot 12')!.focus();
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
     expect(queueNames()).toEqual(['Sta. Rosa Lot 22', 'Verdant Hills Lot 12']);
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Move Verdant Hills Lot 12 down' }));
+    expect(document.activeElement).toBe(removeButton('Verdant Hills Lot 12'));
 
-    // Alt+Up from anywhere in the row moves it back.
     await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}');
     expect(queueNames()).toEqual(['Verdant Hills Lot 12', 'Sta. Rosa Lot 22']);
 
@@ -632,114 +735,160 @@ describe('Assign, kept from before', () => {
     expect(screen.getByText('Verdant Hills Lot 12 is already first.')).toBeTruthy();
   });
 
-  it('asks before throwing away unsaved changes when going back to the interns, and keeps them on request', async () => {
+  it('drags a row to a new place with the pointer, and Escape puts it back', () => {
+    render(<Harness />);
+    const rowOf = (name: string) =>
+      Array.from(document.querySelectorAll<HTMLElement>('.assign-queue > li')).find((li) => li.querySelector('.queue-row__name')?.textContent === name)!;
+    // jsdom lays nothing out (every row at 0): a pointer above the list lands first.
+    const grab = () => {
+      fireEvent.pointerDown(rowOf('Sta. Rosa Lot 22'), { button: 0, isPrimary: true, pointerId: 1, clientX: 10, clientY: 10 });
+      fireEvent.pointerMove(window, { pointerId: 1, clientX: 10, clientY: -20 });
+    };
+    grab();
+    // The row lifts: a solid copy follows the pointer.
+    expect(document.querySelector('.queue-row--ghost')).toBeTruthy();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(document.querySelector('.queue-row--ghost')).toBeNull();
+    expect(queueNames()).toEqual(['Verdant Hills Lot 12', 'Sta. Rosa Lot 22']);
+
+    grab();
+    fireEvent.pointerUp(window, { pointerId: 1 });
+    expect(document.querySelector('.queue-row--ghost')).toBeNull();
+    expect(queueNames()).toEqual(['Sta. Rosa Lot 22', 'Verdant Hills Lot 12']);
+  });
+
+  it('asks before throwing away unsaved changes when closing the queue, and keeps them on request', async () => {
+    fakeClock();
     const onInternChange = vi.fn();
     render(<Harness onInternChange={onInternChange} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Remove Sta. Rosa Lot 22' }));
+    press(removeButton('Sta. Rosa Lot 22')!);
     expect(queueNames()).toEqual(['Verdant Hills Lot 12']);
 
-    const back = screen.getByRole('button', { name: 'Everyone' });
-    await userEvent.click(back);
+    // Before it has saved itself.
+    const back = closeQueue();
+    press(back);
     expect(onInternChange).not.toHaveBeenCalled();
     expect(screen.getByRole('alert').textContent).toContain('Unsaved changes');
     const keep = screen.getByRole('button', { name: 'Keep editing' });
     expect(document.activeElement).toBe(keep);
 
-    await userEvent.click(keep);
+    press(keep);
     expect(onInternChange).not.toHaveBeenCalled();
     expect(queueNames()).toEqual(['Verdant Hills Lot 12']);
     expect(document.activeElement).toBe(back);
 
-    await userEvent.click(back);
-    await userEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    press(back);
+    press(screen.getByRole('button', { name: 'Discard' }));
     expect(onInternChange).toHaveBeenCalledWith(null);
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('list', { name: 'Agents' })).toBeTruthy();
   });
 
   it('asks before switching week too, and moves on once discarded', async () => {
+    fakeClock();
     const onWeekChange = vi.fn();
     render(<Harness onWeekChange={onWeekChange} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Remove Sta. Rosa Lot 22' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Queue after' }));
+    press(removeButton('Sta. Rosa Lot 22')!);
+    press(weekRadio(/^Next week/));
     expect(onWeekChange).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    press(screen.getByRole('button', { name: 'Discard' }));
     expect(onWeekChange).toHaveBeenCalledWith(NEXT_WEEK);
     expect(queueNames()).toEqual([]);
     expect(screen.getByText('Nothing queued.')).toBeTruthy();
   });
 
-  it('tells the shell when there are unsaved changes, so it can guard leaving', async () => {
+  it('tells the shell when there are unsaved changes, so it can guard leaving, until they save themselves', async () => {
+    fakeClock();
     const onDirtyChange = vi.fn();
     const { unmount } = render(<Harness onDirtyChange={onDirtyChange} />);
     expect(onDirtyChange).toHaveBeenLastCalledWith(false);
-    await userEvent.click(screen.getByRole('button', { name: 'Remove Sta. Rosa Lot 22' }));
+    press(removeButton('Sta. Rosa Lot 22')!);
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+    await tick(AUTOSAVE_MS);
+    await act(async () => undefined);
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false);
+
+    press(removeButton('Verdant Hills Lot 12')!);
     expect(onDirtyChange).toHaveBeenLastCalledWith(true);
     act(() => unmount());
-    await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(false));
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false);
   });
 });
 
-describe('Assign, the queue: Save on top, and Clear all', () => {
-  it('keeps Save above the rows, where it shows without scrolling', () => {
+describe('Assign, the queue: its count, and Clear all', () => {
+  it('heads the queue with its count of 30 and Clear all, above the rows, with no Save button', () => {
     render(<Harness />);
-    const bar = document.querySelector('.assign-savebar') as HTMLElement;
+    const actions = document.querySelector('.assign-queue__actions') as HTMLElement;
     const rows = document.querySelector('.assign-queue__body') as HTMLElement;
-    expect(within(bar).getByRole('button', { name: /^Save queue/ })).toBeTruthy();
-    expect(bar.compareDocumentPosition(rows) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // 4 in the queue, posted and pending too.
+    expect(actions.querySelector('.assign-meter__n')?.textContent).toContain('4 / 30');
+    expect(within(actions).getByRole('button', { name: 'Clear all' })).toBeTruthy();
+    expect(actions.compareDocumentPosition(rows) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Save/ })).toBeNull();
   });
 
-  it('clears what is not shared yet, keeps what is, and Undo puts it back', async () => {
+  it('clears what is not shared yet, keeps what is, and Undo puts it back; the note leaves on its own', async () => {
+    fakeClock();
     const onDirtyChange = vi.fn();
     const onSaveSpy = vi.fn();
     render(<Harness onDirtyChange={onDirtyChange} onSaveSpy={onSaveSpy} />);
     expect(queueNames()).toEqual(['Verdant Hills Lot 12', 'Sta. Rosa Lot 22']);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    press(screen.getByRole('button', { name: 'Clear all' }));
     expect(queueNames()).toEqual([]);
     expect(document.querySelector('.assign-fill')?.textContent).toContain('Cleared 2 listings. 2 already shared stay.');
     expect(groupNames('Pending')).toEqual(['Verdant Hills Lot 7']);
     expect(onDirtyChange).toHaveBeenLastCalledWith(true);
     expect((screen.getByRole('button', { name: 'Clear all' }) as HTMLButtonElement).disabled).toBe(true);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    press(screen.getByRole('button', { name: 'Undo' }));
     expect(queueNames()).toEqual(['Verdant Hills Lot 12', 'Sta. Rosa Lot 22']);
     expect(onDirtyChange).toHaveBeenLastCalledWith(false);
+    expect(onSaveSpy).not.toHaveBeenCalled();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Clear all' }));
-    await userEvent.click(screen.getByRole('button', { name: /^Save queue/ }));
+    press(screen.getByRole('button', { name: 'Clear all' }));
+    await tick(AUTOSAVE_MS);
     const save = onSaveSpy.mock.calls[0]?.[0] as QueueSave;
     expect(save.items.map((i) => i.propertyName)).toEqual(['Verdant Hills Lot 7', 'Ortigas Office 9F']);
+
+    // "Cleared …" and its Undo go away on their own a few seconds later.
+    await tick(6000);
+    expect(document.querySelector('.assign-fill')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
   });
 });
 
 describe('Assign, step one: who has a queue, and who did not finish one', () => {
-  it('tells a card with a queue from one without, and filters by it', async () => {
+  it('tells a card with a queue from one without, and can show those without first', async () => {
     render(<Harness intern={null} />);
     const card = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
     expect(card(JAN).className).toContain('assign-pick__card--assigned');
-    expect(card(JAN).textContent).toContain('Due Fri 30 Oct');
     expect(card(JAN).textContent).toContain('/ 20');
+    // The due date sits once in the header, not on every card (by request, 3 Dec).
+    expect(card(JAN).textContent).not.toContain('Due');
     expect(card(BEA).className).toContain('assign-pick__card--none');
     expect(card(BEA).textContent).toContain('No queue');
-    // No pill, bar or second line on a card with no queue.
+    // No bar or count on a card with no queue and no posts: faint empty slots instead.
     expect(card(BEA).querySelector('.pill, .assign-pick__bar')).toBeNull();
+    expect(card(BEA).querySelector('.assign-pick__ghost')).toBeTruthy();
 
-    const show = screen.getByRole('group', { name: 'Show' });
-    expect(within(show).getByRole('button', { name: /^Has a queue/ }).textContent).toContain('3');
-    await userEvent.click(within(show).getByRole('button', { name: /^No queue yet/ }));
-    expect(within(screen.getByRole('list', { name: 'Agents' })).getAllByRole('button').filter((b) => b.classList.contains('assign-pick__card')).map((b) => b.querySelector('.assign-pick__name')?.textContent)).toEqual([BEA]);
+    // The arrow beside Agents puts the No queue cards first (it replaced the Show filter).
+    const order = screen.getByRole('button', { name: 'Show No queue first' });
+    await userEvent.click(order);
+    expect(cardNames()).toEqual([BEA, JAN, MIKA, DANA]);
+    expect(screen.getByRole('button', { name: 'No queue first: show them last' }).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('reminds the admin of a queue whose deadline passed with listings left, and Review opens it', async () => {
     const onInternChange = vi.fn();
     render(<Harness intern={null} onInternChange={onInternChange} />);
-    // Jan's last week: one posted, two missed, due Fri 23 Oct.
+    // Jan's last week: one posted, two missed, due Fri Oct 23.
     const notice = screen.getByText("A queue wasn't finished").closest('.notice') as HTMLElement;
-    expect(notice.textContent).toContain('Jan Dela Cruz missed 2 of 3, due Fri 23 Oct');
+    expect(notice.textContent).toContain('Jan Dela Cruz missed 2 of 3, due Fri Oct 23');
     await userEvent.click(within(notice).getByRole('button', { name: "Review Jan Dela Cruz's missed listings" }));
     expect(onInternChange).toHaveBeenCalledWith(JAN);
-    expect(screen.getByText('Ended Fri 23 Oct')).toBeTruthy();
-    expect(screen.getByText(/the 2 missed listings were cleared from Jan's queue/)).toBeTruthy();
+    expect(document.querySelector('.assign-review__sum')?.textContent).toBe('1 posted · 2 missed');
+    expect(screen.getByRole('button', { name: `Requeue ${JAN}'s 2 missed listings` })).toBeTruthy();
   });
 
   it('clears a queue from its card, after asking: what is not shared goes, what is posted or pending stays', async () => {
@@ -778,14 +927,17 @@ describe('Assign, highlighted listings (1.1.6)', () => {
   const highlight = (propertyId: string, property: string, note = '') => ({ propertyId, property, note, by: 'Maria Santos', at: '2026-10-28 09:00' });
 
   it('Add gives the highlighted ones first, even one in its cooldown', async () => {
+    // In a router: step one, with its highlighted list's links, stays drawn under the queue (by request, 7 Dec).
     render(
-      <Harness
-        intern={DANA}
-        settings={{ cooldownDays: 7, repostDueDays: 14, perWeek: 2 }}
-        // Casa Amara was posted yesterday: in its cooldown.
-        posts={[...POSTS, post('2026-10-27', 'Casa Amara House & Lot', 'f3', 'Posted', 33)]}
-        highlights={[highlight('f3', 'Casa Amara House & Lot'), highlight('w2', 'Meycauayan Warehouse B')]}
-      />,
+      <MemoryRouter future={routerFuture}>
+        <Harness
+          intern={DANA}
+          settings={{ cooldownDays: 7, repostDueDays: 14, perWeek: 2 }}
+          // Casa Amara was posted yesterday: in its cooldown.
+          posts={[...POSTS, post('2026-10-27', 'Casa Amara House & Lot', 'f3', 'Posted', 33)]}
+          highlights={[highlight('f3', 'Casa Amara House & Lot'), highlight('w2', 'Meycauayan Warehouse B')]}
+        />
+      </MemoryRouter>,
     );
     await userEvent.click(screen.getByRole('button', { name: /^Add \d+$/ }));
     const added = Array.from(document.querySelectorAll('.queue-row--preview .queue-row__name')).map((n) => n.textContent);

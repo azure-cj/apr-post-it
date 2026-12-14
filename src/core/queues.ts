@@ -112,15 +112,15 @@ export function withWeeks(period: QueuePeriod, weeks: number): QueuePeriod {
   return periodFrom(period.start, weeks);
 }
 
-/** "6–19 Nov"; across months "30 Oct – 12 Nov"; a single day "6 Nov". */
+/** "Nov 6–19"; across months "Oct 30 – Nov 12"; a single day "Nov 6". Month first (by request, 7 Dec). */
 export function periodLabel(period: Pick<QueuePeriod, 'start' | 'due'>): string {
   const a = new Date(mustDay(period.start) * 86_400_000);
   const b = new Date(mustDay(period.due) * 86_400_000);
   const m1 = MONTHS[a.getUTCMonth()] ?? '';
   const m2 = MONTHS[b.getUTCMonth()] ?? '';
-  if (period.start === period.due) return `${a.getUTCDate()} ${m1}`;
-  if (m1 === m2 && a.getUTCFullYear() === b.getUTCFullYear()) return `${a.getUTCDate()}–${b.getUTCDate()} ${m2}`;
-  return `${a.getUTCDate()} ${m1} – ${b.getUTCDate()} ${m2}`;
+  if (period.start === period.due) return `${m1} ${a.getUTCDate()}`;
+  if (m1 === m2 && a.getUTCFullYear() === b.getUTCFullYear()) return `${m2} ${a.getUTCDate()}–${b.getUTCDate()}`;
+  return `${m1} ${a.getUTCDate()} – ${m2} ${b.getUTCDate()}`;
 }
 
 /** "1 week", "2 weeks". */

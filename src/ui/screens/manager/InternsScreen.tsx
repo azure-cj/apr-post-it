@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Button, Card, Notice, Pill, Spinner } from '../../components';
 import {
   fridayWarning,
@@ -7,20 +7,15 @@ import {
   monitorNames,
   samePerson,
   teamWeek,
-  waitedFor,
-  waitingPosts,
   type FridayWarning,
   type TeamMember,
   type TeamWeekRow,
 } from '@/core/summary';
 import type { ReportedPost } from '@/core/refused';
-import { spotSample, spotTally, spotWords, type SpotCheck, type SpotItem, type SpotResult } from '@/core/spotchecks';
 import { isWeekOver, weekDays } from '@/core/week';
 import { initials, type Assignment, type PostLogEntry } from '@/core/types';
 import { NoInterns } from './AssignPicker';
-import { cleanProfiles, profilesOf as memberProfiles } from './FbAccountsField';
-import { activityOf, ActivityCell, isBehind, lastPostWords, PacePill, WeekBar } from './InternsParts';
-import { InternPanel } from './InternsPanel';
+import { activityOf, ActivityCell, lastPostWords, WeekBar } from './InternsParts';
 import { RefusedPosts } from './InternsRefused';
 import { WhoPosted } from './InternsWhoPosted';
 import { RecordsViews, type RecordsView } from './RecordsViews';
@@ -49,14 +44,8 @@ export interface InternsScreenProps {
   readonly error?: string | null | undefined;
   /** When the rows were read, on the tracker's clock: "10:42". */
   readonly updatedAt?: string | null | undefined;
-  /** Open Assign on this intern's queue for this week. Without it, no Open in Assign. */
-  readonly onOpenQueue?: ((intern: string, week: string) => void) | undefined;
   /** Opens a link in the browser (platform.open). Without it, no Open buttons. */
   readonly onOpenLink?: ((url: string) => void) | undefined;
-  /** The Spot checks tab; null until read, or when it can't be (a server before v16). Without it, no spot checks. */
-  readonly spotChecks?: readonly SpotCheck[] | null | undefined;
-  /** Saves a spot check. Rejects when it couldn't be saved, having said why. Without it, no spot checks. */
-  readonly onSpotCheck?: ((post: PostLogEntry, result: SpotResult) => Promise<void>) | undefined;
   /** The Refused posts tab (v18); null until read, or when it can't be (an older server). Without it, none shown. */
   readonly refused?: readonly ReportedPost[] | null | undefined;
   /** Marks a refused post handled. Rejects when it couldn't be saved, having said why. */
@@ -70,8 +59,8 @@ export interface InternsScreenProps {
 /**
  * Records → Agents (1.1.10; was the Agents page). The weekly monitor, pared to what an admin looks for: is each agent posting,
  * how far through their queue they are, and whether that is on pace, worst
- * first. Everything else about an agent (the days, what waits for approval,
- * the spot checks, their queue) is in the panel a row opens. "Who posted?" is
+ * first. The panel a row opened is gone (by request, 7 Dec): what an agent
+ * left undone is on Records → Missed, with Requeue. "Who posted?" is
  * a small search over the table, for inquiries. Revoked people are kept apart, folded away.
  */
 export function InternsScreen({
@@ -85,19 +74,12 @@ export function InternsScreen({
   refreshing = false,
   error,
   updatedAt,
-  onOpenQueue,
   onOpenLink,
-  spotChecks,
-  onSpotCheck,
   refused,
   onHandleRefused,
   managedInHub = false,
   onSwitchView,
 }: InternsScreenProps) {
-  const [open, setOpen] = useState<string | null>(null);
-  const panelHeading = useRef<HTMLHeadingElement>(null);
-  const opener = useRef<HTMLButtonElement | null>(null);
-
   // The agents, and each admin with a queue that week (D31), who is marked Admin.
   const shown = useMemo(() => (team ? monitorNames(team, week, assignments, today) : null), [team, week, assignments, today]);
   const rows = useMemo<readonly TeamWeekRow[]>(() => {
@@ -127,31 +109,6 @@ export function InternsScreen({
     return out.sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
   }, [team, rows]);
 
-  // Each agent's posts to spot check this week, by name: only once the checks are read.
-  const spots = useMemo<ReadonlyMap<string, readonly SpotItem[]> | null>(() => {
-    if (!spotChecks || !onSpotCheck) return null;
-    return new Map(rows.map((r) => [r.name, spotSample(posts, r.name, week, spotChecks)]));
-  }, [spotChecks, onSpotCheck, rows, posts, week]);
-
-  const openRow = rows.find((r) => open !== null && samePerson(r.name, open));
-  const profilesOf = (name: string) => cleanProfiles(memberProfiles(team?.find((m) => samePerson(m.name, name)) ?? null)).filter((p) => p.link);
-
-  // A newly opened panel takes focus at its heading; closing it goes back to the row.
-  useEffect(() => {
-    if (openRow) panelHeading.current?.focus({ preventScroll: true });
-  }, [openRow?.name]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // A row gone from the week shown (an admin with no queue in it, D31) closes its
-  // panel, so it doesn't come back by itself, taking focus, on the way back.
-  useEffect(() => {
-    if (open !== null && shown !== null && !openRow) setOpen(null);
-  }, [open, shown, openRow]);
-
-  const close = () => {
-    setOpen(null);
-    opener.current?.focus();
-  };
-
   const waiting = team === null && !error;
   const nobody = team !== null && rows.length === 0 && revoked.length === 0;
   // Today is in the week shown: the table can say who is posting. Another week says when each last posted.
@@ -159,32 +116,15 @@ export function InternsScreen({
   const dayIndex = weekDays(week).indexOf(today);
   const lastOf = useMemo(() => new Map(rows.map((r) => [r.name, lastPostBy(posts, r.name)])), [rows, posts]);
 
-  // The exceptions, by name: a failed spot check, or a post waiting two days or more for approval.
-  // Nobody has one: the table has no column for them.
-  const flags = useMemo(() => {
-    const map = new Map<string, Flags>();
-    for (const r of rows) {
-      const failed = spots ? spotTally(spots.get(r.name) ?? []) : null;
-      const waitingNow = waitingPosts(posts, r.name, today);
-      const oldest = waitingNow[0];
-      const flag: Flags = {
-        checks: failed && failed.failed > 0 ? spotWords(failed) : null,
-        waiting: oldest && oldest.days >= WAITING_OLD_DAYS ? `${waitingNow.length} waiting · oldest ${waitedFor(oldest.days)}` : null,
-      };
-      if (flag.checks || flag.waiting) map.set(r.name, flag);
-    }
-    return map;
-  }, [rows, spots, posts, today]);
-
   return (
     <div className="page interns">
       <header className="page-header interns__header">
         <h1 className="page-header__title" tabIndex={-1}>
           {onSwitchView ? 'Records' : 'Agents'}
         </h1>
-        <RecordsViews view="agents" onSwitch={onSwitchView} />
+        {/* In Records, the week sits beside Posts | Agents under the gold line, as on Posts (by request, 7 Dec). */}
         <div data-tour="interns-controls" className="interns__controls">
-          <WeekPicker week={week} today={today} onChange={onWeekChange} />
+          {onSwitchView ? null : <WeekPicker week={week} today={today} onChange={onWeekChange} />}
           {onRefresh ? (
             <Button size="small" busy={refreshing} onClick={onRefresh}>
               {refreshing ? 'Refreshing…' : 'Refresh'}
@@ -193,6 +133,12 @@ export function InternsScreen({
           {updatedAt ? <span className="interns__updated">Updated {updatedAt}</span> : null}
         </div>
       </header>
+
+      {onSwitchView ? (
+        <RecordsViews view="agents" onSwitch={onSwitchView}>
+          <WeekPicker week={week} today={today} onChange={onWeekChange} />
+        </RecordsViews>
+      ) : null}
 
       {error ? (
         <Notice
@@ -240,7 +186,7 @@ export function InternsScreen({
 
           <WhoPosted posts={posts} today={today} onOpenLink={onOpenLink} />
 
-          <div className={`interns__body${openRow ? ' interns__body--panel' : ''}`}>
+          <div className="interns__body">
             <Card data-tour="interns-list" className="interns__list" padding="tight">
               {rows.length === 0 ? (
                 <p className="interns__quiet">No active agents.</p>
@@ -253,32 +199,10 @@ export function InternsScreen({
                   dayIndex={dayIndex}
                   now={updatedAt}
                   lastOf={lastOf}
-                  flags={flags}
-                  open={openRow?.name ?? null}
-                  onOpen={(name, button) => {
-                    opener.current = button;
-                    setOpen((now) => (now !== null && samePerson(now, name) ? null : name));
-                  }}
                 />
               )}
             </Card>
 
-            {openRow ? (
-              <InternPanel
-                ref={panelHeading}
-                key={openRow.name}
-                row={openRow}
-                week={week}
-                today={today}
-                posts={posts}
-                assignments={assignments}
-                profiles={profilesOf(openRow.name)}
-                onClose={close}
-                onOpenQueue={onOpenQueue ? () => onOpenQueue(openRow.name, week) : undefined}
-                onOpenLink={onOpenLink}
-                spot={spots && onSpotCheck ? { items: spots.get(openRow.name) ?? [], onCheck: onSpotCheck } : undefined}
-              />
-            ) : null}
           </div>
 
           {revoked.length > 0 ? <Revoked people={revoked} /> : null}
@@ -291,15 +215,6 @@ export function InternsScreen({
 // ------------------------------------------------------------------ the week's table
 
 const NO_ADMINS: ReadonlySet<string> = new Set();
-
-/** A post waiting this many days for a group admin's approval is worth a look. */
-const WAITING_OLD_DAYS = 2;
-
-/** What about an agent needs a look, in words; null: nothing. */
-interface Flags {
-  readonly checks: string | null;
-  readonly waiting: string | null;
-}
 
 interface WeekTableProps {
   readonly rows: readonly TeamWeekRow[];
@@ -314,15 +229,14 @@ interface WeekTableProps {
   readonly now: string | null | undefined;
   /** Each agent's last post, by name. */
   readonly lastOf: ReadonlyMap<string, PostLogEntry | undefined>;
-  /** The agents with something that needs a look. Empty: no column. */
-  readonly flags: ReadonlyMap<string, Flags>;
-  /** Whose week is open beside the table. */
-  readonly open: string | null;
-  readonly onOpen: (name: string, button: HTMLButtonElement) => void;
 }
 
-/** Four things a row: who, are they posting, how far through the queue, and the pace. A row opens the rest. */
-function WeekTable({ rows, admins, today, live, dayIndex, now, lastOf, flags, open, onOpen }: WeekTableProps) {
+/**
+ * Three things a row: who, are they posting, and how far through the queue.
+ * Pace and Needs a look are gone (by request, 7 Dec): the queue bar and
+ * Tracker's alert say the same.
+ */
+function WeekTable({ rows, admins, today, live, dayIndex, now, lastOf }: WeekTableProps) {
   return (
     <div className="week-table__wrap">
       <table className="week-table">
@@ -331,30 +245,21 @@ function WeekTable({ rows, admins, today, live, dayIndex, now, lastOf, flags, op
             <th scope="col">Agent</th>
             <th scope="col">{live ? 'Activity' : 'Last post'}</th>
             <th scope="col">Queue</th>
-            <th scope="col">Pace</th>
-            {flags.size > 0 ? <th scope="col">Needs a look</th> : null}
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => {
             const last = lastOf.get(row.name);
-            const selected = open !== null && samePerson(open, row.name);
-            const flag = flags.get(row.name);
             return (
-              <tr key={row.name} className={selected ? 'week-table__row week-table__row--open' : 'week-table__row'}>
+              <tr key={row.name} className="week-table__row">
                 <th scope="row">
-                  <button
-                    type="button"
-                    className="week-table__open"
-                    aria-expanded={selected}
-                    onClick={(event) => onOpen(row.name, event.currentTarget)}
-                  >
+                  <span className="week-table__who">
                     <span className="avatar" aria-hidden="true">
                       {initials(row.name)}
                     </span>
                     <span className="week-table__name">{row.name}</span>
                     {admins.has(row.name) ? <span className="week-table__role">Admin</span> : null}
-                  </button>
+                  </span>
                 </th>
                 <td>
                   {live ? (
@@ -368,19 +273,6 @@ function WeekTable({ rows, admins, today, live, dayIndex, now, lastOf, flags, op
                 <td className="week-table__queue">
                   <WeekBar progress={row} />
                 </td>
-                <td>
-                  <PacePill progress={row} />
-                </td>
-                {flags.size > 0 ? (
-                  <td>
-                    {flag ? (
-                      <span className="week-table__flags">
-                        {flag.checks ? <Pill tone="danger">{flag.checks}</Pill> : null}
-                        {flag.waiting ? <span className="week-table__flag tabular">{flag.waiting}</span> : null}
-                      </span>
-                    ) : null}
-                  </td>
-                ) : null}
               </tr>
             );
           })}

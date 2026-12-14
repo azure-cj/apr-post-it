@@ -946,7 +946,7 @@
   display: flex;
   flex-direction: column;
   /* Short enough that the whole card shows under the page's header on first view (≈232px above it). */
-  max-height: calc(100vh - 248px);
+  max-height: calc(calc(100vh / var(--zoom, 1)) - 248px);
   min-height: 320px;
 }
 
@@ -1095,15 +1095,23 @@
 /* A column of links on their own: the colour finds them, the underline comes on hover. */
 .done-row__link {
   flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
   color: var(--info-text);
-  font-size: var(--text-meta);
-  line-height: var(--lh-meta);
-  text-decoration: none;
-  text-underline-offset: 3px;
+  transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
 
 .done-row__link:hover {
-  text-decoration: underline;
+  background: var(--row-hover);
+  color: var(--gold);
+}
+
+.done-row__link:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--space-1);
 }
 
 .assign__empty {
@@ -1179,13 +1187,17 @@
 /* Queues whose deadline passed with listings left: one line each, with Review. */
 .assign-unfinished__list {
   display: grid;
-  gap: var(--space-1);
-  margin: 0;
+  gap: var(--space-2);
+  /* Room between the warning and the names (by request, 7 Dec). */
+  margin: var(--space-5) 0 0;
   padding: 0;
   list-style: none;
 }
 
 .assign-unfinished__item {
+  /* Smaller than the warning over them (by request, 7 Dec). */
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1198,4 +1210,2007 @@
   font-size: var(--text-meta);
   line-height: var(--lh-meta);
   margin-inline-end: var(--space-1);
+}
+
+/* ---- step one, as the 3 Dec mock (exact sizes, by request) -----------------
+   Measured from the user's Figma mock at 1366x768. The header: This week, a
+   quiet search and a small Fill queues, sitting a little below the title, with
+   no gold line under it. The cards: three across, 42px apart and 60px between
+   rows; each card keeps its content in the first 227px, as the mock does. */
+.assign__header:not(.assign__header--queue) .assign__header-end {
+  gap: var(--space-8);
+}
+
+.assign-pick__group {
+  gap: 15px;
+}
+
+.assign__header .chip {
+  min-height: 30px;
+  height: 30px;
+}
+
+.searchbox.assign__search {
+  width: 262px;
+}
+
+.assign__search .searchbox__icon {
+  inset-inline-start: var(--space-3);
+}
+
+.assign__search .searchbox__input {
+  height: 30px;
+  padding-inline-start: 32px;
+  padding-inline-end: 36px;
+  border-color: transparent;
+  background: transparent;
+}
+
+.assign__search .searchbox__input:hover,
+.assign__search .searchbox__input:focus {
+  border-color: var(--border);
+}
+
+.button.assign__fill {
+  min-height: 30px;
+  height: 30px;
+  padding: 0 9.5px;
+  gap: 5px;
+  font-size: 10px;
+}
+
+.button.assign__fill svg {
+  width: 14px;
+  height: 14px;
+}
+
+.assign-pick__grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 42px;
+}
+
+@container shell (width < 900px) {
+  .assign-pick__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+  }
+}
+
+@container shell (width < 600px) {
+  .assign-pick__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.assign-pick__card--assigned .assign-pick__top {
+  max-width: 227px;
+}
+
+.assign-pick__card--assigned .assign-pick__progress {
+  max-width: 236px;
+  gap: 20px;
+}
+
+.assign-pick__card--assigned .assign-pick__queue {
+  margin-top: -2px;
+}
+
+/* Room under the deadline for Clear queue's own line; the card stays 131px. */
+.assign-pick__cell:has(.assign-pick__clear) .assign-pick__card--assigned {
+  padding-bottom: calc(var(--space-6) + var(--lh-caption) + var(--space-3) + 2px);
+}
+
+.assign-pick__cell .assign-pick__clear {
+  inset-inline-end: 39px;
+  bottom: 16px;
+}
+
+.assign-pick__card--none {
+  justify-content: flex-start;
+  padding-block: 7px;
+}
+
+.assign-pick__card--none .assign-pick__who {
+  flex: 0 0 153px;
+}
+
+/* The agents' cards in a box that scrolls, ending 20px above the window's foot,
+   with the Tracker's slim gold scroll bar just past the cards' right edge. */
+.assign-pick__scroll {
+  position: relative;
+  max-height: max(240px, calc(calc(100vh / var(--zoom, 1)) - 185px));
+  margin-inline-end: -14px;
+  padding-inline-end: 4px;
+  padding-bottom: var(--space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--gold-quiet) transparent;
+  scrollbar-gutter: stable;
+}
+
+.assign-pick__scroll:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-input);
+}
+
+.page.assign:has(.assign-pick__scroll) {
+  padding-bottom: 20px;
+}
+
+/* A smaller window has less page padding: the scroll bar stays inside it. */
+@container shell (width < 1100px) {
+  .assign-pick__scroll {
+    margin-inline-end: -10px;
+    padding-inline-end: 0;
+  }
+}
+
+@container shell (width < 900px) {
+  .assign-pick__scroll {
+    margin-inline-end: -8px;
+  }
+}
+
+/* The header as the Tracker's (by request, 3 Dec): everything on the title's line,
+   centred, closed by the same fading gold line, 20px above the content. */
+.page-header.assign__header:not(.assign__header--queue) {
+  align-items: center;
+}
+
+/* One gap everywhere (by request, 3 Dec): 42px between every card, across and down. */
+
+/* No queue cards the same size as the cards with a queue (by request, 3 Dec):
+   131px tall, the name and "No queue" on the same first line as a queued card's. */
+.assign-pick__grid > li:has(.assign-pick__card--none) {
+  align-self: stretch;
+}
+
+.assign-pick__card.assign-pick__card--none {
+  align-items: flex-start;
+  height: 100%;
+  min-height: 131px;
+  padding: var(--space-6) var(--space-8);
+}
+
+/* No queue cards look like the queued ones, a step darker: the same edge, a fill
+   between the queued cards' and the page's, so they never vanish into the page. */
+.assign-pick__card.assign-pick__card--none {
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--surface-raised) 40%, var(--bg));
+}
+
+/* ── Ticking agents for Fill queues (by request, 3 Dec) ─────────────────────
+   A box at each card's top right, like ticking photos: an empty ring, a gold
+   disc with a check once ticked. With one ticked, the Agents row shows Select
+   all, how many, Cancel and Fill queues. */
+.assign-pick__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-8);
+  min-height: 30px;
+}
+
+.assign-pick__selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-8);
+}
+
+.assign-pick__selection .button--small {
+  min-height: 30px;
+  padding: 0 var(--space-6);
+  font-size: var(--text-caption);
+}
+
+.assign-pick__ticked {
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.assign-pick__all {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 30px;
+  color: var(--text);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-label);
+  cursor: pointer;
+}
+
+.assign-pick__tick {
+  position: absolute;
+  z-index: 1;
+  top: var(--space-4);
+  inset-inline-end: var(--space-5);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill, 999px);
+  cursor: pointer;
+}
+
+.assign-pick__tick input,
+.assign-pick__all input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.assign-pick__box {
+  position: relative;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--text-muted);
+  border-radius: 50%;
+  transition: border-color var(--dur-fast, 120ms) ease, background-color var(--dur-fast, 120ms) ease;
+}
+
+.assign-pick__tick:hover .assign-pick__box,
+.assign-pick__all:hover .assign-pick__box {
+  border-color: var(--gold);
+}
+
+.assign-pick__tick:has(input:focus-visible),
+.assign-pick__all:has(input:focus-visible) .assign-pick__box {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+input:checked + .assign-pick__box {
+  border-color: var(--gold);
+  background: var(--gold);
+}
+
+input:checked + .assign-pick__box::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 5px;
+  width: 5px;
+  height: 10px;
+  border: solid var(--on-gold);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.assign-pick__cell--ticked .assign-pick__card,
+.assign-pick__cell--ticked .assign-pick__card.assign-pick__card--none {
+  border-color: var(--gold-edge);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assign-pick__box {
+    transition: none;
+  }
+}
+
+/* ── Select, smaller boxes, the due date in the header (by request, 3 Dec) ── */
+.assign__due {
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  white-space: nowrap;
+}
+
+.button.assign__select {
+  min-height: 30px;
+  height: 30px;
+  padding: 0 var(--space-6);
+  font-size: var(--text-caption);
+  font-weight: 400;
+}
+
+/* The box: smaller, and further into the corner. */
+.assign-pick__tick {
+  top: 12px;
+  inset-inline-end: 4px;
+  width: 24px;
+  height: 24px;
+}
+
+.assign-pick__tick .assign-pick__box,
+.assign-pick__all .assign-pick__box {
+  width: 14px;
+  height: 14px;
+  border-width: 1.5px;
+}
+
+.assign-pick__tick input:checked + .assign-pick__box::after,
+.assign-pick__all input:checked + .assign-pick__box::after {
+  top: 1px;
+  left: 3.5px;
+  width: 4px;
+  height: 7px;
+  border-width: 0 1.5px 1.5px 0;
+}
+
+/* Clear queue: smaller, its right edge in line with the box's (9px in). */
+.assign-pick__cell .assign-pick__clear {
+  inset-inline-end: 9px;
+  bottom: 9px;
+  padding: var(--space-1) 0;
+  font-size: 10px;
+  line-height: 14px;
+  text-underline-offset: 2px;
+}
+
+.assign-pick__cell:has(.assign-pick__clear) .assign-pick__card--assigned {
+  padding-bottom: calc(var(--space-6) + 14px);
+}
+
+/* Without the due line the cards are shorter: a No queue card stays the same height. */
+.assign-pick__card.assign-pick__card--assigned,
+.assign-pick__card.assign-pick__card--none {
+  min-height: 91px;
+}
+
+/* Clear queue without the underline (by request, 3 Dec). */
+.assign-pick__clear,
+.assign-pick__cell .assign-pick__clear {
+  text-decoration: none;
+}
+
+/* Select: plain words at the end of the Agents row, under This week (by request, 3 Dec). */
+.assign-pick__select {
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.assign-pick__select:hover {
+  color: var(--gold);
+}
+
+.assign-pick__select:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-radius: var(--radius-chip);
+}
+
+/* Taller cards (by request, 3 Dec). */
+.assign-pick__card.assign-pick__card--assigned,
+.assign-pick__card.assign-pick__card--none {
+  min-height: 120px;
+}
+
+/* The name on the same line in every card; the bar midway down, Clear queue at the foot. */
+.assign-pick__card.assign-pick__card--assigned {
+  align-content: start;
+  row-gap: 20px;
+  padding-top: var(--space-6);
+}
+
+/* The bar across the card; the count at the foot, left, level with Clear queue (by request, 3 Dec). */
+.assign-pick__card--assigned .assign-pick__progress {
+  display: block;
+  max-width: none;
+}
+
+.assign-pick__card--assigned .assign-pick__count {
+  position: absolute;
+  inset-inline-start: var(--space-8);
+  bottom: 9px;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 14px;
+  padding-block: var(--space-1);
+  text-align: start;
+}
+
+/* ── Queued cards, quieter (by request, 3 Dec) ──────────────────────────────
+   The name smaller and not bold; the status only a dot, top right, where the
+   box shows while selecting; the count under the bar's end. */
+.assign-pick__card--assigned .assign-pick__top {
+  max-width: none;
+  padding-inline-end: 18px;
+}
+
+.assign-pick__card--assigned .assign-pick__name {
+  font-family: var(--body-font);
+  font-size: var(--text-body);
+  line-height: 22px;
+  font-weight: 400;
+}
+
+.assign-pick__dot {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 4px;
+  width: 24px;
+  height: 24px;
+}
+
+.assign-pick__dot::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: var(--neutral-strong);
+}
+
+.assign-pick__dot--done::before {
+  background: var(--ok-strong);
+}
+
+.assign-pick__dot--going::before {
+  background: var(--gold);
+}
+
+.assign-pick__card--assigned .assign-pick__progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.assign-pick__card--assigned .assign-pick__count {
+  position: static;
+  justify-self: end;
+  padding-block: 0;
+  text-align: end;
+}
+
+/* Done at the foot, left, level with Clear queue (by request, 3 Dec). */
+.assign-pick__done {
+  position: absolute;
+  inset-inline-start: var(--space-8);
+  bottom: 9px;
+  padding-block: var(--space-1);
+  color: var(--ok-strong);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: var(--weight-label);
+}
+
+/* The dots glow, so they're seen at a glance. */
+.assign-pick__dot::before {
+  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--neutral-strong) 55%, transparent);
+}
+
+.assign-pick__dot--done::before {
+  box-shadow:
+    0 0 4px 1px color-mix(in srgb, var(--ok-strong) 80%, transparent),
+    0 0 10px 2px color-mix(in srgb, var(--ok-strong) 45%, transparent);
+}
+
+.assign-pick__dot--going::before {
+  box-shadow:
+    0 0 4px 1px color-mix(in srgb, var(--gold) 80%, transparent),
+    0 0 10px 2px color-mix(in srgb, var(--gold) 45%, transparent);
+}
+
+/* Agents, then the arrow beside it. */
+.assign-pick__head-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-8);
+}
+
+/* The scroll bar shows only while scrolling (by request, 3 Dec). */
+.assign-pick__scroll {
+  scrollbar-color: transparent transparent;
+}
+
+.assign-pick__scroll.is-scrolling {
+  scrollbar-color: var(--gold-quiet) transparent;
+}
+
+/* The arrow beside Agents: No queue cards first, or last. */
+.assign-pick__order {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-inline-start: calc(var(--space-6) * -1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.assign-pick__order:hover,
+.assign-pick__order[aria-pressed="true"] {
+  color: var(--gold);
+}
+
+.assign-pick__order:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* The week's bar (kept after the owner's 1.1.10 moved to GoalBar): posted green, then pending amber, out of the weekly goal. */
+.assign-pick__bar {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--neutral-soft);
+}
+
+.assign-pick__bar-posted {
+  background: var(--ok-strong);
+}
+
+.assign-pick__bar-pending {
+  background: var(--warn-text);
+}
+
+/* ── Brighter status, livelier queued cards, emptier No queue cards (by request, 4 Dec) ──
+   Colour and light only: nothing inside the cards moves. */
+.assign-pick__dot::before {
+  inset: 7px;
+  background: color-mix(in srgb, var(--text-muted) 85%, var(--text));
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--text-muted) 18%, transparent),
+    0 0 8px 1px color-mix(in srgb, var(--text-muted) 45%, transparent);
+}
+
+.assign-pick__dot--done::before {
+  background: color-mix(in srgb, var(--ok-strong) 82%, #fff);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--ok-strong) 30%, transparent),
+    0 0 8px 2px color-mix(in srgb, var(--ok-strong) 85%, transparent),
+    0 0 18px 5px color-mix(in srgb, var(--ok-strong) 45%, transparent);
+}
+
+.assign-pick__dot--going::before {
+  background: color-mix(in srgb, var(--gold) 82%, #fff);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--gold) 30%, transparent),
+    0 0 8px 2px color-mix(in srgb, var(--gold) 85%, transparent),
+    0 0 18px 5px color-mix(in srgb, var(--gold) 45%, transparent);
+}
+
+/* Queued: a warm lift, a soft light from the status corner, a brighter edge. */
+.assign-pick__card.assign-pick__card--assigned {
+  --card-glow: var(--text-muted);
+  border-color: color-mix(in srgb, var(--gold-edge) 55%, var(--border));
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--card-glow) 9%, transparent), transparent 55%),
+    linear-gradient(165deg, color-mix(in srgb, var(--surface-raised) 88%, var(--gold)) 0%, var(--surface-raised) 55%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent),
+    0 10px 24px -14px rgba(0, 0, 0, 0.7);
+  transition: border-color var(--dur-fast, 120ms) ease, box-shadow var(--dur-fast, 120ms) ease;
+}
+
+.assign-pick__card.assign-pick__card--done {
+  --card-glow: var(--ok-strong);
+}
+
+.assign-pick__card.assign-pick__card--going {
+  --card-glow: var(--gold);
+}
+
+.assign-pick__card.assign-pick__card--assigned:hover {
+  border-color: var(--gold-edge);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 8%, transparent),
+    0 12px 28px -14px rgba(0, 0, 0, 0.75),
+    0 0 0 1px color-mix(in srgb, var(--gold) 12%, transparent);
+}
+
+/* No queue: nearly nothing, a faint dashed outline and quiet words. */
+.assign-pick__card.assign-pick__card--none {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--border) 70%, transparent);
+  background: transparent;
+  box-shadow: none;
+}
+
+.assign-pick__card--none .assign-pick__name {
+  color: var(--text-muted);
+}
+
+.assign-pick__card--none .assign-pick__none-word {
+  color: color-mix(in srgb, var(--text-muted) 65%, transparent);
+}
+
+.assign-pick__card.assign-pick__card--none:hover {
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--surface-raised) 30%, transparent);
+}
+
+/* Ticked keeps its gold edge over both. */
+.assign-pick__cell--ticked .assign-pick__card.assign-pick__card--assigned,
+.assign-pick__cell--ticked .assign-pick__card.assign-pick__card--none {
+  border-color: var(--gold-edge);
+  border-style: solid;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assign-pick__card.assign-pick__card--assigned {
+    transition: none;
+  }
+}
+
+/* The light theme: a softer, warmer shadow under queued cards. */
+:root[data-theme="light"] .assign-pick__card.assign-pick__card--assigned {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 8px 18px -12px rgba(70, 52, 20, 0.35);
+}
+
+:root[data-theme="light"] .assign-pick__card.assign-pick__card--assigned:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 10px 22px -12px rgba(70, 52, 20, 0.4),
+    0 0 0 1px color-mix(in srgb, var(--gold) 14%, transparent);
+}
+
+/* Smaller dots, kept crisp (by request, 4 Dec): a bright core, a thin ring and a tight halo for contrast. */
+.assign-pick__dot::before {
+  inset: 9px;
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, var(--text-muted) 30%, transparent),
+    0 0 4px color-mix(in srgb, var(--text-muted) 50%, transparent);
+}
+
+.assign-pick__dot--done::before {
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, var(--ok-strong) 40%, transparent),
+    0 0 5px 1px color-mix(in srgb, var(--ok-strong) 80%, transparent);
+}
+
+.assign-pick__dot--going::before {
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, var(--gold) 40%, transparent),
+    0 0 5px 1px color-mix(in srgb, var(--gold) 80%, transparent);
+}
+
+/* ── Done at a glance (by request, 4 Dec) ──────────────────────────────────
+   A card at the week's goal turns green: edge, wash and glow, the count in
+   green and Done as a filled badge with a tick. Same places, nothing moves. */
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--done {
+  border-color: color-mix(in srgb, var(--ok-strong) 70%, transparent);
+  background:
+    radial-gradient(120% 100% at 100% 0%, color-mix(in srgb, var(--ok-strong) 22%, transparent), transparent 60%),
+    linear-gradient(165deg, color-mix(in srgb, var(--surface-raised) 82%, var(--ok-strong)) 0%, var(--surface-raised) 65%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--ok-strong) 25%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--ok-strong) 22%, transparent),
+    0 0 24px -6px color-mix(in srgb, var(--ok-strong) 50%, transparent);
+}
+
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--done:hover {
+  border-color: var(--ok-strong);
+}
+
+.assign-pick__card--done .assign-pick__count {
+  color: var(--ok-strong);
+}
+
+.assign-pick__card--assigned .assign-pick__done {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 8px 1px 5px;
+  border-radius: var(--radius-pill);
+  background: var(--ok-strong);
+  color: #0c1a11;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 0 10px -2px color-mix(in srgb, var(--ok-strong) 70%, transparent);
+}
+
+.assign-pick__done svg {
+  stroke-width: 3;
+}
+
+:root[data-theme="light"] .assign-pick__card--assigned .assign-pick__done {
+  color: #fff;
+}
+
+/* The dot (and the box in its place while selecting) level with the name's letters (by request, 4 Dec). */
+.assign-pick__dot,
+.assign-pick__tick {
+  top: 10px;
+}
+
+/* In progress: a soft yellow card (by request, 4 Dec). */
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--going {
+  border-color: color-mix(in srgb, var(--gold) 38%, var(--border));
+  background:
+    radial-gradient(120% 100% at 100% 0%, color-mix(in srgb, var(--gold) 14%, transparent), transparent 60%),
+    linear-gradient(165deg, color-mix(in srgb, var(--surface-raised) 86%, var(--gold)) 0%, color-mix(in srgb, var(--surface-raised) 96%, var(--gold)) 65%);
+}
+
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--going:hover {
+  border-color: color-mix(in srgb, var(--gold) 60%, var(--border));
+}
+
+/* ── Dark insides, glow only at the edges (by request, 4 Dec) ──────────────
+   The card's inside goes dark and flat; its status colour lives in the
+   border and a soft glow just around it, inside and out. */
+.assign-pick__card.assign-pick__card--assigned,
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--going,
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--done {
+  --edge: color-mix(in srgb, var(--text-muted) 40%, var(--border));
+  --halo: color-mix(in srgb, var(--text-muted) 14%, transparent);
+  border-color: var(--edge);
+  background: color-mix(in srgb, var(--surface) 70%, var(--bg));
+  box-shadow:
+    inset 0 0 10px -3px var(--halo),
+    0 0 14px -4px var(--halo);
+}
+
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--going {
+  --edge: color-mix(in srgb, var(--gold) 55%, var(--border));
+  --halo: color-mix(in srgb, var(--gold) 38%, transparent);
+}
+
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--done {
+  --edge: color-mix(in srgb, var(--ok-strong) 75%, transparent);
+  --halo: color-mix(in srgb, var(--ok-strong) 50%, transparent);
+}
+
+.assign-pick__card.assign-pick__card--assigned:hover,
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--going:hover,
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--done:hover {
+  border-color: var(--edge);
+  box-shadow:
+    inset 0 0 12px -3px var(--halo),
+    0 0 20px -4px var(--halo);
+}
+
+/* The light theme: a light inside, the same edge glow. */
+:root[data-theme="light"] .assign-pick__card.assign-pick__card--assigned,
+:root[data-theme="light"] .assign-pick__card.assign-pick__card--assigned.assign-pick__card--going,
+:root[data-theme="light"] .assign-pick__card.assign-pick__card--assigned.assign-pick__card--done {
+  background: var(--surface);
+}
+
+/* A softer, wider glow at the edge, inside and out (by request, 4 Dec). */
+.assign-pick__card.assign-pick__card--assigned,
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--going,
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--done {
+  box-shadow:
+    inset 0 0 6px -2px var(--halo),
+    inset 0 0 22px -6px var(--halo),
+    0 0 8px -3px var(--halo),
+    0 0 26px -6px var(--halo);
+}
+
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--going {
+  --halo: color-mix(in srgb, var(--gold) 48%, transparent);
+}
+
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--done {
+  --halo: color-mix(in srgb, var(--ok-strong) 60%, transparent);
+}
+
+.assign-pick__card.assign-pick__card--assigned:hover,
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--going:hover,
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--done:hover {
+  box-shadow:
+    inset 0 0 8px -2px var(--halo),
+    inset 0 0 28px -6px var(--halo),
+    0 0 10px -3px var(--halo),
+    0 0 34px -6px var(--halo);
+}
+
+/* Inner glow only: no glow outside the card (by request, 4 Dec). */
+.assign-pick__card.assign-pick__card--assigned,
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--going,
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--done {
+  box-shadow:
+    inset 0 0 6px -2px var(--halo),
+    inset 0 0 22px -6px var(--halo);
+}
+
+.assign-pick__card.assign-pick__card--assigned:hover,
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--going:hover,
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--done:hover {
+  box-shadow:
+    inset 0 0 8px -2px var(--halo),
+    inset 0 0 28px -6px var(--halo);
+}
+
+/* Outer glow only, no inner glow (tried by request, 4 Dec). */
+.assign-pick__card.assign-pick__card--assigned,
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--going,
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--done {
+  box-shadow:
+    0 0 8px -3px var(--halo),
+    0 0 26px -6px var(--halo);
+}
+
+.assign-pick__card.assign-pick__card--assigned:hover,
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--going:hover,
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--done:hover {
+  box-shadow:
+    0 0 10px -3px var(--halo),
+    0 0 34px -6px var(--halo);
+}
+
+/* Over the week's cap: coral, apart from gold (going) and green (done) (by request, 4 Dec). */
+.assign-pick__card.assign-pick__card--assigned.assign-pick__card--over {
+  --edge: color-mix(in srgb, var(--over-cap) 75%, transparent);
+  --halo: color-mix(in srgb, var(--over-cap) 55%, transparent);
+}
+
+.assign-pick__dot--over::before {
+  background: color-mix(in srgb, var(--over-cap) 82%, #fff);
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, var(--over-cap) 40%, transparent),
+    0 0 5px 1px color-mix(in srgb, var(--over-cap) 80%, transparent);
+}
+
+.assign-pick__card--over .assign-pick__count {
+  color: var(--over-cap);
+}
+
+.assign-pick__card--over .assign-pick__bar-posted,
+.assign-pick__card--over .assign-pick__bar-pending {
+  background: var(--over-cap);
+}
+
+/* Over the cap: just a coral warning sign where Done sits, glowing so it reads as "stop". */
+.assign-pick__over {
+  position: absolute;
+  inset-inline-start: var(--space-8);
+  bottom: 14px;
+  display: inline-flex;
+  color: var(--over-cap);
+}
+
+.assign-pick__over svg {
+  stroke-width: 2.4;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--over-cap) 75%, transparent));
+}
+
+/* The warning's words show beside it, to the right, on hover (by request, 4 Dec). */
+.assign-pick__over.hover-tip::after {
+  inset-inline-start: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* No queue, but posts this week (a cleared queue, say): the same bar, where the queued cards have it (by request, 4 Dec). */
+.assign-pick__card--none-posted .assign-pick__progress {
+  position: absolute;
+  inset-inline: var(--space-8);
+  top: 55px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.assign-pick__card--none-posted .assign-pick__count {
+  position: static;
+  justify-self: end;
+  padding-block: 0;
+  text-align: end;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+/* Done or over the cap: finished for the week, so the card doesn't open or tick (by request, 4 Dec). */
+.assign-pick__card.assign-pick__card--locked {
+  cursor: default;
+}
+
+/* No queue sits at the card's top right, where a queued card has its dot (by request, 4 Dec). */
+.assign-pick__card--none .assign-pick__none-word {
+  margin-inline-start: auto;
+  margin-inline-end: -3px;
+}
+
+/* While selecting, the box takes No queue's place at the top right, as it takes the dot's. */
+.assign-pick__cell .assign-pick__card--none .assign-pick__none-word {
+  visibility: hidden;
+}
+
+/* A No queue card with no posts: faint empty slots where the bar and count go,
+   like the Fill dialog's empty rows (by request, 4 Dec). */
+.assign-pick__ghost {
+  position: absolute;
+  inset-inline: var(--space-8);
+  top: 55px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.assign-pick__ghost-bar {
+  height: 8px;
+  border: var(--border-width) dashed var(--border);
+  background: color-mix(in srgb, var(--text) 2%, transparent);
+  border-radius: var(--radius-pill);
+}
+
+.assign-pick__ghost-n {
+  justify-self: end;
+  width: 34px;
+  height: 8px;
+  margin-top: 3px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+/* Empty slots finishing the grid's last row: a fainter dashed card with a name
+   pill and the empty bar, so the row ends whole, not in a gap (by request, 4 Dec). */
+.assign-pick__filler {
+  position: relative;
+  display: none;
+  min-height: 120px;
+  /* The same dashed edge as a No queue card (by request, 4 Dec). */
+  border: var(--border-width) dashed color-mix(in srgb, var(--border) 70%, transparent);
+  border-radius: 6px;
+}
+
+.assign-pick__filler--c3 {
+  display: block;
+}
+
+.assign-pick__filler-name {
+  position: absolute;
+  inset-inline-start: var(--space-8);
+  top: 19px;
+  width: 38%;
+  height: 9px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+@container shell (width < 900px) {
+  .assign-pick__filler--c3 {
+    display: none;
+  }
+
+  .assign-pick__filler--c2 {
+    display: block;
+  }
+}
+
+@container shell (width < 600px) {
+  .assign-pick__filler,
+  .assign-pick__filler--c2,
+  .assign-pick__filler--c3 {
+    display: none;
+  }
+}
+
+/* -- Your patterns on a person's queue (by request, 4 Dec) ---------------------------
+   The Queue's count reads "n / aim" with a bar, like the Fill dialog's rows (gold while
+   short, green at the aim); short lists on both sides are topped up with faint dashed
+   rows that fade, so a panel is never bare. */
+.assign-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.assign-meter__bar {
+  width: 96px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--neutral-bg);
+}
+
+.assign-meter__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gold);
+  transition: width var(--dur-enter) var(--ease-out);
+}
+
+.assign-meter--full .assign-meter__bar span {
+  background: var(--ok-strong);
+}
+
+.assign-meter__n {
+  color: var(--text);
+  font-family: var(--heading-font);
+  font-weight: var(--weight-heading);
+}
+
+.assign-meter__aim {
+  color: var(--text-muted);
+  font-family: var(--body-font, inherit);
+  font-weight: 400;
+}
+
+.empty-slots {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.empty-slots--queue {
+  margin-top: var(--space-4);
+}
+
+/* Outside the fitted layout (stacked), a few rows show, fading out. */
+.empty-slots {
+  max-height: 216px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent);
+  mask-image: linear-gradient(to bottom, #000 30%, transparent);
+}
+
+.empty-slots__slot {
+  display: grid;
+  align-content: center;
+  gap: 10px;
+  padding-inline: var(--space-8);
+  border: var(--border-width) dashed var(--border);
+  border-radius: var(--radius-row);
+}
+
+.empty-slots--queue .empty-slots__slot {
+  height: 68px;
+  grid-template-columns: 34% 1fr;
+  gap: var(--space-8);
+  align-items: center;
+}
+
+.empty-slots--lib .empty-slots__slot {
+  height: 62px;
+  margin-top: var(--space-2);
+}
+
+.empty-slots__a,
+.empty-slots__b {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+.empty-slots--lib .empty-slots__a { width: 30%; }
+.empty-slots--lib .empty-slots__b { width: 18%; background: color-mix(in srgb, var(--text) 4%, transparent); }
+.empty-slots--queue .empty-slots__b { justify-self: end; width: 14px; height: 14px; background: color-mix(in srgb, var(--text) 4%, transparent); }
+
+
+/* -- One window tall, like the sidebar (by request, 4 Dec) ---------------------------
+   On a wide window a person's queue page is exactly the window's height: Listings and
+   Queue stretch to the same height, each list scrolls inside its own panel, and the
+   dashed placeholders take whatever room is left, fading out, never adding a scroll.
+   Stacked (below 900) the page flows as before. */
+@container shell (width >= 900px) {
+  .page.assign--fit {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh / var(--zoom, 1) - 32px);
+    min-height: 560px;
+  }
+
+  .assign--fit > :not(.assign__panes) {
+    flex: none;
+  }
+
+  .assign--fit > .assign__panes {
+    flex: 1 1 0;
+    min-height: 0;
+    align-items: stretch;
+  }
+
+  .assign--fit .assign__add,
+  .assign--fit .assign__queue {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+  }
+
+  .assign--fit .assign__queue {
+    overflow: hidden;
+  }
+
+  .assign--fit .assign__add > *,
+  .assign--fit .assign__queue > * {
+    flex: none;
+  }
+
+  .assign--fit .assign__add > .lib,
+  .assign--fit .assign__queue > .assign-queue__body {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .assign--fit .lib > * {
+    flex: none;
+  }
+
+  .assign--fit .lib > .lib__scroll {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    margin-inline: calc(var(--space-4) * -1);
+    padding-inline: var(--space-4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .assign--fit .lib__scroll > *,
+  .assign--fit .assign-queue__body > * {
+    flex: none;
+  }
+
+  .assign--fit .lib__scroll > .empty-slots,
+  .assign--fit .assign-queue__body > .empty-slots {
+    flex: 1 1 0;
+    min-height: 0;
+    align-content: start;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent);
+    mask-image: linear-gradient(to bottom, #000 30%, transparent);
+  }
+
+  .assign--fit .lib__scroll > .empty-slots,
+  .assign--fit .assign-queue__body > .empty-slots {
+    max-height: none;
+  }
+}
+
+.empty-slots--lib .empty-slots__slot {
+  height: 64px;
+}
+
+/* -- Filters, redrawn (by request, 4 Dec) ---------------------------------------------
+   The categories read as a row of tabs: no boxes, a gold underline under the one picked,
+   the count in a small pill; a category with nothing free is greyed. "Show only" is a
+   line of small round toggles under it. The search moved up beside This week. */
+.lib__tabs {
+  gap: 0 var(--space-2);
+  border-bottom: var(--border-width) solid var(--border-soft);
+}
+
+.lib__tabs > .chip,
+.lib__tabs > .chip:hover,
+.lib__tabs > .chip--selected {
+  min-height: 38px;
+  padding: 0 5px;
+  gap: 4px;
+  border: 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.lib__tabs > .chip {
+  color: var(--text-label);
+}
+
+.lib__tabs > .chip:hover {
+  color: var(--text);
+}
+
+.lib__tabs > .chip::before {
+  inset: 4px 0 6px;
+  border-radius: var(--radius-sm);
+}
+
+.lib__tabs > .chip--selected::before {
+  opacity: 0;
+}
+
+.lib__tabs > .chip::after {
+  content: "";
+  position: absolute;
+  inset-inline: 5px;
+  bottom: calc(var(--border-width) * -1);
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--gold);
+  transform: scaleX(0);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.lib__tabs > .chip--selected {
+  color: var(--gold);
+}
+
+.lib__tabs > .chip--selected::after {
+  transform: scaleX(1);
+}
+
+.lib__tabs .chip__check {
+  display: none;
+}
+
+.lib__tabs .chip__count {
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--neutral-bg);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.lib__tabs > .chip--selected .chip__count {
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.lib__tabs > .chip--none {
+  color: var(--text-muted);
+}
+
+.lib__tabs > .chip--none .chip__leading {
+  opacity: 0.45;
+}
+
+.lib__filters {
+  gap: var(--space-3);
+}
+
+.lib__filters-label {
+  font-size: 13px;
+}
+
+.lib__filters > .chip {
+  min-height: 28px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+}
+
+.lib__filters .chip__check {
+  width: 14px;
+  height: 14px;
+}
+
+/* The ▲▼ arrows are gone: a row is its handle, its listing and its ✕. */
+.queue-row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.queue-row__handle {
+  cursor: grab;
+}
+
+.queue-row__handle:active {
+  cursor: grabbing;
+}
+
+/* This week and the search, on the name's line at the right. */
+.assign__header--queue .assign__header-end {
+  gap: var(--space-8);
+}
+
+/* The whole row drags (by request, 4 Dec): it says so with the hand; its ✕ is still a button. */
+.queue-row[draggable="true"] {
+  cursor: grab;
+}
+
+.queue-row[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.queue-row[draggable="true"]:hover .queue-row__handle {
+  color: var(--gold);
+}
+
+.queue-row .queue-row__remove {
+  cursor: pointer;
+}
+
+/* Dragging, redrawn (by request, 4 Dec): the row being moved stays solid, no white anywhere;
+   where it will land is a gold line between the rows. */
+.queue-row--dragging {
+  opacity: 1;
+}
+
+.queue-row--drop-before::before,
+.queue-row--drop-after::after {
+  height: 3px;
+  background: var(--gold);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--gold) 45%, transparent);
+}
+
+/* The app's own drag (by request, 4 Dec): the row lifts, solid, and follows the pointer up
+   and down; its place in the list shows as a dashed slot; the gold line marks where it lands. */
+.queue-row {
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.queue-row:hover .queue-row__handle {
+  color: var(--gold);
+}
+
+.queue-row.queue-row--dragging {
+  border-style: dashed;
+  border-color: var(--border);
+  background: transparent;
+  animation: none;
+}
+
+.queue-row.queue-row--dragging > * {
+  visibility: hidden;
+}
+
+.queue-row.queue-row--ghost {
+  position: fixed;
+  top: 0;
+  z-index: 1000;
+  margin: 0;
+  border-color: var(--gold-edge);
+  background: var(--surface-raised);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px color-mix(in srgb, var(--gold) 35%, transparent);
+  cursor: grabbing;
+  pointer-events: none;
+  animation: queue-row-lift var(--dur-fast) var(--ease-out) both;
+}
+
+.queue-row--ghost .queue-row__handle {
+  color: var(--gold);
+}
+
+@keyframes queue-row-lift {
+  from {
+    scale: 1;
+  }
+  to {
+    scale: 1.02;
+  }
+}
+
+html.is-dragging-row,
+html.is-dragging-row * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+/* While sorting, the other rows slide aside to open the gap where it will land; the gap is
+   its dashed place, outlined in gold (by request, 4 Dec). */
+.assign-queue--sorting > .queue-row {
+  transition: translate var(--dur-move, 160ms) var(--ease-out);
+}
+
+.assign-queue--sorting > .queue-row.queue-row--dragging {
+  border: var(--border-width) dashed var(--gold);
+  background: color-mix(in srgb, var(--gold) 6%, transparent);
+  box-shadow: inset 0 0 12px color-mix(in srgb, var(--gold) 10%, transparent);
+}
+
+/* -- Saved, as a check (by request, 4 Dec) ---------------------------------------------
+   No "Saving…" words: a green check sits beside the Queue title while all is saved; the
+   meter and Clear all share the title's line. */
+.assign-queue__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.assign-queue__saved {
+  display: inline-grid;
+  place-items: center;
+  color: var(--ok-strong);
+  animation: rise-in var(--dur-enter) var(--ease-out) both;
+}
+
+.assign-queue__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+/* -- Type, a menu (by request, 4 Dec) ----------------------------------------------------
+   One "Type" button opens the categories, each with its dot and count; the one picked
+   shows on the button in gold. The "Show only" toggles sit on the same line. */
+.lib__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-8);
+  padding-bottom: var(--space-6);
+  border-bottom: var(--border-width) solid var(--border-soft);
+}
+
+.lib__type .menu__button {
+  min-height: 30px;
+  height: 30px;
+  padding-inline: var(--space-6) var(--space-5);
+  font-size: 14px;
+}
+
+.lib__type .menu__button::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-inline-start: var(--space-4);
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.lib__type .menu__button[aria-expanded="true"]::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+.lib__type--on .menu__button {
+  border-color: var(--gold-edge);
+  background: var(--gold-thumb);
+  color: var(--gold);
+}
+
+.lib__type .menu__panel {
+  right: auto;
+  left: 0;
+  min-width: 260px;
+}
+
+.lib__type-list {
+  display: grid;
+}
+
+.lib__type-item {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto 16px;
+  gap: var(--space-5);
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text-label);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.lib__type-item--on {
+  color: var(--gold);
+}
+
+.lib__type-item--none {
+  color: var(--text-muted);
+}
+
+.lib__type-dot {
+  display: inline-grid;
+  place-items: center;
+}
+
+.lib__type-n {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.lib__type-check {
+  display: inline-grid;
+  place-items: center;
+  color: var(--gold);
+}
+
+.lib__bar .lib__filters {
+  flex: 1 1 auto;
+}
+
+/* -- Type beside the title, the filters inside it (by request, 4 Dec) -------------------- */
+.lib-head {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.lib-head__type {
+  display: inline-flex;
+  font-family: var(--body-font, inherit);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: normal;
+}
+
+.lib-head__type:empty {
+  display: none;
+}
+
+.lib__type .menu__count {
+  height: 18px;
+  min-width: 18px;
+  margin-inline-start: var(--space-3);
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-size: 12px;
+}
+
+.lib__show {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--border-soft);
+}
+
+.lib__show-head {
+  padding: var(--space-3) var(--space-5) var(--space-2);
+  color: var(--text-muted);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.lib__show-item {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: var(--space-5);
+  color: var(--text-label);
+}
+
+.lib__show-clear {
+  color: var(--gold);
+  font-size: 13px;
+}
+
+/* The line under a listing's name, smaller (by request, 4 Dec): the name leads. */
+.lib-row__meta {
+  gap: 0 var(--space-5);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+/* Held by another agent: "Fern Townhouse 6 – Rina" (by request, 4 Dec). */
+.lib-row__holder {
+  color: var(--text-label);
+  font-weight: var(--weight-label);
+}
+
+/* The agent being assigned (by request, 4 Dec): initials in a gold ring beside the name,
+   the name at a medium weight. "Everyone" above it is smaller, with room under it. */
+.assign__agent-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.assign__avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: var(--border-width) solid var(--gold-edge);
+  border-radius: var(--radius-pill);
+  background: var(--gold-thumb, var(--surface-raised));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 8%, transparent);
+  color: var(--gold);
+  font-family: var(--heading-font);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.page-header__title.assign__agent {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.assign__who .button.assign__back {
+  min-height: 24px;
+  height: 24px;
+  margin-bottom: var(--space-8);
+  font-size: 13px;
+}
+
+/* -- Light theme, the agents grid: the colours swap (by request, 7 Dec) ------------------
+   From the header's gold line down, the window behind the agents is a dimmer stone
+   (--surface, the stone the cards had), edge to edge; the queued cards take the page's
+   lighter stone (the light theme's --bg, #e7e3da), so they come forward. The title bar
+   and the header keep the page's own colour (by request). The band starts at the
+   header's foot: the page's top padding plus the header's 44px. */
+:root[data-theme="light"] .shell__main:has(.assign-pick) {
+  --assign-band-top: calc(var(--page-pad-regular) + 44px);
+  background: linear-gradient(to bottom, transparent var(--assign-band-top), var(--surface) var(--assign-band-top));
+}
+
+@container shell (width < 1100px) {
+  :root[data-theme="light"] .shell__main:has(.assign-pick) {
+    --assign-band-top: calc(var(--page-pad-compact) + 44px);
+  }
+}
+
+@container shell (width < 900px) {
+  :root[data-theme="light"] .shell__main:has(.assign-pick) {
+    --assign-band-top: calc(var(--page-pad-narrow) + 44px);
+  }
+}
+
+:root[data-theme="light"] .page.assign .assign-pick {
+  --assign-card-stone: #e7e3da;
+}
+
+:root[data-theme="light"] .assign-pick__card.assign-pick__card--assigned,
+:root[data-theme="light"] .assign-pick__card.assign-pick__card--assigned.assign-pick__card--going,
+:root[data-theme="light"] .assign-pick__card.assign-pick__card--assigned.assign-pick__card--done,
+:root[data-theme="light"] .assign-pick__card.assign-pick__card--assigned.assign-pick__card--over {
+  background: var(--assign-card-stone);
+}
+
+/* -- No queue cards, easier to see (by request, 7 Dec) -----------------------------------
+   Still quieter than a queued card, but a clear dashed edge, a light fill and readable
+   words, so they don't fade into the page. */
+.assign-pick__card.assign-pick__card--none {
+  border-style: dashed;
+  border-color: var(--border-strong);
+  background: color-mix(in srgb, var(--surface-raised) 45%, transparent);
+}
+
+:root[data-theme="light"] .assign-pick__card.assign-pick__card--none {
+  border-color: color-mix(in srgb, var(--border-strong) 85%, var(--text-muted));
+  background: color-mix(in srgb, var(--assign-card-stone) 55%, transparent);
+}
+
+.assign-pick__card.assign-pick__card--none:hover {
+  border-color: var(--gold-edge);
+  background: color-mix(in srgb, var(--surface-raised) 70%, transparent);
+}
+
+:root[data-theme="light"] .assign-pick__card.assign-pick__card--none:hover {
+  background: var(--assign-card-stone);
+}
+
+.assign-pick__card--none .assign-pick__name {
+  color: var(--text-label);
+}
+
+.assign-pick__card--none .assign-pick__none-word {
+  color: var(--text-muted);
+}
+
+/* Ticked still shows its gold edge over the light theme's No queue edge. */
+:root[data-theme="light"] .assign-pick__cell--ticked .assign-pick__card.assign-pick__card--none {
+  border-color: var(--gold-edge);
+  border-style: solid;
+}
+
+/* -- An agent's queue, as an overlay over the cards (by request, 7 Dec) -------------------
+   No page of its own: clicking a card opens the queue over the agents, below the title
+   bar, on a dimmed backdrop. It grows out of the card and folds back into it
+   (AssignOverlay.tsx); the backdrop fades. The sidebar stays as it is. */
+/* Over the content only, below the title bar: the sidebar stays as it is. */
+.shell__main:has(> .assign-overlay) {
+  position: relative;
+}
+
+.assign-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: var(--space-10);
+}
+
+/* A flat dim, no blur: blurring the whole grid on every frame is costly (by request, 7 Dec). */
+.assign-overlay__scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+}
+
+/* Two panels, not one (by request, 7 Dec): a clear frame holds Listings and the Queue side
+   by side; each is its own frosted panel and they open together out of the card
+   (AssignOverlay.tsx). Contained, so what happens inside never lays out the page under it. */
+.assign-overlay__frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(1100px, 100%);
+  height: min(630px, 100%);
+  contain: layout style;
+  outline: none;
+}
+
+.assign-overlay__body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.assign-overlay .page.assign {
+  max-width: none;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+}
+
+/* Each panel: frosted glass, a little see-through, lit along the top with gold. */
+.assign-overlay .assign-pane {
+  border: var(--border-width) solid transparent;
+  border-radius: 12px;
+  background:
+    var(--page-glow) padding-box,
+    linear-gradient(color-mix(in srgb, var(--bg) 84%, transparent), color-mix(in srgb, var(--bg) 84%, transparent)) padding-box,
+    linear-gradient(to bottom, color-mix(in srgb, var(--gold) 42%, transparent), var(--glass-edge) 22%, color-mix(in srgb, var(--glass-edge) 60%, transparent)) border-box;
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  backdrop-filter: blur(14px) saturate(1.1);
+  box-shadow:
+    0 28px 56px -24px rgba(0, 0, 0, 0.62),
+    0 2px 10px rgba(0, 0, 0, 0.18);
+  transform-origin: center;
+  will-change: transform;
+}
+
+.assign-overlay .assign__panes {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+  gap: var(--space-10);
+}
+
+.assign-overlay .card.assign__add.assign-pane {
+  padding: var(--space-10);
+}
+
+/* The Queue panel: who it is on top, then the queue, which loses its own card look. */
+.assign-overlay .assign-pane--queue,
+.assign-overlay .assign-pane--review {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--space-10);
+}
+
+.assign-overlay .assign-pane--review {
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.assign-overlay .assign-pane > .card {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.assign-overlay .assign-pane--review > .card {
+  flex: none;
+}
+
+.assign-pane__agent {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  flex: none;
+  margin-bottom: var(--space-8);
+  padding-bottom: var(--space-8);
+  border-bottom: var(--border-width) solid transparent;
+  border-image: linear-gradient(to right, var(--gold-edge), transparent) 1;
+}
+
+.assign-pane__agent .assign__agent {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+
+  font-size: var(--text-title);
+  line-height: var(--lh-title);
+  font-weight: var(--weight-heading);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  outline: none;
+}
+
+/* This week, smaller (by request, 7 Dec): a low pill, text at the 14 px floor, a small tick. */
+.assign-pane__agent .chip {
+  /* This week and Next week as Records shows them: full-size chips (by request, 7 Dec). */
+  flex: none;
+}
+
+/* The name keeps its room: the close stays beside it, and the chips take a row of their
+   own under the name. */
+.assign-pane__agent {
+  flex-wrap: wrap;
+  row-gap: var(--space-5);
+}
+
+.assign-pane__agent .assign__close {
+  order: 1;
+}
+
+.assign-pane__agent::after {
+  content: "";
+  order: 1;
+  flex-basis: 100%;
+  height: 0;
+}
+
+.assign-pane__agent .assign__weeks {
+  order: 2;
+  flex: none;
+}
+
+/* Small: the name leads, the week is a quiet switch under it. */
+.assign__weeks .segmented__legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.assign__weeks .segmented__track {
+  padding: var(--space-1);
+}
+
+.assign__weeks .segmented__option {
+  min-height: 26px;
+  padding: 0 var(--space-6);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  white-space: nowrap;
+}
+
+/* Listings opens first and the Queue slides out from behind it (AssignOverlay.tsx),
+   so Listings sits on top. */
+.assign-overlay .card.assign__add.assign-pane {
+  position: relative;
+  z-index: 2;
+}
+
+.assign-overlay .assign-pane--queue {
+  position: relative;
+  z-index: 1;
+}
+
+.assign-overlay .assign__avatar {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  font-size: 14px;
+}
+
+/* The search, in the Listings header beside Add. */
+.assign-overlay .assign__add-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.assign-overlay .searchbox.assign__search {
+  width: 220px;
+  flex: 0 1 220px;
+  min-width: 140px;
+}
+
+/* Stacked (narrow window): the panels follow each other and the frame scrolls. */
+@container shell (width < 900px) {
+  .assign-overlay__body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .assign-overlay .page.assign {
+    height: auto;
+  }
+}
+
+/* The close (the shared CloseButton), at the end of the agent's line. */
+.assign__close {
+  margin-inline-start: var(--space-2);
+}
+
+/* -- "Added 8." goes sooner and softly (by request, 7 Dec) --------------------------------
+   After 3.5 s it fades and slides up a little while its space folds shut, so the rows
+   under it glide up instead of jumping. Instant with animation effects off. */
+.assign-fill.assign-fill--leaving {
+  overflow: hidden;
+  animation: assign-fill-leave 320ms var(--ease-out) forwards;
+}
+
+@keyframes assign-fill-leave {
+  0% {
+    max-height: 60px;
+    opacity: 1;
+    transform: none;
+  }
+  45% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  100% {
+    max-height: 0;
+    margin-bottom: 0;
+    padding-block: 0;
+    border-width: 0;
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assign-fill.assign-fill--leaving {
+    animation-duration: 1ms;
+  }
+}
+
+/* -- The week's bar fills up slowly when first seen (by request, 7 Dec) -------------------
+   Posted (green) and pending (amber) both grow from the bar's start (pending's origin is set
+   inline), so they fill up as one. Only transform moves; the cards stay put while a queue is open. */
+.assign-pick__bar-posted,
+.assign-pick__bar-pending {
+  animation: bar-fill var(--bar-fill-ms, 1600ms) var(--bar-fill-ease, cubic-bezier(0.33, 1, 0.68, 1)) backwards;
+}
+
+.assign-pick__bar-posted {
+  transform-origin: 0 50%;
+}
+
+/* A card's focus ring sits just inside its edge, so the scrolling box never cuts it in half;
+   after a queue closes, focus is back on the card without a ring (it read as a stray edge). */
+.assign-pick__card:focus-visible {
+  outline-offset: -3px;
+}
+
+.assign-pick__card[data-quiet-focus]:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assign-pick__bar-posted,
+  .assign-pick__bar-pending {
+    animation: none;
+  }
+}
+
+.assign-unfinished__item .button--link {
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.assign-unfinished__text {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.assign-unfinished__name {
+  color: var(--text-label);
+}
+
+/* Requeue's right edge on the post links' (by request, 7 Dec): rows sit in by space-4. */
+.assign-review__head > .button {
+  margin-inline-end: var(--space-4);
+}
+
+/* A queue that is over (by request, 7 Dec): the panel as wide as what it shows, no empty
+   space beside Requeue, and a little more room at both edges. */
+.assign-overlay .assign-pane--review {
+  width: min(100%, calc(760px + var(--space-14) * 2));
+  margin-inline: auto;
+  padding-inline: var(--space-14);
+}
+
+.assign-overlay .assign__review {
+  max-width: none;
 }

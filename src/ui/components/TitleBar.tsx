@@ -9,7 +9,30 @@ export interface WindowControlsProps {
   readonly onClose: () => void;
 }
 
+export interface NavControlsProps {
+  readonly onBack: () => void;
+  readonly onForward: () => void;
+  readonly canBack: boolean;
+  readonly canForward: boolean;
+  /** Reads the screen on show again. */
+  readonly onRefresh: () => void;
+  readonly refreshing?: boolean | undefined;
+  /** The app's zoom: − 100% +. Without it, no zoom control. */
+  readonly zoom?: ZoomControlProps | undefined;
+}
+
+export interface ZoomControlProps {
+  readonly level: number;
+  readonly zoomIn: () => void;
+  readonly zoomOut: () => void;
+  readonly reset: () => void;
+  readonly canIn: boolean;
+  readonly canOut: boolean;
+}
+
 export interface TitleBarProps {
+  /** Back, forward and refresh, at the strip's left (signed in). */
+  readonly nav?: NavControlsProps | null | undefined;
   /**
    * The brand word, for when there is no sidebar to carry it (before sign-in).
    * Where it leads: absent, no brand is drawn.
@@ -28,8 +51,8 @@ export interface TitleBarProps {
  * its controls on the desktop, and the brand word before sign-in. Draws
  * nothing when it would hold nothing (signed in, in a browser).
  */
-export function TitleBar({ brandHref, windowControls }: TitleBarProps) {
-  if (!windowControls && brandHref === undefined) return null;
+export function TitleBar({ brandHref, windowControls, nav }: TitleBarProps) {
+  if (!windowControls && brandHref === undefined && !nav) return null;
   // Tauri drags the window from an element carrying this attribute itself, not
   // from its children, so the brand link and the buttons stay clickable.
   const drag = windowControls ? { 'data-tauri-drag-region': true } : {};
@@ -44,8 +67,79 @@ export function TitleBar({ brandHref, windowControls }: TitleBarProps) {
           <span className="brand-word__company">APG</span> <span className="brand-word__product">Post-It</span>
         </a>
       ) : null}
+      {nav ? <NavControls {...nav} /> : null}
       {windowControls ? <WindowControls {...windowControls} /> : null}
     </header>
+  );
+}
+
+/** Back and forward through the screens seen, and Refresh, as a browser has them. */
+export function NavControls({ onBack, onForward, canBack, canForward, onRefresh, refreshing = false, zoom }: NavControlsProps) {
+  return (
+    <div className="nav-controls" role="group" aria-label="Navigation">
+      <button type="button" className="nav-controls__button" aria-label="Back" title="Back (Alt+Left)" onClick={onBack} disabled={!canBack}>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+          <path d="m14.5 6-6 6 6 6" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        className="nav-controls__button"
+        aria-label="Forward"
+        title="Forward (Alt+Right)"
+        onClick={onForward}
+        disabled={!canForward}
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+          <path d="m9.5 6 6 6-6 6" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        className={`nav-controls__button nav-controls__button--refresh${refreshing ? ' nav-controls__button--busy' : ''}`}
+        aria-label={refreshing ? 'Refreshing' : 'Refresh'}
+        aria-busy={refreshing || undefined}
+        title="Refresh (F5)"
+        onClick={() => {
+          if (!refreshing) onRefresh();
+        }}
+      >
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+          <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" />
+          <path d="M19.5 4.5v4h-4" />
+        </svg>
+      </button>
+      {zoom ? <ZoomControl {...zoom} /> : null}
+    </div>
+  );
+}
+
+/** − 100% +: the app's zoom. The percentage resets it. */
+export function ZoomControl({ level, zoomIn, zoomOut, reset, canIn, canOut }: ZoomControlProps) {
+  const percent = `${Math.round(level * 100)}%`;
+  return (
+    <div className="zoom-control" role="group" aria-label="Zoom">
+      <button type="button" className="nav-controls__button zoom-control__step" aria-label="Zoom out" title="Zoom out (Ctrl+−)" onClick={zoomOut} disabled={!canOut}>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+          <path d="M6 12h12" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        className="zoom-control__level tabular"
+        aria-label={`Zoom ${percent}, reset to 100%`}
+        title="Reset to 100% (Ctrl+0)"
+        onClick={reset}
+      >
+        {percent}
+      </button>
+      <button type="button" className="nav-controls__button zoom-control__step" aria-label="Zoom in" title="Zoom in (Ctrl++)" onClick={zoomIn} disabled={!canIn}>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+          <path d="M6 12h12" />
+          <path d="M12 6v12" />
+        </svg>
+      </button>
+    </div>
   );
 }
 

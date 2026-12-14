@@ -4,7 +4,7 @@
  * Facebook's), then Posted or Pending approval. Saved, the next listing in
  * the queue opens.
  */
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CLEAN, fakeServer, intern, internAnyAccount, manager, PROPERTIES, propertyReply, renderApp, TODAY } from '../../state/testing';
 
@@ -300,7 +300,7 @@ describe('the log step', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Not saved: still in its cooldown');
     expect(alert.textContent).toContain(sentence);
-    expect(alert.textContent).toContain('Next allowed: Wed 4 Nov 2026');
+    expect(alert.textContent).toContain('Next allowed: Wed Nov 4, 2026');
     // Still here, with what was typed.
     expect(link.value).toBe(LINK);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(CLEAN.name);
@@ -357,7 +357,9 @@ describe('one gold button', () => {
   it('is Copy until the text is copied, then Posted', async () => {
     const platform = fakeServer();
     renderApp({ platform, path: PATH });
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Copy' }).hasAttribute('disabled')).toBe(false));
+    // The posting text's Copy; the Photos card has a Copy of its own.
+    const copy = async () => within(await screen.findByRole('region', { name: 'Posting text' })).getByRole('button', { name: 'Copy' });
+    await waitFor(async () => expect((await copy()).hasAttribute('disabled')).toBe(false));
     // The next step's button is the gold one. Make a flyer is gold too, by the owner's choice (1.1.9): it is set apart in its own card.
     const gold = () =>
       Array.from(document.querySelectorAll('.button--primary'))
@@ -365,7 +367,7 @@ describe('one gold button', () => {
         .filter((t) => t !== 'Make a flyer');
     expect(gold()).toEqual(['Copy']);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    await userEvent.click(await copy());
     await waitFor(() => expect(gold()).toEqual(['Posted']));
   });
 });

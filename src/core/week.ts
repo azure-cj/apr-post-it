@@ -52,7 +52,7 @@ export function addWeeks(week: string, n: number): string {
 }
 
 /**
- * "2–6 Nov"; across months "30 Oct – 3 Nov" (and across years, "29 Dec – 2 Jan").
+ * "Nov 2–6"; across months "Oct 30 – Nov 3" (and across years, "Dec 29 – Jan 2"). Month first (by request, 7 Dec).
  * English whatever the PC's regional settings.
  */
 export function weekLabel(week: string): string {
@@ -60,8 +60,8 @@ export function weekLabel(week: string): string {
   const fri = new Date(mustDay(weekFriday(week)) * 86_400_000);
   const m1 = MONTHS[mon.getUTCMonth()] ?? '';
   const m2 = MONTHS[fri.getUTCMonth()] ?? '';
-  if (m1 === m2) return `${mon.getUTCDate()}–${fri.getUTCDate()} ${m2}`;
-  return `${mon.getUTCDate()} ${m1} – ${fri.getUTCDate()} ${m2}`;
+  if (m1 === m2) return `${m2} ${mon.getUTCDate()}–${fri.getUTCDate()}`;
+  return `${m1} ${mon.getUTCDate()} – ${m2} ${fri.getUTCDate()}`;
 }
 
 /**

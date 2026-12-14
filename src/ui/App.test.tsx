@@ -309,9 +309,10 @@ describe("the manager's screens", () => {
     // Opens on this week, on the intern in the link: on a Saturday, the coming week.
     await userEvent.type(await screen.findByRole('searchbox', { name: 'Search listings' }), 'Kapitolyo');
     await userEvent.click(await screen.findByRole('button', { name: /^Add Kapitolyo/ }));
-    await userEvent.click(screen.getByRole('button', { name: /^Save queue/ }));
+    // No Save button (by request, 4 Dec): the change saves itself shortly after.
+    expect(screen.queryByRole('button', { name: /^Save queue/ })).toBeNull();
 
-    await waitFor(() => expect(platform.posts.map((p) => p.action)).toContain('saveQueue'));
+    await waitFor(() => expect(platform.posts.map((p) => p.action)).toContain('saveQueue'), { timeout: 3000 });
     const save = platform.posts.find((p) => p.action === 'saveQueue')!.body as Record<string, unknown>;
     expect(save['week']).toBe('2026-11-02');
     expect(save['assignedTo']).toBe(intern.name);
@@ -319,20 +320,24 @@ describe("the manager's screens", () => {
   });
 
   it('ask before leaving Assign with unsaved changes, and staying keeps them', async () => {
-    renderApp({ platform: fakeServer({ assignments: QUEUED }), user: manager, path: `/assign?intern=${encodeURIComponent(intern.name)}` });
+    // The change saves itself (by request, 4 Dec); this save never answers, so it stays unsaved.
+    const platform = fakeServer({ assignments: QUEUED, saveQueue: () => new Promise(() => {}) });
+    renderApp({ platform, user: manager, path: `/assign?intern=${encodeURIComponent(intern.name)}` });
     await userEvent.type(await screen.findByRole('searchbox', { name: 'Search listings' }), 'Kapitolyo');
     await userEvent.click(await screen.findByRole('button', { name: /^Add Kapitolyo/ }));
+    const queue = screen.getByRole('dialog', { name: `${intern.name}'s queue` });
 
     await userEvent.click(screen.getByRole('link', { name: 'Tracker' }));
     const dialog = screen.getByRole('dialog', { name: 'Leave without saving?' });
     expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Keep editing' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Keep editing' }));
-    expect(heading()).toBe(intern.name);
-    expect(screen.getByRole('button', { name: /^Save queue/ })).toBeTruthy();
+    // Still on the intern's queue, the listing still in it.
+    expect(within(queue).getByRole('heading', { level: 1 }).textContent).toBe(intern.name);
+    expect(within(queue).getAllByText('Kapitolyo Ground Floor Retail, Pasig').length).toBeGreaterThan(0);
 
     // The brand link asks too; leaving drops the changes.
     await userEvent.click(screen.getByRole('link', { name: /APG Post-It/ }));
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave without saving' }));
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Leave without saving?' })).getByRole('button', { name: 'Leave without saving' }));
     expect(heading()).toBe('Tracker');
     expect(screen.queryByRole('dialog')).toBeNull();
     // Nothing unsaved any more: moving on asks nothing.
@@ -420,13 +425,18 @@ describe("the window's own controls", () => {
           { date: '2026-11-01', assignedTo: intern.name, property: 'BGC Uptown Office 18F, 240 sqm', status: 'To post', propertyId: '1BgcUptown' },
         ],
       },
+      // The change saves itself (by request, 4 Dec); this save never answers, so it stays unsaved.
+      saveQueue: () => new Promise(() => {}),
     });
     renderApp({ platform, user: manager, path: `/assign?intern=${encodeURIComponent(intern.name)}` });
     await userEvent.type(await screen.findByRole('searchbox', { name: 'Search listings' }), 'Kapitolyo');
     await userEvent.click(await screen.findByRole('button', { name: /^Add Kapitolyo/ }));
+    // The intern's queue opens over Assign as a dialog of its own: the questions are the others.
+    const queue = screen.getByRole('dialog', { name: `${intern.name}'s queue` });
+    const questions = () => screen.getAllByRole('dialog').filter((d) => d !== queue);
 
     act(() => platform.closeFromOutside());
-    const dialogs = screen.getAllByRole('dialog');
+    const dialogs = questions();
     expect(dialogs).toHaveLength(1);
     expect(dialogs[0]!.getAttribute('aria-labelledby')).toBeTruthy();
     expect(within(dialogs[0]!).getByRole('heading').textContent).toBe('Close APG Post-It?');
@@ -437,10 +447,10 @@ describe("the window's own controls", () => {
     await userEvent.click(screen.getByRole('link', { name: 'Tracker' }));
     expect(screen.getByRole('dialog', { name: 'Leave without saving?' })).toBeTruthy();
     act(() => platform.closeFromOutside());
-    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(questions()).toHaveLength(1);
     expect(screen.getByRole('dialog', { name: 'Close APG Post-It?' }).textContent).toMatch(/changes that aren't saved/);
 
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Close APG Post-It?' })).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(platform.window.destroyed).toBe(true));
   });
 });

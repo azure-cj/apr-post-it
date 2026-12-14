@@ -1,5 +1,6 @@
-/* Tracker: today at a glance (1.1.10: always today). The heading and the date across the top;
-   today's posts beside the daily goal; the documents to fix under both. */
+/* Tracker: today at a glance (1.1.10: always today). The heading, today and the
+   clock across the top; four counts beside each agent's progress; a gold
+   hairline; then today's posts. Files to fix open in an overlay. */
 
 .page-header.tracker__header {
   display: flex;
@@ -15,11 +16,57 @@
   gap: var(--space-4) var(--space-8);
 }
 
-.tracker__date {
+/* The date, and "Today" beside it in the glassy gold of what is current. */
+.tracker-today {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
   margin: 0;
-  color: var(--text-label);
+  white-space: nowrap;
+}
+
+.tracker__date {
+  color: var(--text);
   font-family: var(--heading-font);
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
   font-weight: var(--weight-heading);
+}
+
+.tracker-today__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 30px;
+  padding: 0 var(--space-7) 0 var(--space-6);
+  border: var(--border-width) solid var(--gold-edge);
+  border-radius: var(--radius-input);
+  background: var(--gold-thumb);
+  box-shadow: inset 0 1px 0 var(--gold-thumb-line);
+  color: var(--gold);
+  font-family: var(--heading-font);
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--weight-label);
+}
+
+.tracker-today__tick {
+  flex: none;
+}
+
+/* The clock beside it, in the display face (Sora): a touch of room between its
+   digits and a lighter weight so it reads open. */
+.tracker-clock {
+  min-width: 11ch;
+  color: var(--text);
+  font-family: var(--display-font);
+  font-size: var(--text-name);
+  line-height: var(--lh-name);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  word-spacing: 0.1em;
+  text-align: end;
+  white-space: nowrap;
 }
 
 .tracker__notice {
@@ -39,30 +86,228 @@
   color: var(--text-muted);
 }
 
-/* ---- the cards ---------------------------------------------------------------- */
+/* ---- the top: four counts beside progress -------------------------------------- */
 
-.tracker__grid {
+/* As drawn: a 353px block of four tiles (167 x 137, 20 apart across, 23
+   down), 26px, then Progress filling the rest at the block's height. */
+.tracker__top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--pane-regular);
-  /* Each card as tall as what it holds: a quiet day is a short card, not an empty one. */
-  align-items: start;
-  gap: var(--space-8);
-}
-
-.tracker__docs {
-  grid-column: 1 / -1;
+  grid-template-columns: 353px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 26px;
 }
 
 @container shell (width < 1100px) {
-  .tracker__grid {
-    grid-template-columns: minmax(0, 1fr) var(--pane-compact);
+  .tracker__top {
+    grid-template-columns: 320px minmax(0, 1fr);
+    gap: var(--space-10);
   }
 }
 
 @container shell (width < 900px) {
-  .tracker__grid {
+  .tracker__top {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.tracker-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 137px;
+  gap: 23px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A glass tile: what it counts, the number large in the display face, and View. */
+.tracker-tile {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 11px var(--space-6) 7px;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-card);
+  background:
+    var(--card-bg) padding-box,
+    var(--card-edge) border-box;
+  box-shadow: var(--panel-shadow);
+  text-align: center;
+}
+
+.tracker-tile__label {
+  margin: 0;
+  color: var(--text-label);
+  font-family: var(--heading-font);
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--weight-label);
+}
+
+.tracker-tile__value {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--display-font);
+  font-size: 32px;
+  line-height: 46px;
+  text-shadow: var(--value-glow);
+  font-weight: var(--weight-display);
+}
+
+.tracker-tile__of {
+  color: var(--text-muted);
+  font-size: 18px;
+}
+
+/* Small, by request (12px: under the usual 14px floor, on purpose), on the same line as before. */
+.button--link.tracker-tile__view {
+  font-size: 12px;
+  line-height: var(--lh-caption);
+}
+
+/* Progress: as tall as the tiles beside it, rows 51px apart. */
+.card.tracker__progress {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 18px 18px 17px;
+}
+
+.tracker__progress .card__header {
+  margin-bottom: var(--space-7);
+}
+
+.progress-list {
+  display: grid;
+  gap: 17px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* An avatar; the name over a bar that fills to the goal; the count; the status. */
+.progress-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto 12px;
+  grid-template-areas:
+    "avatar name count pill"
+    "avatar bar  count pill";
+  align-items: center;
+  column-gap: var(--space-6);
+  row-gap: 7px;
+}
+
+.progress-row__avatar {
+  grid-area: avatar;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--text-label);
+  font-family: var(--heading-font);
+  font-size: var(--text-caption);
+  line-height: 1;
+  font-weight: var(--weight-heading);
+}
+
+.progress-row__name {
+  grid-area: name;
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--heading-font);
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.progress-row__bar {
+  grid-area: bar;
+  position: relative;
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--neutral-soft);
+}
+
+/* Fills from empty, slowly, to the share of the goal reached: only transform moves. */
+.progress-row__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--gold-quiet), var(--gold));
+  transform-origin: 0 50%;
+  transition: transform 1.4s var(--ease-out);
+}
+
+.progress-row__bar--met .progress-row__fill {
+  background: var(--ok-strong);
+}
+
+.progress-row__bar--over .progress-row__fill {
+  background: var(--warn-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-row__fill {
+    transition: none;
+  }
+}
+
+.progress-row__count {
+  grid-area: count;
+  padding-inline-start: var(--space-8);
+  color: var(--text);
+  font-family: var(--heading-font);
+  font-size: var(--text-meta);
+  font-weight: var(--weight-heading);
+}
+
+.progress-row__of {
+  color: var(--text-muted);
+  font-weight: var(--weight-label);
+}
+
+/* Status as a dot alone: grey not started, yellow going, green done. */
+.progress-row__dot {
+  grid-area: pill;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--neutral-strong);
+}
+
+.progress-row__dot--going {
+  background: var(--gold);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--gold) 45%, transparent);
+}
+
+.progress-row__dot--done {
+  background: var(--ok-strong);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--ok-strong) 45%, transparent);
+}
+
+/* The gold hairline between the day's numbers and its posts. */
+.tracker__rule {
+  height: 1px;
+  margin: 28px 0 22px;
+  background: linear-gradient(90deg, transparent, var(--gold-edge) 12%, var(--gold-edge) 88%, transparent);
+}
+
+.tracker__posts-anchor {
+  scroll-margin-top: 48px;
+}
+
+.tracker__filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
 }
 
 /* ---- the day's posts ---------------------------------------------------------- */
@@ -71,6 +316,19 @@
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
+}
+
+/* The columns, labelled minimally: small gold words over a hairline. */
+.day-posts__head th {
+  padding: 0 var(--space-6) var(--space-3) 0;
+  border-bottom: var(--border-width) solid var(--border);
+  color: var(--gold);
+  font-family: var(--heading-font);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-label);
+  text-align: start;
+  white-space: nowrap;
 }
 
 .day-posts td {
@@ -95,7 +353,11 @@
 }
 
 .day-posts__col-who {
-  width: 9.5rem;
+  width: 11rem;
+}
+
+.day-posts__col-account {
+  width: 11rem;
 }
 
 .day-posts__col-status {
@@ -120,7 +382,8 @@
   white-space: nowrap;
 }
 
-.day-posts__who {
+.day-posts__who,
+.day-posts__account {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -128,6 +391,49 @@
 
 .day-posts__open {
   text-align: end;
+}
+
+/* Open the post: an icon that says "opens outside the app", in gold. */
+.day-posts__open-button {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-input);
+  background: transparent;
+  color: var(--gold);
+  cursor: pointer;
+}
+
+.day-posts__open-button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--gold-soft);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.day-posts__open-button:hover {
+  border-color: var(--gold-edge);
+}
+
+.day-posts__open-button:hover::before {
+  opacity: 1;
+}
+
+.day-posts__open-glyph {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .tracker__more {
@@ -270,10 +576,10 @@
   column-gap: var(--space-20);
 }
 
-/* The link right after its name, so the two read as one. */
+/* The name, when it was added, and the link, so the three read as one. */
 .docs-item {
   display: grid;
-  grid-template-columns: minmax(0, max-content) auto;
+  grid-template-columns: minmax(0, max-content) auto auto;
   justify-content: start;
   align-items: center;
   gap: var(--space-6);
@@ -290,6 +596,13 @@
   white-space: nowrap;
 }
 
+.docs-item__date {
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  white-space: nowrap;
+}
+
 .button--link.docs-item__open {
   font-size: var(--text-meta);
   line-height: var(--lh-meta);
@@ -300,4 +613,702 @@
   margin-top: var(--space-4);
   padding-top: var(--space-4);
   border-top: var(--border-width) solid var(--border-soft);
+}
+
+/* ---- the overlay ------------------------------------------------------------------ */
+
+/* One glass panel over a dimmed page: Completed, and Files to fix. */
+.tracker-dialog {
+  width: min(100% - var(--space-12) * 2, 560px);
+  max-height: min(100% - var(--space-24) * 2, 720px);
+  padding: 0;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-card);
+  background:
+    var(--card-bg) padding-box,
+    var(--card-edge) border-box;
+  box-shadow: var(--panel-shadow);
+  color: var(--text);
+  overflow: hidden;
+  animation: rise-in var(--dur-enter) var(--ease-out) both;
+}
+
+.tracker-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.tracker-dialog--wide {
+  width: min(100% - var(--space-12) * 2, 960px);
+}
+
+.tracker-dialog::backdrop {
+  background: var(--scrim);
+}
+
+.tracker-dialog__head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding: var(--space-10) var(--space-12) var(--space-7);
+}
+
+.tracker-dialog__head::after {
+  content: "";
+  position: absolute;
+  right: var(--space-12);
+  bottom: 0;
+  left: var(--space-12);
+  height: 1px;
+  background: var(--hairline);
+}
+
+.tracker-dialog__title {
+  font-size: var(--text-title);
+  line-height: var(--lh-title);
+}
+
+.tracker-dialog__body {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-12) var(--space-12);
+  overflow-y: auto;
+}
+
+.tracker-dialog__lead {
+  color: var(--text-label);
+}
+
+/* In the overlay, one listing a row: the name, when it was added, and the link, in columns. */
+.tracker-dialog .docs-group__list {
+  columns: auto;
+}
+
+.tracker-dialog .docs-item {
+  grid-template-columns: minmax(0, 1fr) 12rem 6.5rem;
+  gap: var(--space-8);
+  padding: var(--space-3) 0;
+  border-top: var(--border-width) solid var(--border-soft);
+}
+
+.tracker-dialog .docs-item:first-child {
+  border-top: 0;
+}
+
+.tracker-dialog .docs-item__open {
+  justify-self: end;
+}
+
+.tracker-dialog .docs-group__body {
+  padding-inline-start: calc(var(--space-3) + 18px + var(--space-4));
+}
+
+/* ---- Today's posts, as drawn: columns from the table's left at 0 / 93 / 403 / 658 / 897 / 983 */
+
+.card.tracker__posts {
+  padding: 20px 17px 14px;
+}
+
+.tracker__posts .card__header {
+  margin-bottom: 22px;
+}
+
+.tracker__posts .day-posts__col-time {
+  width: 93px;
+}
+
+.tracker__posts .day-posts__col-who {
+  width: 255px;
+}
+
+.tracker__posts .day-posts__col-account {
+  width: 239px;
+}
+
+.tracker__posts .day-posts__col-status {
+  width: 86px;
+}
+
+.tracker__posts .day-posts__col-open {
+  width: 52px;
+}
+
+.tracker__posts .day-posts__head th {
+  padding-bottom: 9px;
+}
+
+.tracker__posts .day-posts td {
+  height: 38px;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-top-color: transparent;
+}
+
+.tracker__posts .day-posts tbody tr:first-child td {
+  padding-top: 6px;
+}
+
+.tracker__posts .day-posts__time {
+  color: var(--text-label);
+}
+
+.tracker__posts .day-posts__who,
+.tracker__posts .day-posts__account {
+  color: var(--text-label);
+}
+
+/* ---- capped sizes: the cards keep their size, their rows scroll inside ------------ */
+
+/* The top row is the tiles' height (2 x 137 + 23); Progress scrolls past it. */
+.tracker__top {
+  grid-template-rows: 297px;
+}
+
+@container shell (width < 900px) {
+  .tracker__top {
+    grid-template-rows: auto;
+  }
+}
+
+.card.tracker__progress {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.tracker__progress .progress-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-inline-end: -10px;
+  padding-inline-end: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-content: start;
+}
+
+/* Today's posts: one height whatever the day; the rows scroll under labels that stay. */
+.card.tracker__posts {
+  display: flex;
+  flex-direction: column;
+  /* To the window's foot: the title strip (32), the header and the top row above it
+     (436), and the page's bottom padding (24). Never shorter than four rows. */
+  height: max(276px, calc(calc(100vh / var(--zoom, 1)) - 492px));
+}
+
+.tracker__posts .day-posts__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-inline-end: -10px;
+  padding-inline-end: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.tracker__posts .day-posts__scroll:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-input);
+}
+
+
+/* A slim gold-tinted scrollbar inside the cards. */
+.tracker__progress .progress-list,
+.tracker__posts .day-posts__scroll {
+  scrollbar-color: var(--gold-quiet) transparent;
+}
+
+/* ---- the two cards alike: smaller titles, rows in a box that scrolls ---------------- */
+
+.tracker__progress .card__title,
+.tracker__posts .card__title {
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.tracker__posts .card__header {
+  margin-bottom: var(--space-7);
+}
+
+.tracker__posts .day-posts__frame {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The labels: lifted above the rows, centred, with no band behind them. The same
+   gutter as the box below, so each label sits over its own column. */
+.tracker__posts .day-posts__labels {
+  flex: none;
+  margin-bottom: var(--space-4);
+  overflow: hidden;
+}
+
+.tracker__posts .day-posts__labels,
+.tracker__posts .day-posts__scroll {
+  scrollbar-gutter: stable;
+}
+
+.tracker__posts .day-posts__head th {
+  padding: 0 var(--space-3);
+  border-bottom: 0;
+  text-align: center;
+}
+
+.tracker__posts .day-posts td {
+  padding-inline: var(--space-3);
+}
+
+.tracker__posts .day-posts tbody tr:first-child td {
+  padding-top: 0;
+}
+
+.tracker__posts .day-posts__scroll {
+  margin-inline-end: 0;
+  padding-inline-end: 0;
+}
+
+/* ---- 3 Dec, round 2 ------------------------------------------------------------- */
+
+/* Both cards' scroll bars on one line: 8px in from the cards' right edge, each its own. */
+.card.tracker__progress,
+.card.tracker__posts {
+  padding-inline-end: 18px;
+}
+
+.tracker__progress .progress-list,
+.tracker__posts .day-posts__labels,
+.tracker__posts .day-posts__scroll {
+  margin-inline-end: -10px;
+  padding-inline-end: 0;
+}
+
+.tracker__progress .progress-list {
+  padding-inline-end: 10px;
+  scrollbar-gutter: stable;
+}
+
+/* "Show all", small and quiet, when a View has filtered the posts. */
+.tracker__show-all {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font-family: var(--body-font);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: 400;
+  text-decoration: underline;
+  text-decoration-color: var(--link-line);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.tracker__show-all:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Status as a dot, just left of the post's link, in one column. */
+.tracker__posts .day-posts__col-statuslink {
+  width: 138px;
+}
+
+.tracker__posts td.day-posts__statuslink {
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* The link first, then the dot, a little apart. */
+.day-posts__statuslink .day-posts__dot {
+  margin-inline-start: var(--space-6);
+}
+
+.day-posts__dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  vertical-align: middle;
+}
+
+.day-posts__dot--posted {
+  background: var(--ok-strong);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--ok-strong) 45%, transparent);
+}
+
+.day-posts__dot--pending {
+  background: var(--gold);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--gold) 45%, transparent);
+}
+
+.day-posts__statuslink .day-posts__open-button {
+  vertical-align: middle;
+}
+
+/* Hidden words (a dot's status, for screen readers) are positioned absolutely: the boxes
+   that scroll must hold them, or they stretch the whole page below the window. */
+.tracker__progress .progress-list,
+.tracker__posts .day-posts__scroll {
+  position: relative;
+}
+
+/* Today's posts ends 20px above the window's foot: a clear gap below it. */
+.page.tracker {
+  padding-bottom: 20px;
+}
+
+.card.tracker__posts {
+  height: max(276px, calc(calc(100vh / var(--zoom, 1)) - 488px));
+}
+
+/* "See all" and "Show all": small and quiet (12px, by request). */
+.tracker__progress .card__actions .button--link,
+.tracker__show-all {
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 400;
+}
+
+/* The column labels: small, on the same line as "Today's posts" (moved up over the
+   card's header row), so the rows start right under the title. Clicks pass through
+   to "Show all" beside them. */
+.tracker__posts .day-posts__labels {
+  position: relative;
+  z-index: 1;
+  /* Up by the header row (22px title) and its gap (14px), then 4px down to sit on
+     the title's baseline. */
+  margin-top: -32px;
+  margin-bottom: var(--space-7);
+  pointer-events: none;
+}
+
+.tracker__posts .day-posts__labels .day-posts__head th {
+  padding-bottom: 0;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* A narrow window (or zoomed in): the tiles over Progress, Progress keeping its size
+   and scrolling, the page scrolling to Today's posts. */
+@container shell (width < 900px) {
+  .tracker__top {
+    grid-template-rows: 297px 297px;
+  }
+}
+
+/* Darker card gradient on the Tracker (by request, 4 Dec): the same light from above, a deeper body. */
+.page.tracker {
+  --card-bg: linear-gradient(180deg, #1f1d17 0%, #161511 16%, #11110e 55%, #0d0e0c 100%);
+}
+
+:root[data-theme="light"] .page.tracker {
+  --card-bg: linear-gradient(180deg, #e9e5dc 0%, #ded9ce 100%);
+}
+
+/* Over the day's cap: its own colour, coral, on the dot, the bar and the count (by request, 4 Dec). */
+.progress-row__bar--over .progress-row__fill {
+  background: var(--over-cap);
+}
+
+.progress-row__dot--over {
+  background: var(--over-cap);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--over-cap) 55%, transparent);
+}
+
+.progress-row--over .progress-row__count {
+  color: var(--over-cap);
+}
+
+/* Agents exceeded: a red warning beside See all, shown only when someone is over the cap.
+   Pressed, it puts them on top (by request, 4 Dec). */
+.tracker__over-first {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--over-cap);
+  cursor: pointer;
+}
+
+.tracker__over-first svg {
+  stroke-width: 2.4;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--over-cap) 65%, transparent));
+}
+
+.tracker__over-first:hover {
+  background: color-mix(in srgb, var(--over-cap) 12%, transparent);
+}
+
+.tracker__over-first.is-on {
+  border-color: color-mix(in srgb, var(--over-cap) 60%, transparent);
+  background: color-mix(in srgb, var(--over-cap) 16%, transparent);
+}
+
+.tracker__over-first.hover-tip::after {
+  inset-inline-end: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* -- Completed today's goal, drawn like Assign's Fill dialog (by request, 4 Dec) --
+   The same fixed 880 x 519 panel; the heading and "n of N agents" on one line;
+   rows of name, bar and "n / 4" (green at the goal, red past the cap), most
+   first, scrolling inside; faint dashed slots under a short list; Close at the foot. */
+/* The Tracker panel's own heading, X and gold line stay (by request); only the size is fixed. */
+.tracker-dialog.goal-done {
+  width: min(100% - var(--space-12) * 2, 880px);
+  height: min(519px, calc(100vh / var(--zoom, 1)) - var(--space-24));
+  max-height: none;
+}
+
+.tracker-dialog.goal-done .tracker-dialog__body {
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.goal-done__plan {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--space-6);
+  min-height: 0;
+}
+
+.goal-done__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-6);
+  padding-inline: var(--space-4);
+}
+
+.goal-done__total {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--text-muted);
+}
+
+.goal-done__n {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.goal-done__muted {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.goal-done__warn {
+  display: inline-grid;
+  place-items: center;
+  margin-inline-start: var(--space-2);
+  color: var(--over-cap);
+  cursor: default;
+}
+
+.goal-done__warn:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-radius: var(--radius-sm);
+}
+
+.goal-done__warn.hover-tip::after {
+  inset-inline-start: calc(100% + 8px);
+  inset-inline-end: auto;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.goal-done__rows {
+  display: grid;
+  align-content: start;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold-edge, rgba(198, 162, 84, 0.4)) transparent;
+}
+
+.goal-done__row,
+.goal-done__empty {
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) 7ch;
+  align-items: center;
+  gap: var(--space-8);
+  padding: 11.5px var(--space-4);
+  border-radius: var(--radius-sm);
+}
+
+.goal-done__row:hover {
+  background: var(--row-hover);
+}
+
+.goal-done__name {
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.goal-done__bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--neutral-bg);
+}
+
+.goal-done__bar span {
+  display: block;
+  height: 100%;
+  background: var(--ok-strong);
+}
+
+.goal-done__row--over .goal-done__bar span {
+  background: var(--over-cap);
+}
+
+.goal-done__count {
+  color: var(--text);
+  font-family: var(--heading-font);
+  font-weight: var(--weight-heading);
+  text-align: end;
+}
+
+.goal-done__count .goal-done__muted {
+  font-family: var(--body-font, inherit);
+}
+
+.goal-done__row--over .goal-done__count {
+  color: var(--over-cap);
+}
+
+.goal-done__none {
+  padding: 11.5px var(--space-4);
+  color: var(--text-muted);
+}
+
+.goal-done__empty {
+  height: 38px;
+  margin-block: 4px;
+  padding-block: 0;
+  border: var(--border-width) dashed color-mix(in srgb, var(--border) 75%, transparent);
+}
+
+.goal-done__empty + .goal-done__empty { opacity: 0.8; }
+.goal-done__empty + .goal-done__empty + .goal-done__empty { opacity: 0.6; }
+.goal-done__empty + .goal-done__empty + .goal-done__empty + .goal-done__empty { opacity: 0.45; }
+.goal-done__empty + .goal-done__empty + .goal-done__empty + .goal-done__empty + .goal-done__empty { opacity: 0.3; }
+
+.goal-done__empty-name,
+.goal-done__empty-n {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+.goal-done__empty-name {
+  width: 55%;
+}
+
+.goal-done__empty-bar {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+.goal-done__empty-n {
+  justify-self: end;
+  width: 4ch;
+}
+
+/* "Show all" comes in softly when a view is picked (by request, 7 Dec). */
+.tracker__show-all {
+  animation: rise-in var(--dur-enter) var(--ease-out) both;
+}
+
+/* -- Bars that fill up slowly when first seen (by request, 7 Dec) -------------------------
+   A gentler curve and a longer run than the usual 220 ms, so the fill is seen travelling;
+   the Completed list's bars do the same, one row after another. */
+.progress-row__fill {
+  transition: transform var(--bar-fill-ms, 1600ms) var(--bar-fill-ease, cubic-bezier(0.33, 1, 0.68, 1));
+}
+
+.goal-done__bar span {
+  transform-origin: 0 50%;
+  animation: bar-fill var(--bar-fill-ms, 1600ms) var(--bar-fill-ease, cubic-bezier(0.33, 1, 0.68, 1)) backwards;
+}
+
+.goal-done__row:nth-child(2) .goal-done__bar span { animation-delay: 60ms; }
+.goal-done__row:nth-child(3) .goal-done__bar span { animation-delay: 120ms; }
+.goal-done__row:nth-child(4) .goal-done__bar span { animation-delay: 180ms; }
+.goal-done__row:nth-child(5) .goal-done__bar span { animation-delay: 240ms; }
+.goal-done__row:nth-child(6) .goal-done__bar span { animation-delay: 300ms; }
+.goal-done__row:nth-child(7) .goal-done__bar span { animation-delay: 360ms; }
+.goal-done__row:nth-child(n + 8) .goal-done__bar span { animation-delay: 420ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-row__fill {
+    transition: none;
+  }
+
+  .goal-done__bar span {
+    animation: none;
+  }
+}
+
+/* -- Agents done: a green check beside the warning, or in its place (by request, 7 Dec) ----
+   Pressed, Progress shows only the agents who reached today's goal. Drawn like the warning. */
+.tracker__done-only {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ok-strong);
+  cursor: pointer;
+}
+
+.tracker__done-only svg {
+  stroke-width: 2.6;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ok-strong) 55%, transparent));
+}
+
+.tracker__done-only:hover {
+  background: color-mix(in srgb, var(--ok-strong) 12%, transparent);
+}
+
+.tracker__done-only.is-on {
+  border-color: color-mix(in srgb, var(--ok-strong) 60%, transparent);
+  background: color-mix(in srgb, var(--ok-strong) 16%, transparent);
+}
+
+.tracker__done-only.hover-tip::after {
+  inset-inline-end: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  border-color: color-mix(in srgb, var(--ok-strong) 55%, transparent);
+  color: var(--ok-strong);
+}
+
+/* The two labels get a solid backing, so the warning's never shows through the check. */
+.tracker__done-only.hover-tip::after,
+.tracker__over-first.hover-tip::after {
+  background: var(--surface);
+}
+
+.tracker__done-only:focus-visible,
+.tracker__over-first:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
 }

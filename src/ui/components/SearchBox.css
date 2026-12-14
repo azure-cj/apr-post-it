@@ -58,3 +58,18 @@
 .searchbox__clear:hover::before {
   opacity: 1;
 }
+
+/* No edge on any search bar (by request, 7 Dec): its own fill sets it apart, and the gold
+   focus ring (base.css) still shows where you're typing. Width 0, so a screen that only
+   recolours the edge on hover or focus draws none either. */
+.searchbox .searchbox__input {
+  border-width: 0;
+}
+
+/* No gold ring either when a search bar is clicked or typed in (by request, 7 Dec): the
+   blinking cursor shows where you're typing. */
+.searchbox .searchbox__input:focus,
+.searchbox .searchbox__input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}

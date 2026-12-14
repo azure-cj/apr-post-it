@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Button, Chip, EmptyState, Icon, Notice, PAGE_SIZE, Pagination, Pill, SearchBox, Spinner, TextInput, usePaged } from '../../components';
+import { Button, CloseButton, Chip, EmptyState, Icon, Notice, PAGE_SIZE, Pagination, Pill, SearchBox, Spinner, TextInput, usePaged } from '../../components';
 import { samePerson, type TeamMember } from '@/core/summary';
 import type { AddPersonInput, UpdatePersonInput } from '@/core/tracker';
 import type { FbProfile, PostLogEntry } from '@/core/types';
@@ -366,7 +366,7 @@ function PersonPanel({
             {active ? '' : ' · Turned off'}
           </p>
         </div>
-        <Button variant="quiet" size="small" className="person-panel__close" onClick={onClose} aria-label="Close" icon={<Icon name="close" />} />
+        <CloseButton className="person-panel__close" label="Close" onClick={onClose} />
       </header>
 
       <section className="person-panel__section" aria-label="Details">

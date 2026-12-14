@@ -99,22 +99,22 @@ describe('periods', () => {
   });
 
   it('says a period in words', () => {
-    expect(periodLabel(presetPeriod('this-week', WED))).toBe('2–6 Nov');
+    expect(periodLabel(presetPeriod('this-week', WED))).toBe('Nov 2–6');
     expect(periodLabel(presetPeriod('this-month', WED))).toBe('Nov 2026');
-    expect(periodLabel(presetPeriod('last-30', WED))).toBe('6 Oct – 4 Nov');
-    expect(spanLabel('2026-11-03', '2026-11-03')).toBe('Tue 3 Nov');
-    expect(spanLabel('2026-12-29', '2027-01-04')).toBe('29 Dec 2026 – 4 Jan 2027');
+    expect(periodLabel(presetPeriod('last-30', WED))).toBe('Oct 6 – Nov 4');
+    expect(spanLabel('2026-11-03', '2026-11-03')).toBe('Tue Nov 3');
+    expect(spanLabel('2026-12-29', '2027-01-04')).toBe('Dec 29, 2026 – Jan 4, 2027');
   });
 
   it('compares a period under way with the same days of the one before', () => {
     const week = presetPeriod('this-week', WED);
     expect(elapsedSpan(week, WED)).toEqual({ from: '2026-11-02', to: WED });
     expect(comparisonSpan(week, WED)).toEqual({ from: '2026-10-26', to: '2026-10-28' });
-    expect(comparisonLabel(week, WED)).toBe('26–28 Oct');
+    expect(comparisonLabel(week, WED)).toBe('Oct 26–28');
     // A period that is over is set against the whole one before.
     const last = presetPeriod('last-week', WED);
     expect(comparisonSpan(last, WED)).toEqual({ from: '2026-10-19', to: '2026-10-25' });
-    expect(comparisonLabel(last, WED)).toBe('19–23 Oct');
+    expect(comparisonLabel(last, WED)).toBe('Oct 19–23');
     expect(comparisonLabel({ kind: 'month', from: '2026-10-01', to: '2026-10-31' }, WED)).toBe('Sep');
     // March 31 days in, February has only 28.
     expect(comparisonSpan(presetPeriod('this-month', '2026-03-31'), '2026-03-31')).toEqual({ from: '2026-02-01', to: '2026-02-28' });

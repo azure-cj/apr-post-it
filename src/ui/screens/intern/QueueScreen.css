@@ -135,6 +135,7 @@
   background:
     var(--card-bg) padding-box,
     var(--card-edge) border-box;
+  box-shadow: var(--panel-shadow);
   color: var(--text);
   text-decoration: none;
 }

@@ -1,18 +1,21 @@
 /*
- * The design system, copied from Alpha Listing Hub (the checker) so the two
- * apps read as one family. Copied rather than shared as a package, by
- * decision — see docs/DECISIONS.md D12.
+ * The design system: the company standard shared with Alpha Premier
+ * Attendance and the ID maker (warm black, warm white, gold as the only
+ * accent, glass panels; Post-It sets its type in Manrope and Sora rather than
+ * the standard's Poppins and Orbitron). It replaced the neutral-grey
+ * copy of the checker's system in the UI/UX revamp; DESIGN.md §1 lists where
+ * Post-It keeps its own stricter rules (nothing under 14px, sentence case).
  *
- * The rule that makes the resemblance read: gold does exactly four jobs —
- * the brand word, the one primary button on a screen, what is selected, and
- * keyboard focus. Everything else is carried by the status colours.
+ * Gold is the one accent: the brand word, the one filled button on a screen,
+ * every other action as a gold outline or gold text, what is selected,
+ * focus, links, kickers and the edges of panels. Status keeps its own
+ * colours: success green, warn amber, danger coral, information grey.
  *
- * Two themes. Dark is the default, for OLED: a charcoal-black page (#121212)
- * and neutral greys, with no warm tint anywhere but the gold. Light is the
- * same black and gold on white: `<html data-theme="light">`, set by
- * src/ui/state/theme.ts, swaps every colour token below and nothing else, so
- * no component knows which theme it is in. The photo viewer stays dark in
- * both (see the end of this file).
+ * Two themes. Dark is the default. Light is the same black and gold on warm
+ * white: `<html data-theme="light">`, set by src/ui/state/theme.ts, swaps
+ * every colour token below and nothing else, so no component knows which
+ * theme it is in. The photo viewer stays dark in both (see the end of this
+ * file).
  */
 
 /* ---- dark: the default, and the photo viewer in either theme ------------ */
@@ -24,207 +27,244 @@
 :root[data-theme="light"] [data-theme="dark"] {
   color-scheme: dark;
 
-  /* ---- surfaces: neutral greys on an OLED charcoal. No warm tint. ----
-     Each step up is lighter, so a card separates from the page by its fill,
-     not only by its edge. */
-  --bg: #121212;
-  --surface: #1a1a1a;
-  --surface-raised: #222222;
-  --input-bg: #0c0c0c;
-  --card-bg: linear-gradient(180deg, #1e1e1e 0%, #1a1a1a 100%);
-  --tip-bg: #2a2a2a;
-  --top-bar-bg: rgba(18, 18, 18, 0.94);
+  /* ---- surfaces: warm black, stepping up in warm charcoal ---- */
+  --bg: #090a09;
+  --page-glow: radial-gradient(1100px 520px at 85% -8%, rgba(198, 162, 84, 0.07), transparent 62%);
+  --surface: #121310;
+  --surface-raised: #1d1c17;
+  --input-bg: #0f100e;
+  /* A glass panel: a dark gradient lit from above. */
+  /* Glossy: a brighter sheen across the top fifth, then the dark glass. */
+  --card-bg: linear-gradient(180deg, #27251e 0%, #1d1c17 16%, #171713 55%, #141512 100%);
+  --tip-bg: #24221b;
+  /* A card's colour as one flat value: behind sticky table labels inside a card. */
+  --card-solid: #171713;
+  --top-bar-bg: rgba(9, 10, 9, 0.92);
   --viewer-bg: rgba(0, 0, 0, 0.94);
-  --inset: rgba(0, 0, 0, 0.3);
-  --inset-edge: rgba(255, 255, 255, 0.08);
+  --inset: rgba(0, 0, 0, 0.32);
+  --inset-edge: rgba(255, 255, 255, 0.1);
 
-  /* ---- text ---- */
-  --text: #e0e0e0;
-  --text-label: #cccccc;
-  --text-muted: #b0b0b0;
-  --placeholder: #8c8c8c;
-  --zero-text: #5c5c5c;
+  /* ---- text: warm white ink ---- */
+  --text: #f6f2e9;
+  --text-label: #dcd7cb;
+  --text-muted: #aaa79e;
+  --placeholder: #9a968c;
+  --zero-text: #5d594f;
 
-  /* ---- edges: neutral grey, never gold ---- */
-  --border-soft: #2e2e2e;
-  --border: #444444;
-  --button-edge: #4d4d4d;
-  --border-strong: #5c5c5c;
-  --pick-edge: #888888;
-  --row-hover: rgba(255, 255, 255, 0.03);
-  --outline-shape: rgba(255, 255, 255, 0.07);
-  --card-edge: linear-gradient(180deg, #444444 0%, #333333 25%, #2e2e2e 100%);
+  /* ---- edges: the gold line family ---- */
+  --border-soft: #26231b;
+  --border: #3a3426;
+  --button-edge: #8d753e;
+  --border-strong: #66532d;
+  --pick-edge: #8d753e;
+  --row-hover: rgba(246, 242, 233, 0.035);
+  --outline-shape: rgba(246, 242, 233, 0.07);
+  /* The glass edge: brightest at the top, like a highlight. */
+  --card-edge: linear-gradient(180deg, rgba(225, 196, 119, 0.5) 0%, rgba(198, 162, 84, 0.24) 22%, rgba(198, 162, 84, 0.16) 100%);
+  --glass-edge: rgba(198, 162, 84, 0.2);
+  /* Deep and soft, with a faint gold glow around the edge and a thin light line on top. */
+  --panel-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.07), 0 0 26px -8px rgba(198, 162, 84, 0.24), 0 22px 44px -18px rgba(0, 0, 0, 0.75), 0 2px 8px rgba(0, 0, 0, 0.35);
+  /* Big numbers glow a little in the dark. */
+  --value-glow: 0 0 18px rgba(225, 196, 119, 0.3);
+  /* The fading gold hairline that closes a page header and the brand. */
+  --hairline: linear-gradient(90deg, rgba(198, 162, 84, 0.7) 0%, rgba(198, 162, 84, 0.25) 45%, transparent 100%);
 
-  /* ---- gold: brand, the primary action, selection, focus ---- */
-  --gold: #e0b84a;
-  --gold-edge: rgba(224, 184, 74, 0.55);
-  --gold-soft: rgba(224, 184, 74, 0.12);
-  --on-gold: #121212;
-  --gold-gradient: linear-gradient(135deg, #f6dc8a 0%, #e0b84a 45%, #b98a26 100%);
+  /* ---- gold: the one accent ---- */
+  --gold: #e1c477;
+  --gold-base: #c6a254;
+  --gold-quiet: #8d753e;
+  --gold-edge: rgba(198, 162, 84, 0.62);
+  --gold-soft: rgba(198, 162, 84, 0.14);
+  --on-gold: #090a09;
+  --gold-gradient: linear-gradient(180deg, #e8cf88 0%, #c6a254 100%);
+  /* A glassy thumb: a soft vertical gradient and a thin light top line. */
+  --gold-thumb: linear-gradient(180deg, rgba(225, 196, 119, 0.3) 0%, rgba(198, 162, 84, 0.16) 100%);
+  --gold-thumb-line: rgba(255, 240, 200, 0.35);
+  --link: #e1c477;
+  --link-line: rgba(225, 196, 119, 0.45);
 
-  /* ---- status: each tint is the family's own hue at a low alpha, so on a
-     neutral grey it reads as that hue, not as brown ---- */
-  --danger-bg: rgba(240, 100, 90, 0.12);
-  --danger-text: #ff9d95;
-  --danger-strong: #f0645a;
-  --danger-soft: rgba(240, 100, 90, 0.18);
-  --danger-line: rgba(240, 100, 90, 0.4);
-  --danger-edge: rgba(255, 157, 149, 0.55);
+  /* ---- status ---- */
+  --danger-bg: rgba(239, 170, 146, 0.1);
+  --danger-text: #efaa92;
+  --danger-strong: #e58a6c;
+  --danger-soft: rgba(239, 170, 146, 0.16);
+  --danger-line: rgba(239, 170, 146, 0.38);
+  --danger-edge: rgba(239, 170, 146, 0.55);
   --on-danger: #1f0a08;
+  /* Over the posting cap (Assign, Tracker): a true warning red, so it reads as stop. */
+  --over-cap: #ff4d5a;
 
-  --info-bg: rgba(111, 168, 220, 0.12);
-  --info-text: #a9cdef;
-  --info-strong: #6fa8dc;
-  --info-soft: rgba(111, 168, 220, 0.18);
-  --info-line: rgba(111, 168, 220, 0.36);
-  --info-edge: rgba(169, 205, 239, 0.55);
+  /* Information is grey: it informs, it doesn't compete with the gold. */
+  --info-bg: rgba(246, 242, 233, 0.05);
+  --info-text: #d6d1c5;
+  --info-strong: #aaa79e;
+  --info-soft: rgba(246, 242, 233, 0.09);
+  --info-line: rgba(246, 242, 233, 0.2);
+  --info-edge: rgba(246, 242, 233, 0.32);
 
-  --ok-bg: rgba(98, 196, 126, 0.12);
-  --ok-text: #93d9a3;
-  --ok-strong: #62c47e;
-  --ok-soft: rgba(98, 196, 126, 0.18);
-  --ok-line: rgba(98, 196, 126, 0.34);
-  --ok-edge: rgba(147, 217, 163, 0.5);
+  --ok-bg: rgba(152, 210, 168, 0.1);
+  --ok-text: #98d2a8;
+  --ok-strong: #6fbf86;
+  --ok-soft: rgba(152, 210, 168, 0.16);
+  --ok-line: rgba(152, 210, 168, 0.34);
+  --ok-edge: rgba(152, 210, 168, 0.5);
 
-  --neutral-bg: rgba(255, 255, 255, 0.06);
-  --neutral-text: #cccccc;
-  --neutral-strong: #888888;
-  --neutral-soft: rgba(255, 255, 255, 0.12);
+  --neutral-bg: rgba(246, 242, 233, 0.06);
+  --neutral-text: #d6d1c5;
+  --neutral-strong: #9a968c;
+  --neutral-soft: rgba(246, 242, 233, 0.11);
 
-  --warn-bg: rgba(245, 170, 90, 0.12);
-  --warn-text: #f5b77a;
-  --warn-edge: rgba(245, 183, 122, 0.45);
+  --warn-bg: rgba(245, 170, 90, 0.11);
+  --warn-text: #f3b77c;
+  --warn-edge: rgba(243, 183, 124, 0.45);
 
-  /* ---- listing types: one hue per type, everywhere ---- */
+  /* ---- listing types: one hue per type, only ever a dot ---- */
   --type-commercial: #3987e5;
   --type-condo: #d95926;
   --type-office: #199e70;
   --type-warehouse: #c98500;
-  --type-unsorted: #888888;
+  --type-unsorted: #9a968c;
   --type-virtual: #9a7ce0;
+  /* Records only (by request, 7 Dec): more hues, so a category outside the four isn't grey. */
+  --type-extra-1: #2fb5b0;
+  --type-extra-2: #d8659c;
+  --type-extra-3: #93b93c;
+  --type-extra-4: #7078dc;
 
-  /* Selected text: gold's third job. Solid, so the text on it holds AA. */
-  --selection-bg: #e0b84a;
-  --selection-text: #121212;
+  --selection-bg: #c6a254;
+  --selection-text: #090a09;
 
   /* Behind a dialog: the page goes nearly out. */
-  --scrim: rgba(0, 0, 0, 0.75);
+  --scrim: rgba(0, 0, 0, 0.72);
 
   /* Declared with the colours, so the ring resolves to this theme's gold. */
   --focus-ring: 2px solid var(--gold);
 }
 
-/* ---- light: the company's black and gold on white ----------------------
-   The same roles, inverted. Light goes down in steps instead of up: a white
-   card on an off-white page, held by a grey edge that is darker at the
-   bottom (still lit from above). Washes are black, not white. Gold keeps its
-   gradient on the primary button; everything that draws gold as text or as a
-   thin mark (the brand word, selection, the focus ring) uses a deep gold that
-   passes AA on white. Every ratio is in DESIGN.md §2. */
+/* ---- light: black and gold on warm white ---------------------------------
+   The same roles, inverted. Light goes down in steps: white panels on a warm
+   off-white page, held by a warm gold edge. Everything that draws gold as
+   text or a thin mark uses a deep gold that passes AA on white; the filled
+   button keeps the bright gradient. */
 
 :root[data-theme="light"] {
   color-scheme: light;
 
-  /* ---- surfaces ---- */
-  --bg: #fafafa;
-  --surface: #f5f5f5;
-  --surface-raised: #f0f0f0;
-  --input-bg: #ffffff;
-  --card-bg: linear-gradient(180deg, #ffffff 0%, #ffffff 100%);
-  --tip-bg: #ffffff;
-  --top-bar-bg: rgba(250, 250, 250, 0.94);
+  /* Toned down: warm stone, not white, so it doesn't glare. */
+  --bg: #e7e3da;
+  --page-glow: radial-gradient(1100px 520px at 85% -8%, rgba(198, 162, 84, 0.08), transparent 62%);
+  --surface: #dfdacf;
+  --surface-raised: #d8d2c5;
+  --input-bg: #f3f0e9;
+  --card-bg: linear-gradient(180deg, #f2efe8 0%, #ece8df 100%);
+  --tip-bg: #f2efe8;
+  --card-solid: #eeebe3;
+  --top-bar-bg: rgba(231, 227, 218, 0.94);
   --viewer-bg: rgba(0, 0, 0, 0.94);
-  --inset: rgba(0, 0, 0, 0.04);
-  --inset-edge: rgba(255, 255, 255, 0.2);
+  --inset: rgba(60, 45, 10, 0.04);
+  --inset-edge: rgba(255, 255, 255, 0.25);
 
-  /* ---- text ---- */
-  --text: #121212;
-  --text-label: #2e2e2e;
-  --text-muted: #4a4a4a;
-  --placeholder: #6b6b6b;
-  --zero-text: #9e9e9e;
+  --text: #15130e;
+  --text-label: #2f2b22;
+  --text-muted: #57524a;
+  --placeholder: #6e695f;
+  --zero-text: #a39e93;
 
-  /* ---- edges ---- */
-  --border-soft: #ebebeb;
-  --border: #e0e0e0;
-  --button-edge: #c8c8c8;
-  --border-strong: #b5b5b5;
-  --pick-edge: #858585;
-  --row-hover: rgba(0, 0, 0, 0.03);
-  --outline-shape: rgba(0, 0, 0, 0.06);
-  --card-edge: linear-gradient(180deg, #e5e5e5 0%, #e5e5e5 60%, #d9d9d9 100%);
+  --border-soft: #d9d1c0;
+  --border: #cfc5b0;
+  --button-edge: #a8863a;
+  --border-strong: #c2b08a;
+  --pick-edge: #9c8550;
+  --row-hover: rgba(60, 45, 10, 0.035);
+  --outline-shape: rgba(60, 45, 10, 0.06);
+  --card-edge: linear-gradient(180deg, rgba(198, 162, 84, 0.55) 0%, rgba(198, 162, 84, 0.3) 22%, rgba(198, 162, 84, 0.26) 100%);
+  --glass-edge: rgba(166, 126, 22, 0.28);
+  --panel-shadow: 0 18px 36px -20px rgba(80, 60, 20, 0.24), 0 1px 3px rgba(80, 60, 20, 0.08);
+  --value-glow: none;
+  --hairline: linear-gradient(90deg, rgba(166, 126, 22, 0.75) 0%, rgba(166, 126, 22, 0.25) 45%, transparent 100%);
 
-  /* ---- gold ---- */
-  --gold: #806210;
+  --gold: #7d5f12;
+  --gold-base: #a67e16;
+  --gold-quiet: #a8863a;
   --gold-edge: rgba(166, 126, 22, 0.6);
-  --gold-soft: rgba(224, 184, 74, 0.16);
-  --on-gold: #121212;
-  --gold-gradient: linear-gradient(135deg, #f6dc8a 0%, #e0b84a 45%, #b98a26 100%);
+  --gold-soft: rgba(198, 162, 84, 0.16);
+  --on-gold: #15130e;
+  --gold-gradient: linear-gradient(180deg, #e8cf88 0%, #c6a254 100%);
+  --gold-thumb: linear-gradient(180deg, rgba(225, 196, 119, 0.45) 0%, rgba(198, 162, 84, 0.25) 100%);
+  --gold-thumb-line: rgba(255, 255, 255, 0.8);
+  --link: #7d5f12;
+  --link-line: rgba(125, 95, 18, 0.45);
 
-  /* ---- status: darker hues for text on white, the same 12% tint idea ---- */
-  --danger-bg: rgba(196, 43, 28, 0.08);
+  --danger-bg: rgba(196, 43, 28, 0.07);
   --danger-text: #a8261b;
   --danger-strong: #c42b1c;
-  --danger-soft: rgba(196, 43, 28, 0.14);
-  --danger-line: rgba(196, 43, 28, 0.4);
+  --danger-soft: rgba(196, 43, 28, 0.12);
+  --danger-line: rgba(196, 43, 28, 0.36);
   --danger-edge: rgba(168, 38, 27, 0.45);
   --on-danger: #ffffff;
+  --over-cap: #d4202f;
 
-  --info-bg: rgba(31, 95, 168, 0.08);
-  --info-text: #1c5596;
-  --info-strong: #2668b3;
-  --info-soft: rgba(31, 95, 168, 0.14);
-  --info-line: rgba(31, 95, 168, 0.36);
-  --info-edge: rgba(28, 85, 150, 0.45);
+  --info-bg: rgba(60, 45, 10, 0.04);
+  --info-text: #3d382f;
+  --info-strong: #6e695f;
+  --info-soft: rgba(60, 45, 10, 0.07);
+  --info-line: rgba(60, 45, 10, 0.2);
+  --info-edge: rgba(60, 45, 10, 0.3);
 
   --ok-bg: rgba(30, 128, 62, 0.08);
   --ok-text: #1a6331;
   --ok-strong: #23803f;
-  --ok-soft: rgba(30, 128, 62, 0.14);
-  --ok-line: rgba(30, 128, 62, 0.34);
+  --ok-soft: rgba(30, 128, 62, 0.13);
+  --ok-line: rgba(30, 128, 62, 0.32);
   --ok-edge: rgba(26, 99, 49, 0.45);
 
-  --neutral-bg: rgba(0, 0, 0, 0.05);
-  --neutral-text: #333333;
-  --neutral-strong: #737373;
-  --neutral-soft: rgba(0, 0, 0, 0.09);
+  --neutral-bg: rgba(60, 45, 10, 0.05);
+  --neutral-text: #2f2b22;
+  --neutral-strong: #7a7468;
+  --neutral-soft: rgba(60, 45, 10, 0.09);
 
-  --warn-bg: rgba(217, 119, 6, 0.1);
+  --warn-bg: rgba(217, 119, 6, 0.09);
   --warn-text: #a34b05;
-  --warn-edge: rgba(180, 83, 9, 0.45);
+  --warn-edge: rgba(180, 83, 9, 0.42);
 
-  /* ---- listing types: darkened just enough to hold 3:1 as a dot on white ---- */
   --type-commercial: #2f78d4;
   --type-condo: #c94e1e;
   --type-office: #158a62;
   --type-warehouse: #a87000;
-  --type-unsorted: #858585;
+  --type-unsorted: #7a7468;
   --type-virtual: #7656c4;
+  --type-extra-1: #1d8f8a;
+  --type-extra-2: #b8477e;
+  --type-extra-3: #6c8c1f;
+  --type-extra-4: #5159bd;
 
-  --selection-bg: rgba(224, 184, 74, 0.45);
-  --selection-text: #121212;
+  --selection-bg: rgba(198, 162, 84, 0.45);
+  --selection-text: #15130e;
 
-  --scrim: rgba(18, 18, 18, 0.45);
+  --scrim: rgba(21, 19, 14, 0.45);
 }
 
 :root {
-  /* ---- type ---- */
-  --body-font: "Segoe UI", system-ui, sans-serif;
-  --heading-font: "Montserrat", "Segoe UI Semibold", var(--body-font);
+  /* ---- type: Manrope for every word, Sora for the product name, page
+     titles and big numbers (chosen 3 Dec 2026 in place of the standard's
+     Poppins + Orbitron; tried on the Tracker first). One step smaller than before, so a screen fits a
+     1366x768 laptop at 150% text; nothing is under 14px. ---- */
+  --body-font: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --heading-font: "Manrope", "Segoe UI Semibold", system-ui, sans-serif;
+  --display-font: "Sora", "Manrope", "Segoe UI", sans-serif;
   --weight-label: 500;
   --weight-heading: 600;
-  --weight-display: 700;
+  --weight-display: 600;
 
   --text-caption: 14px;  --lh-caption: 20px;
-  --text-meta: 15px;     --lh-meta: 22px;
-  --text-body: 16px;     --lh-body: 24px;
-  --text-name: 17px;     --lh-name: 23px;
-  --text-title: 20px;    --lh-title: 26px;
-  --text-heading: 24px;  --lh-heading: 30px;
-  --text-verdict: 28px;  --lh-verdict: 34px;
+  --text-meta: 14px;     --lh-meta: 21px;
+  --text-body: 15px;     --lh-body: 23px;
+  --text-name: 16px;     --lh-name: 22px;
+  --text-title: 18px;    --lh-title: 24px;
+  --text-heading: 22px;  --lh-heading: 28px;
+  --text-verdict: 24px;  --lh-verdict: 30px;
 
-  /* Nothing under 14px, and no tracked capitals: spaced caps read smaller
-     than they are. Sentence case everywhere. */
+  /* Sentence case, no tracked capitals: spaced caps read smaller than they are. */
   --letter-spacing: 0;
 
   /* ---- spacing, a 2px base ---- */
@@ -233,27 +273,32 @@
   --space-9: 18px;  --space-10: 20px; --space-12: 24px; --space-14: 28px;
   --space-20: 40px; --space-24: 48px;
 
-  /* ---- radii. Pills are half their own height, which in CSS is 999px. ---- */
+  /* ---- shape: 8 for panels and cards, 6 for controls; switches and tab
+     bars are full pills. ---- */
   --radius-sm: 4px;
-  --radius-chip: 8px;
-  --radius-input: 12px;
-  --radius-row: 14px;
-  --radius-verdict: 16px;
-  --radius-card: 18px;
+  --radius-chip: 6px;
+  --radius-input: 6px;
+  --radius-row: 6px;
+  --radius-verdict: 8px;
+  --radius-card: 8px;
   --radius-pill: 999px;
   --border-width: 1px;
 
-  /* ---- motion: one easing curve, no bounce, no spring ---- */
+  /* ---- control heights ---- */
+  --control-h: 38px;
+  --control-h-small: 32px;
+
+  /* ---- motion: one soft curve, no bounce, no spring ---- */
   --dur-press: 80ms;
   --dur-fast: 120ms;
   --dur-exit: 150ms;
-  --dur-enter: 200ms;
-  --dur-move: 250ms;
+  --dur-enter: 220ms;
+  --dur-move: 260ms;
   --dur-scroll: 300ms;
   --stagger: 40ms;
   --rise: 8px;
   --press-scale: 0.98;
-  --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* ---- layout. Breakpoints are measured against container width after the
      text-size zoom, not the viewport. ---- */
@@ -262,14 +307,14 @@
   --page-max: 1320px;
   --pane-regular: 400px;
   --pane-compact: 340px;
-  --gap-regular: 40px;
-  --gap-compact: 24px;
+  --gap-regular: 32px;
+  --gap-compact: 20px;
   --page-pad-regular: 24px;
   --page-pad-compact: 16px;
   --page-pad-narrow: 12px;
 
   --focus-offset: 3px;
-  --focus-radius: 14px;
+  --focus-radius: 6px;
 }
 
 /* Windows' "Animation effects" reaches the WebView as prefers-reduced-motion. */

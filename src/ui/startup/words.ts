@@ -18,10 +18,10 @@ export function greetingFor(ms: number, name: string): string {
   return first ? `Good ${part}, ${first}` : `Good ${part}`;
 }
 
-/** "Sunday, 1 November": the day in Manila. */
+/** "Sunday, November 1": the day in Manila, month first (by request, 7 Dec). */
 export function longDay(ms: number): string {
   const d = new Date(ms + MANILA_OFFSET_MS);
-  return `${WEEKDAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  return `${WEEKDAYS[d.getUTCDay()]}, ${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
 }
 
 const NUMBER = new Intl.NumberFormat('en-US');

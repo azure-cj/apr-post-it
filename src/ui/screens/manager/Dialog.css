@@ -1,7 +1,7 @@
 /* On top of the shell's .confirm: a body that scrolls when it is long, so the
    buttons stay in reach at 1366×768. */
 .m-dialog {
-  max-height: min(100vh - var(--space-24), 720px);
+  max-height: min(calc(100vh / var(--zoom, 1)) - var(--space-24), 720px);
 }
 
 .m-dialog[open] {

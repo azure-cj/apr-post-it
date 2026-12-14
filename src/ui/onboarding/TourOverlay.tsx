@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Button, Icon } from '../components';
+import { Button, CloseButton, Icon } from '../components';
 import { placeCard, type Box } from './place';
 import { ANY_LISTING, type Tour, type TourStep } from './tours';
 import './onboarding.css';
@@ -286,9 +286,7 @@ export function TourOverlay({
             ) : (
               <span />
             )}
-            <button type="button" className="tour__close" aria-label="Close the tour" onClick={() => end('skipped')}>
-              <Icon name="close" size={16} />
-            </button>
+            <CloseButton className="tour__close" label="Close the tour" onClick={() => end('skipped')} />
           </div>
           <h2 id={titleId} className="tour__title">
             {step.title}

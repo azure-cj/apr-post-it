@@ -8,8 +8,22 @@
   gap: var(--space-6) var(--space-12);
 }
 
-.records__export {
+/* The title's row, at its far end: This week, This month, CSV (by request, 7 Dec). */
+.records__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-8);
   margin-inline-start: auto;
+}
+
+/* What the numbers are compared with: a quiet line of its own, at the right, above the tiles. */
+.records__versus {
+  margin: 0 0 var(--space-6);
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  text-align: end;
 }
 
 .records__notice {
@@ -83,7 +97,7 @@
 
 .records-tiles {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-8);
   margin: 0 0 var(--space-8);
 }
@@ -98,6 +112,7 @@
   background:
     var(--card-bg) padding-box,
     var(--card-edge) border-box;
+  box-shadow: var(--panel-shadow);
 }
 
 .records-tile dd {
@@ -120,10 +135,11 @@
 }
 
 .records-tile__detail {
-  color: var(--text-label);
-  font-size: var(--text-meta);
-  line-height: var(--lh-meta);
-  font-weight: var(--weight-label);
+  /* Quieter and smaller (by request, 7 Dec): the number is what's read. */
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: 400;
 }
 
 .records-tile__label {
@@ -212,7 +228,108 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .records__export {
+  .records__actions {
     margin-inline-start: 0;
   }
+}
+
+/* -- The chart and the leaderboard reach the window's foot (by request, 7 Dec) -----------
+   The page is a column as tall as the screen; the pair below the numbers takes what's left,
+   never less than room for the podium. */
+.page.records {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.page.records > .records__overview {
+  flex: 1 0 auto;
+  min-height: 360px;
+}
+
+/* -- The four tiles fill their width (by request, 7 Dec) ---------------------------------
+   What it counts at the top left, how it moved at the top right, the number large along the
+   bottom with its detail ("· 3 from queue") at the far end. A rise or a fall is a tinted
+   chip, so it stands out; "Same" and a note stay quiet words. */
+.records-tile {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "label change"
+    "value value";
+  /* The top row as tall as a chip on every tile, so the four numbers line up. */
+  grid-template-rows: minmax(27px, auto) auto;
+  align-items: center;
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-7) var(--space-9);
+}
+
+.records-tile__label {
+  grid-area: label;
+}
+
+.records-tile__value {
+  grid-area: value;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-6);
+  font-size: 30px;
+  line-height: 36px;
+}
+
+.records-tile__detail {
+  overflow: hidden;
+  font-family: var(--body-font);
+  text-overflow: ellipsis;
+}
+
+.records-tile__change {
+  grid-area: change;
+  justify-self: end;
+  max-width: 100%;
+}
+
+.records-tile__change--moved {
+  padding: var(--space-1) var(--space-5);
+  border: var(--border-width) solid currentColor;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+}
+
+.records-tile__change--good {
+  border-color: color-mix(in srgb, var(--ok-strong) 55%, transparent);
+  background: color-mix(in srgb, var(--ok-strong) 16%, transparent);
+}
+
+.records-tile__change--bad {
+  border-color: color-mix(in srgb, var(--danger-text) 55%, transparent);
+  background: color-mix(in srgb, var(--danger-text) 14%, transparent);
+}
+
+/* Pending moved, neither better nor worse: a quiet chip, still easy to spot. */
+.records-tile__change--same.records-tile__change--moved {
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--text-label) 8%, transparent);
+  color: var(--text-label);
+}
+
+/* Brighter rise and fall chips (by request, 7 Dec): the change is seen first. */
+.records-tile__change--good.records-tile__change--moved {
+  border-color: var(--ok-strong);
+  background: color-mix(in srgb, var(--ok-strong) 30%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--ok-strong) 40%, transparent);
+  color: var(--ok-text);
+}
+
+.records-tile__change--bad.records-tile__change--moved {
+  border-color: var(--danger-text);
+  background: color-mix(in srgb, var(--danger-text) 26%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--danger-text) 36%, transparent);
+  color: var(--danger-text);
+}
+
+[data-theme="light"] .records-tile__change--good.records-tile__change--moved,
+[data-theme="light"] .records-tile__change--bad.records-tile__change--moved {
+  box-shadow: none;
 }

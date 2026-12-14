@@ -100,9 +100,9 @@ describe('dates and words', () => {
   });
 
   it('says dates in English, the way the screens show them', () => {
-    expect(longDate(TODAY)).toBe('Thu 29 Oct 2026');
-    expect(longDate(TOMORROW)).toBe('Fri 30 Oct 2026');
-    expect(shortDate('2026-11-03')).toBe('Tue 3 Nov');
+    expect(longDate(TODAY)).toBe('Thu Oct 29, 2026');
+    expect(longDate(TOMORROW)).toBe('Fri Oct 30, 2026');
+    expect(shortDate('2026-11-03')).toBe('Tue Nov 3');
   });
 
   it('knows a real yyyy-MM-dd day from anything else', () => {
@@ -396,7 +396,7 @@ describe('assignRules — ported from AssignmentServiceTests', () => {
 
     const taken = r.check(named('Seaside Residences 2BR'));
     expect(taken).toMatchObject({ canAdd: false, block: 'otherQueue', holder: MIKA });
-    expect(taken.reason).toBe("Already in Mika's queue (due Fri 30 Oct).");
+    expect(taken.reason).toBe("Already in Mika's queue (due Fri Oct 30).");
 
     expect(rules(MIKA, TODAY, queue(MIKA, TODAY, ['Seaside Residences 2BR', 'Not Shared'])).check(named('Seaside Residences 2BR')).canAdd).toBe(true); // her own queue
     expect(rules(JAN, TOMORROW, queue(MIKA, TODAY, ['Seaside Residences 2BR', 'Not Shared'])).check(named('Seaside Residences 2BR')).canAdd).toBe(false); // the same week
@@ -440,7 +440,7 @@ describe('assignRules — ported from AssignmentServiceTests', () => {
 
   it("names the other intern in full when they share a first name with this one's", () => {
     const r = rules(JAN, TODAY, queue('Jan Reyes', TODAY, ['Seaside Residences 2BR', 'Not Shared']));
-    expect(r.check(named('Seaside Residences 2BR')).reason).toBe("Already in Jan Reyes's queue (due Fri 30 Oct).");
+    expect(r.check(named('Seaside Residences 2BR')).reason).toBe("Already in Jan Reyes's queue (due Fri Oct 30).");
   });
 
   it('gives search results with their check', () => {
@@ -511,7 +511,7 @@ describe('assignRules — ported from AssignmentServiceTests', () => {
 
     expect(r.validate([r.entryNamed('Verdant Hills Lot 7')]).problems).toEqual([]);
     expect(r.validate([r.entryNamed('Seaside Residences 2BR')]).problems).toEqual([
-      "Seaside Residences 2BR can't go in this queue. Already in Mika's queue (due Fri 30 Oct).",
+      "Seaside Residences 2BR can't go in this queue. Already in Mika's queue (due Fri Oct 30).",
     ]);
   });
 
@@ -528,7 +528,7 @@ describe('the draft — ported from AssignViewModelTests', () => {
   it('judges a candidate on its week: this week from today, the next from its Monday', () => {
     const r = rules(JAN, TOMORROW, queue(MIKA, TOMORROW, ['Seaside Residences 2BR', 'Not Shared']));
     expect(r.check(named('Verdant Hills Lot 7'))).toMatchObject({ canAdd: true, daysLeft: 0 });
-    expect(r.check(named('Seaside Residences 2BR')).reason).toBe("Already in Mika's queue (due Fri 30 Oct).");
+    expect(r.check(named('Seaside Residences 2BR')).reason).toBe("Already in Mika's queue (due Fri Oct 30).");
     // Saturday 31 Oct is next week's: free there too.
     expect(rules(JAN, '2026-10-31').check(named('Verdant Hills Lot 7')).canAdd).toBe(true);
   });

@@ -300,15 +300,6 @@ function FlyerMaker(props: MakerProps) {
   };
   const makeBig = (id: string) => setPicked((before) => [id, ...before.filter((x) => x !== id)]);
   const later = laterPages(picked, look, per);
-  const plan = poster
-    ? picked.length === 0
-      ? 'Pick the photo for the poster.'
-      : 'The poster uses the Big photo. Click another to use it instead.'
-    : picked.length === 0
-      ? 'Pick at least one photo.'
-      : later.length === 0
-        ? `The flyer, with ${count(coverCount, 'photo')}.`
-        : `The flyer with ${count(coverCount, 'photo')}, then ${picked.length - coverCount} more on ${later.length === 1 ? 'page 2' : `pages 2 to ${later.length + 1}`}.`;
   const highlightCount = content.highlights.filter((_, i) => highlightsOn[i]).length;
   const thumbModel = (l: FlyerLook): FlyerModel => ({ ...model, look: l, posterSize: 'feed', highlights: content.highlights.filter((_, i) => highlightsOn[i]).slice(0, LOOKS[l].highlights) });
 
@@ -323,7 +314,6 @@ function FlyerMaker(props: MakerProps) {
         initialFocus: copyRef,
         actions: (
           <>
-            <p className="flyer__safe meta">When it looks right, copy it or save it. Only the posting text is used, nothing internal.</p>
             <Button onClick={onClose} disabled={busy}>
               Close
             </Button>
@@ -399,28 +389,31 @@ function FlyerMaker(props: MakerProps) {
           {choosing ? chooser : null}
           {postBar}
           {choosing ? null : <>
-          <p className="flyer__note meta">{poster ? `Made at ${POSTER_SIZES[posterSize].made}.` : "Made at 1080 × 1350, the shape Facebook's feed shows whole."}</p>
+          {/* At the top right: the size in pixels, the pages in a row centred under it (by request, 9 Dec). */}
+          <div className="flyer__top">
+            <p className="flyer__note meta tabular">{poster ? POSTER_SIZES[posterSize].made.split(',')[0] : '1080 × 1350'}</p>
+            <div className="flyer__pager" role="group" aria-label="Pages">
+              {pages.map((p, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className="flyer__pg"
+                  aria-current={i === shown || undefined}
+                  aria-label={i === 0 ? 'Page 1, the flyer' : p.type === 'map' ? `Page ${i + 1}, the map` : `Page ${i + 1}, photos`}
+                  onClick={() => setPage(i)}
+                >
+                  <Scaled width={48} height={pageH}>
+                    <FlyerPage model={model} page={p} />
+                  </Scaled>
+                  <span>{i + 1}</span>
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="flyer__paper">
-            <Scaled width={PAGE_W * (pageH > PAGE_H ? 0.6 : 0.8)} height={pageH}>
+            <Scaled width={PAGE_W * (pageH > PAGE_H ? 0.5 : 0.7)} height={pageH}>
               <FlyerPage model={model} page={pages[shown]!} />
             </Scaled>
-          </div>
-          <div className="flyer__pager" role="group" aria-label="Pages">
-            {pages.map((p, i) => (
-              <button
-                key={i}
-                type="button"
-                className="flyer__pg"
-                aria-current={i === shown || undefined}
-                aria-label={i === 0 ? 'Page 1, the flyer' : p.type === 'map' ? `Page ${i + 1}, the map` : `Page ${i + 1}, photos`}
-                onClick={() => setPage(i)}
-              >
-                <Scaled width={48} height={pageH}>
-                  <FlyerPage model={model} page={p} />
-                </Scaled>
-                <span>{i + 1}</span>
-              </button>
-            ))}
           </div>
           </>}
           {status ? (
@@ -441,9 +434,8 @@ function FlyerMaker(props: MakerProps) {
           <section className="flyer__grp" aria-labelledby="flyer-look">
             <h3 id="flyer-look">
               <span className="flyer__step" aria-hidden="true">1</span>
-              Pick a design
+              Design
             </h3>
-            <p className="flyer__help">Click the one you like. You can change it any time.</p>
             <div className="flyer__looks">
               {LOOK_ORDER.map((l) => (
                 <button key={l} type="button" className="flyer__look" aria-pressed={chosenLook === l} onClick={() => setLook(l)}>
@@ -469,10 +461,9 @@ function FlyerMaker(props: MakerProps) {
                   </span>
                 </span>
                 {model.lease || model.sale ? (
-                  <label className="flyer__check flyer__check--inline">
-                    <input type="checkbox" checked={priceBadge} onChange={(e) => setPriceBadge(e.target.checked)} />
-                    <span>Price badge</span>
-                  </label>
+                  <button type="button" className={`flyer__opt flyer__opt--short${priceBadge ? ' is-on' : ''}`} aria-pressed={priceBadge} onClick={() => setPriceBadge(!priceBadge)}>
+                    Price badge
+                  </button>
                 ) : null}
               </div>
             ) : null}
@@ -482,13 +473,8 @@ function FlyerMaker(props: MakerProps) {
           <section className="flyer__grp" aria-labelledby="flyer-photos">
             <h3 id="flyer-photos">
               <span className="flyer__step" aria-hidden="true">2</span>
-              Choose the photos <small>{picked.length} of {photos.length} chosen</small>
+              Photos <small>{picked.length} of {photos.length}</small>
             </h3>
-            <p className="flyer__help">
-              {poster
-                ? 'Click the photo the poster should use. Post the poster first, then the photos.'
-                : 'Click a photo to add it or take it out. The numbers are the order they are posted in; ★ makes one the big photo.'}
-            </p>
             <div className="flyer__picks">
               {photos.map((photo: Photo, i) => {
                 const k = picked.indexOf(photo.id);
@@ -509,7 +495,7 @@ function FlyerMaker(props: MakerProps) {
                 );
               })}
             </div>
-            <p className="flyer__plan">{plan}</p>
+            {picked.length === 0 ? <p className="flyer__plan">Pick a photo.</p> : null}
             <div className="flyer__row">
               {poster ? null : (
                 <>
@@ -522,7 +508,7 @@ function FlyerMaker(props: MakerProps) {
                 </>
               )}
               {poster || later.length === 0 ? null : <span className="flyer__per">
-                Photos on each extra page
+                Per page
                 <span className="flyer__seg" role="group" aria-label="Photos on each later page">
                   {PER_PAGE_CHOICES.map((n) => (
                     <button key={n} type="button" aria-pressed={per === n} onClick={() => setPer(n)}>
@@ -537,12 +523,10 @@ function FlyerMaker(props: MakerProps) {
           <section className="flyer__grp" aria-labelledby="flyer-heading">
             <h3 id="flyer-heading">
               <span className="flyer__step" aria-hidden="true">3</span>
-              Check the heading
+              Heading
             </h3>
-            <p className="flyer__help">The big words at the top of the flyer. Change them if they read wrong.</p>
             <label className="flyer__field">
-              <span>What it is</span>
-              <input className="flyer__in" aria-label="What it is" value={kind} onChange={(e) => setKind(e.target.value)} />
+              <input className="flyer__in" aria-label="What it is" placeholder="What it is" value={kind} onChange={(e) => setKind(e.target.value)} />
             </label>
             <span className="flyer__seg flyer__seg--full" role="group" aria-label={office ? 'Deal' : 'Sale or lease'}>
               {(office ? OFFICE_DEALS : FLYER_DEALS).map((d) => (
@@ -553,8 +537,7 @@ function FlyerMaker(props: MakerProps) {
             </span>
             {look === 'big' ? (
               <label className="flyer__field">
-                <span>Title on the photo</span>
-                <input className="flyer__in" aria-label="Title, for Big photo" value={title} onChange={(e) => setTitle(e.target.value)} />
+                <input className="flyer__in" aria-label="Title, for Big photo" placeholder="Title on the photo" value={title} onChange={(e) => setTitle(e.target.value)} />
               </label>
             ) : null}
           </section>
@@ -562,9 +545,8 @@ function FlyerMaker(props: MakerProps) {
           <section className="flyer__grp" aria-labelledby="flyer-facts">
             <h3 id="flyer-facts">
               <span className="flyer__step" aria-hidden="true">4</span>
-              Tick what to show <small>{max === 0 ? `${LOOKS[look].name} shows no highlights` : `${Math.min(highlightCount, max)} of ${max} highlights fit`}</small>
+              Details {max === 0 ? null : <small>{Math.min(highlightCount, max)} of {max}</small>}
             </h3>
-            <p className="flyer__help">Taken from the posting text. Untick anything you don't want on the flyer.</p>
             <ul className="flyer__facts">
               {content.size ? <Fact label={content.sizeLabel} value={`${content.size} sqm`} checked={on.size} onChange={(v) => setOn({ ...on, size: v })} /> : null}
               {content.lease ? (
@@ -573,14 +555,11 @@ function FlyerMaker(props: MakerProps) {
               {content.sale ? (
                 <Fact label="For sale" value={`${content.sale.amount} ${content.sale.unit}`} checked={on.sale} off={deal === 'For lease'} onChange={(v) => setOn({ ...on, sale: v })} />
               ) : null}
-              <li>
-                <label>
-                  <input type="checkbox" checked={on.place} onChange={(e) => setOn({ ...on, place: e.target.checked })} />
-                  <span>
-                    <span className="flyer__k">Place</span>
-                    <input className="flyer__in flyer__in--inline" aria-label="Place" value={place} onChange={(e) => setPlace(e.target.value)} placeholder="Town, province" />
-                  </span>
-                </label>
+              <li className="flyer__place">
+                <button type="button" className={`flyer__opt flyer__opt--short${on.place ? ' is-on' : ''}`} aria-pressed={on.place} onClick={() => setOn({ ...on, place: !on.place })}>
+                  Place
+                </button>
+                <input className="flyer__in" aria-label="Place" value={place} onChange={(e) => setPlace(e.target.value)} placeholder="Town, province" />
               </li>
               {content.highlights.length > 0 ? <li className="flyer__sub">Highlights</li> : null}
               {content.highlights.map((h, i) => {
@@ -601,15 +580,17 @@ function FlyerMaker(props: MakerProps) {
           {poster || office ? null : <section className="flyer__grp" aria-labelledby="flyer-map">
             <h3 id="flyer-map">
               <span className="flyer__step" aria-hidden="true">5</span>
-              Add a map <small className="flyer__optional">Optional</small>
+              Map
             </h3>
-            <label className="flyer__check">
-              <input type="checkbox" checked={withMap} onChange={(e) => setWithMap(e.target.checked)} />
-              <span>
-                Add a satellite map page
-                <span className="flyer__k">A red ring around the area, never the exact spot. The address is shared after they inquire.</span>
-              </span>
-            </label>
+            <button
+              type="button"
+              className={`flyer__opt${withMap ? ' is-on' : ''}`}
+              aria-pressed={withMap}
+              title="A red ring around the area, never the exact spot. The address is shared after they inquire."
+              onClick={() => setWithMap(!withMap)}
+            >
+              <span className="flyer__v">Add a map page</span>
+            </button>
             {withMap && mapState.status === 'failed' ? (
               <p className="flyer__hint flyer__hint--fail">
                 {mapState.message}{' '}
@@ -662,17 +643,15 @@ function More({ page, children }: { readonly page: boolean; readonly children: R
   );
 }
 
+/** One thing the flyer may show, picked by selecting it (by request, 9 Dec): gold when it's on. */
 function Fact({ label, value, checked, off, onChange }: { readonly label?: string; readonly value: string; readonly checked: boolean; readonly off?: boolean; readonly onChange: (on: boolean) => void }) {
   return (
-    <li className={off ? 'is-off' : undefined}>
-      <label>
-        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-        <span>
-          {label ? <span className="flyer__k">{label}</span> : null}
-          {value}
-          {off && checked ? <span className="flyer__k">Doesn't fit</span> : null}
-        </span>
-      </label>
+    <li>
+      <button type="button" className={`flyer__opt${checked ? ' is-on' : ''}${off ? ' is-off' : ''}`} aria-pressed={checked} onClick={() => onChange(!checked)}>
+        {label ? <span className="flyer__k">{label}</span> : null}
+        <span className="flyer__v">{value}</span>
+        {off && checked ? <span className="flyer__k">Doesn&rsquo;t fit</span> : null}
+      </button>
     </li>
   );
 }

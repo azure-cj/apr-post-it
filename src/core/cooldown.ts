@@ -117,12 +117,12 @@ function isoDate(day: number): string {
 // English whatever the PC's regional settings, as the C# did with InvariantCulture.
 function dayMonth(day: number): string {
   const d = new Date(day * DAY_MS);
-  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
 }
 
 function fullDate(day: number): string {
   const d = new Date(day * DAY_MS);
-  return `${WEEKDAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  return `${WEEKDAYS[d.getUTCDay()]} ${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
 }
 
 function days(n: number): string {

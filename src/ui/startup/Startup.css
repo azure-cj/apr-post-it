@@ -12,7 +12,7 @@
 }
 
 .startup {
-  --u: min(calc(100vw / 1366), calc(100vh / 768));
+  --u: min(calc((100vw / var(--zoom, 1)) / 1366), calc(calc(100vh / var(--zoom, 1)) / 768));
   --startup-fade: 300ms;
   --startup-left: calc(120 * var(--u));
   --startup-right: calc(80 * var(--u));
@@ -230,6 +230,7 @@
   border: var(--border-width) solid transparent;
   border-radius: var(--radius-verdict);
   background: var(--card-bg) padding-box, var(--card-edge) border-box;
+  box-shadow: var(--panel-shadow);
 }
 
 .startup__value {

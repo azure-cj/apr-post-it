@@ -134,23 +134,21 @@ describe('the sidebar', () => {
     await waitFor(() => expect(navNames()).toEqual(['Tracker', 'Assign', 'Records', 'Properties', 'Marketing', 'Settings']));
   });
 
-  it("feeds the team's admins to Assign's picker too, after the agents, and marks yours (D31)", async () => {
+  it("feeds the team's admins to Assign too: not on its cards, which are the agents' alone, but their queues open (D31)", async () => {
     const team = { ok: true, team: [...TEAM.team, { name: admin.name, role: 'Admin', email: '', fbAccounts: '', active: true }] };
     renderApp({ platform: server({ team }), user: admin, path: '/assign' });
-    const admins = await screen.findByRole('list', { name: 'Admins' });
-    // After the agents.
-    expect(screen.getByRole('list', { name: 'Agents' }).compareDocumentPosition(admins) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const cards = within(admins).getAllByRole('button');
-    expect(cards.map((b) => b.querySelector('.assign-pick__name')?.textContent).sort()).toEqual([admin.name, manager.name].sort());
-    expect(cards.find((b) => b.textContent?.includes(admin.name))?.querySelector('.assign-pick__you')?.textContent).toBe('You');
-    expect(cards.find((b) => b.textContent?.includes(manager.name))?.querySelector('.assign-pick__you')).toBeNull();
-    expect(within(screen.getByRole('list', { name: 'Agents' })).queryByText(manager.name)).toBeNull();
+    const agents = await screen.findByRole('list', { name: 'Agents' });
+    await waitFor(() => expect(within(agents).getByText(intern.name)).toBeTruthy());
+    // Assign's cards are the agents only (by request, 3 Dec): no Admins group.
+    expect(screen.queryByRole('list', { name: 'Admins' })).toBeNull();
+    expect(within(agents).queryByText(manager.name)).toBeNull();
+    expect(within(agents).queryByText(admin.name)).toBeNull();
+  });
 
-    // An admin's queue opens as an agent's does.
-    await userEvent.click(cards.find((b) => b.textContent?.includes(manager.name))!);
+  it("opens an admin's queue on Assign from its link, as an agent's (D31)", async () => {
+    const team = { ok: true, team: [...TEAM.team, { name: admin.name, role: 'Admin', email: '', fbAccounts: '', active: true }] };
+    renderApp({ platform: server({ team }), user: admin, path: `/assign?intern=${encodeURIComponent(manager.name)}` });
     expect(await screen.findByRole('heading', { level: 1, name: manager.name })).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'Everyone' }));
-    expect(await screen.findByRole('list', { name: 'Admins' })).toBeTruthy();
   });
 
   it("feeds the team to Assign's intern picker", async () => {

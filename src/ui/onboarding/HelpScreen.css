@@ -115,12 +115,14 @@
   list-style: none;
 }
 
-.help-page__group-title {
+/* A gold kicker over its topics, in sentence case. */
+.help-page__group-title,
+.help-page__group-title.meta {
   margin: 0 0 var(--space-2);
-  font-size: 0.75rem;
+  color: var(--gold);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .help-page__topic {

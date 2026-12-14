@@ -28,15 +28,50 @@ const STEP_WORDS: Record<Period['kind'], readonly [string, string]> = {
 };
 
 /**
- * ‹ "2–6 Nov" ›, then the presets as chips, the one shown selected. Custom
- * adds two dates. The arrows step the period the way it was chosen.
+ * This week and This month only (by request, 7 Dec): Last week is This week
+ * one step back on ‹, and Last 30 days and Custom are gone from the header.
+ * A link to either still opens, and the arrows still step it.
  */
-export function RecordsPeriod({ period, today, onChange }: RecordsPeriodProps) {
+const SHOWN_PRESETS = PERIOD_PRESETS.filter((p) => p.key === 'this-week' || p.key === 'this-month');
+
+/** ‹ "2–6 Nov" ›: steps the period the way it was chosen. Sits beside Posts | Agents. */
+export function RecordsPeriodStepper({ period, today, onChange }: RecordsPeriodProps) {
+  const [before, after] = STEP_WORDS[period.kind];
+  const forward = canStepForward(period, today);
+  return (
+    <div className="day-picker__stepper records-period__stepper" role="group" aria-label="Period">
+      <Button
+        size="small"
+        className="day-picker__step"
+        icon={<ManagerIcon name="chevronLeft" size={20} />}
+        onClick={() => onChange(stepPeriod(period, -1))}
+      >
+        <span className="visually-hidden">{before}</span>
+      </Button>
+      <span className="day-picker__date records-period__label" aria-live="polite" aria-atomic="true">
+        {periodLabel(period)}
+      </span>
+      <Button
+        size="small"
+        className="day-picker__step"
+        icon={<ManagerIcon name="chevronRight" size={20} />}
+        disabled={!forward}
+        onClick={() => onChange(stepPeriod(period, 1))}
+      >
+        <span className="visually-hidden">{after}</span>
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * This week and This month as chips, the one shown selected. A custom period
+ * (from a link) keeps its two dates.
+ */
+export function RecordsPeriodPresets({ period, today, onChange }: RecordsPeriodProps) {
   const preset = presetOf(period, today);
   const fromId = useId();
   const toId = useId();
-  const [before, after] = STEP_WORDS[period.kind];
-  const forward = canStepForward(period, today);
 
   const setDate = (which: 'from' | 'to', value: string) => {
     if (!isDate(value)) return;
@@ -44,38 +79,15 @@ export function RecordsPeriod({ period, today, onChange }: RecordsPeriodProps) {
   };
 
   return (
-    <div data-tour="records-period" className="records-period" role="group" aria-label="Period">
-      <div className="day-picker__stepper">
-        <Button
-          size="small"
-          className="day-picker__step"
-          icon={<ManagerIcon name="chevronLeft" size={20} />}
-          onClick={() => onChange(stepPeriod(period, -1))}
-        >
-          <span className="visually-hidden">{before}</span>
-        </Button>
-        <span className="day-picker__date records-period__label" aria-live="polite" aria-atomic="true">
-          {periodLabel(period)}
-        </span>
-        <Button
-          size="small"
-          className="day-picker__step"
-          icon={<ManagerIcon name="chevronRight" size={20} />}
-          disabled={!forward}
-          onClick={() => onChange(stepPeriod(period, 1))}
-        >
-          <span className="visually-hidden">{after}</span>
-        </Button>
-      </div>
+    <div data-tour="records-period" className="records-period" role="group" aria-label="Period presets">
       <div className="records-period__presets">
-        {PERIOD_PRESETS.map((p) => (
+        {SHOWN_PRESETS.map((p) => (
           <Chip
             key={p.key}
             selected={preset === p.key}
             onSelectedChange={() => {
               if (preset === p.key) return;
-              // Custom starts from the period on screen, ready to change.
-              onChange(p.key === 'custom' ? { ...period, kind: 'custom' } : presetPeriod(p.key, today));
+              onChange(presetPeriod(p.key, today));
             }}
           >
             {p.label}

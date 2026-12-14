@@ -22,7 +22,7 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
     items: [
       "A listing can be posted again at any time: nothing waits between posts. Only a listing in someone else's queue is kept for them, until they post it.",
       "A listing's page is tidier: Highlight and the checks sit beside its name, and the flyer comes first.",
-      'Open photos shows the photos, to copy one into your post or download the ones you tick.',
+      'Open photos shows the photos, to copy one into your post or download the ones you select.',
       'A flyer fits whatever is on it, the price stands out on every design, and making one goes step by step.',
       'A Virtual office page makes the offer’s posts, posters and brochure.',
       'Admins: Assign is shorter. Who has a queue comes first, and Clear queue is on the card.',
@@ -52,7 +52,7 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
     version: '1.1.7',
     items: [
       { text: 'New here? A short tour opens right after your first sign-in and shows you where to start. Skip it any time.', show: 'welcome' },
-      { text: 'Help in the sidebar: a getting-started list that ticks itself off as you go, and the tours again.', show: 'help' },
+      { text: 'Help in the sidebar: a getting-started list that checks itself off as you go, and the tours again.', show: 'help' },
       {
         text: 'The first time you open a listing, a tour walks you through one post: copy the caption, download the photos, post it, and log its link.',
         show: 'listing',

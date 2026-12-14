@@ -484,17 +484,17 @@ function dm(date: string): { readonly d: number; readonly m: string; readonly y:
   return { d: day.getUTCDate(), m: MONTHS[day.getUTCMonth()] ?? '', y: day.getUTCFullYear() };
 }
 
-/** "3–9 Oct", "28 Sep – 27 Oct", "29 Dec 2025 – 4 Jan 2026", "Tue 3 Nov" for one day. */
+/** "Oct 3–9", "Sep 28 – Oct 27", "Dec 29, 2025 – Jan 4, 2026", "Tue Nov 3" for one day. Month first (by request, 7 Dec). */
 export function spanLabel(from: string, to: string): string {
   if (from === to) {
     const a = dm(from);
-    return `${WEEKDAYS[weekdayOfDay(mustDate(from))]} ${a.d} ${a.m}`;
+    return `${WEEKDAYS[weekdayOfDay(mustDate(from))]} ${a.m} ${a.d}`;
   }
   const a = dm(from);
   const b = dm(to);
-  if (a.y !== b.y) return `${a.d} ${a.m} ${a.y} – ${b.d} ${b.m} ${b.y}`;
-  if (a.m === b.m) return `${a.d}–${b.d} ${b.m}`;
-  return `${a.d} ${a.m} – ${b.d} ${b.m}`;
+  if (a.y !== b.y) return `${a.m} ${a.d}, ${a.y} – ${b.m} ${b.d}, ${b.y}`;
+  if (a.m === b.m) return `${b.m} ${a.d}–${b.d}`;
+  return `${a.m} ${a.d} – ${b.m} ${b.d}`;
 }
 
 /** The period in words: "2–6 Nov" (a work week, as everywhere else), "Nov 2026", or its dates. */

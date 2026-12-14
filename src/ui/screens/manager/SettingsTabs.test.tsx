@@ -118,7 +118,7 @@ describe('Settings → Listings', () => {
     });
     renderApp({ platform, user: admin, path: '/settings?tab=listings' });
     const card = screen.getByRole('region', { name: 'Directory' });
-    expect(await within(card).findByText('Built Sat 31 Oct, 6:04 PM · 1,474 listings')).toBeTruthy();
+    expect(await within(card).findByText('Built Sat Oct 31, 6:04 PM · 1,474 listings')).toBeTruthy();
 
     await userEvent.click(within(card).getByRole('button', { name: 'Rebuild directory' }));
     const ask = screen.getByRole('dialog', { name: 'Rebuild the directory?' });
@@ -196,7 +196,7 @@ describe('Settings → Listings', () => {
     expect(await screen.findByText('Building… 320 of 1,797')).toBeTruthy();
     expect(screen.getByRole('progressbar', { name: 'Directory build' }).getAttribute('aria-valuenow')).toBe('320');
     expect(await screen.findByText('Building… 900 of 1,797')).toBeTruthy();
-    expect(await screen.findByText('Built Sat 31 Oct, 7:10 PM · 1,797 listings')).toBeTruthy();
+    expect(await screen.findByText('Built Sat Oct 31, 7:10 PM · 1,797 listings')).toBeTruthy();
     const reads = read.mock.calls.length;
     await new Promise((r) => setTimeout(r, 120));
     expect(read.mock.calls.length).toBe(reads);

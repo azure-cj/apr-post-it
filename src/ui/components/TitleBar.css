@@ -6,8 +6,8 @@
   align-items: baseline;
   gap: 0.3em;
   border-radius: var(--radius-sm);
-  color: var(--text-label);
-  font-family: var(--heading-font);
+  color: var(--text);
+  font-family: var(--display-font);
   font-size: var(--text-title);
   line-height: var(--lh-title);
   font-weight: var(--weight-display);
@@ -127,4 +127,135 @@
 .window-controls__button:focus-visible {
   outline: var(--focus-ring);
   outline-offset: -3px;
+}
+
+/* ---- back, forward and refresh (signed in) -------------------------------- */
+
+/* At the strip's left, over the page's left padding, so the screen's own
+   heading stays where it is. Small and quiet: the window's furniture. */
+.nav-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline-start: var(--page-pad-regular);
+  -webkit-app-region: no-drag;
+}
+
+@container shell (width < 1100px) {
+  .nav-controls {
+    padding-inline-start: var(--page-pad-compact);
+  }
+}
+
+@container shell (width < 900px) {
+  .nav-controls {
+    padding-inline-start: var(--page-pad-narrow);
+  }
+}
+
+.nav-controls__button {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-input);
+  background: transparent;
+  color: var(--text-label);
+  cursor: pointer;
+}
+
+.nav-controls__button svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Hover is a gold wash that fades in. */
+.nav-controls__button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--gold-soft);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.nav-controls__button:hover:not(:disabled) {
+  color: var(--gold);
+}
+
+.nav-controls__button:hover:not(:disabled)::before {
+  opacity: 1;
+}
+
+.nav-controls__button:disabled {
+  color: var(--placeholder);
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* Refresh sits in its own gold-outlined square, as in the design. */
+.nav-controls__button--refresh {
+  margin-inline-start: var(--space-3);
+  border-color: var(--button-edge);
+}
+
+.nav-controls__button--busy svg {
+  animation: nav-spin 0.9s linear infinite;
+}
+
+@keyframes nav-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-controls__button--busy svg {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+/* ---- zoom: − 100% + after Refresh ------------------------------------------------- */
+
+.zoom-control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-start: var(--space-6);
+  padding: 0 var(--space-1);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-input);
+}
+
+.zoom-control__step {
+  width: 24px;
+  height: 22px;
+}
+
+.zoom-control__level {
+  min-width: 3.4em;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-label);
+  font-family: var(--body-font);
+  font-size: 12px;
+  line-height: 22px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.zoom-control__level:hover {
+  color: var(--gold);
 }

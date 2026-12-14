@@ -30,7 +30,7 @@ export interface ListingState {
   readonly property: DirectoryRow;
   readonly kind: CategoryKind;
   /** Why it can't go in this queue, in a few words. Missing: it can. */
-  readonly unavailable?: { readonly kind: UnavailableKind; readonly reason: string } | undefined;
+  readonly unavailable?: { readonly kind: UnavailableKind; readonly reason: string; readonly holder?: string | undefined } | undefined;
   readonly lastPost?: PostLogEntry | undefined;
   /** Never posted. */
   readonly fresh: boolean;
@@ -38,12 +38,12 @@ export interface ListingState {
   readonly due: boolean;
 }
 
-/** "28 Oct": a day in this year's terms, without the weekday. */
+/** "Oct 28": a day in this year's terms, without the weekday, month first (by request, 7 Dec). */
 export function dayMonth(date: string): string {
   const [, m, d] = /^\d{4}-(\d{2})-(\d{2})$/.exec(date) ?? [];
   if (!m || !d) return date;
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return `${Number(d)} ${months[Number(m) - 1] ?? ''}`;
+  return `${months[Number(m) - 1] ?? ''} ${Number(d)}`;
 }
 
 /** The week a held listing (or a refusal) names, as its Monday. */
@@ -87,7 +87,10 @@ export function listingState(property: DirectoryRow, { rules, held, intern, week
     fresh: !lastPost,
     due: Boolean(lastPost) && check.due,
   };
-  const no = (kind: UnavailableKind, reason: string): ListingState => ({ ...base, unavailable: { kind, reason } });
+  const no = (kind: UnavailableKind, reason: string, holder?: string): ListingState => ({
+    ...base,
+    unavailable: holder ? { kind, reason, holder } : { kind, reason },
+  });
 
   if (property.availability === 'Sold') return no('sold', 'Sold');
   const problem = postingProblem(property);
@@ -96,13 +99,13 @@ export function listingState(property: DirectoryRow, { rules, held, intern, week
   const hold = heldBy(held, property);
   const mine = hold ? hold.heldBy.trim().toLowerCase() === intern.trim().toLowerCase() : false;
   if (hold && !(mine && weekOfHold(hold) === week)) {
-    return no(mine ? 'mine' : 'held', heldWords(hold, intern));
+    return no(mine ? 'mine' : 'held', heldWords(hold, intern), mine ? undefined : holderName(hold.heldBy, intern));
   }
   if (check.block === 'cooldown' && lastPost && !highlighted?.has(property.id)) {
     return no('cooldown', `Posted ${ago(Math.max(0, daysBetween(lastPost.date, today)))}`);
   }
   if (check.block === 'otherQueue' && check.holder) {
-    return no('otherQueue', `In ${holderName(check.holder, intern)}'s queue`);
+    return no('otherQueue', `In ${holderName(check.holder, intern)}'s queue`, holderName(check.holder, intern));
   }
   return base;
 }

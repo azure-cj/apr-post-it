@@ -26,7 +26,13 @@ export type IconName =
   | 'records'
   | 'office'
   | 'megaphone'
-  | 'help';
+  | 'help'
+  | 'download'
+  | 'requeue'
+  | 'link'
+  | 'copy'
+  | 'edit'
+  | 'undo';
 
 const paths: Record<IconName, ReactElement> = {
   search: (
@@ -150,6 +156,45 @@ const paths: Record<IconName, ReactElement> = {
     <>
       <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" />
       <path d="M19.5 4.5v4h-4" />
+    </>
+  ),
+  download: (
+    <>
+      <path d="M12 4.5v10.5M7.5 10.5 12 15l4.5-4.5" />
+      <path d="M5 16.5v2a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2" />
+    </>
+  ),
+  // Two arrows round a circle: missed listings back into a queue (Records → Missed, by request, 7 Dec).
+  requeue: (
+    <>
+      <path d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3L19.5 9" />
+      <path d="M19.5 4.5V9H15" />
+      <path d="M19.5 12a7.5 7.5 0 0 1-12.8 5.3L4.5 15" />
+      <path d="M4.5 19.5V15H9" />
+    </>
+  ),
+  link: (
+    <>
+      <path d="M10 13.5a4.5 4.5 0 0 0 6.4.4l2.9-2.9a4.5 4.5 0 0 0-6.4-6.4l-1.6 1.6" />
+      <path d="M14 10.5a4.5 4.5 0 0 0-6.4-.4l-2.9 2.9a4.5 4.5 0 0 0 6.4 6.4l1.6-1.6" />
+    </>
+  ),
+  copy: (
+    <>
+      <rect x="8.5" y="8.5" width="11" height="11" rx="2" />
+      <path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2" />
+    </>
+  ),
+  edit: (
+    <>
+      <path d="M14.5 5.5l4 4" />
+      <path d="M4.5 19.5l1-4.5L15.8 4.7a1.4 1.4 0 0 1 2 0l1.5 1.5a1.4 1.4 0 0 1 0 2L9 18.5z" />
+    </>
+  ),
+  undo: (
+    <>
+      <path d="M9 14.5L4.5 10 9 5.5" />
+      <path d="M4.5 10h9.5a5.5 5.5 0 0 1 0 11H11" />
     </>
   ),
 };

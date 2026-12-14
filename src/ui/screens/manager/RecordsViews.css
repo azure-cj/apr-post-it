@@ -45,3 +45,22 @@
   border-radius: var(--radius-pill);
   background: var(--gold);
 }
+
+/* Right after the tabs, on their row: the period's stepper (by request, 7 Dec). */
+.records-views__after {
+  display: flex;
+  align-items: center;
+  margin-inline-start: var(--space-12);
+}
+
+/* Its arrows with no border, only the hover wash (by request, 7 Dec). */
+.records-views__after .day-picker__step,
+.records-views__after .day-picker__step:disabled {
+  border-color: transparent;
+}
+
+/* Under the header's gold line on both views, with no line of their own (by request, 7 Dec). */
+.page > .records-views {
+  margin-top: calc(-1 * var(--space-4));
+  border-bottom: 0;
+}

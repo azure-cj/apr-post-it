@@ -1,59 +1,32 @@
-/* Posts per day: stacked columns on recessive hairline gridlines. Posted
-   green at the baseline, pending amber above, a 2px surface gap between,
-   4px rounded at the top only. Never gold. */
+/* Posts per day (by request, 7 Dec): no number axis. Each day a faint rounded column, its
+   bar inside: posted green at the foot, pending amber above, a 2px gap between; the day's
+   total over the bar, the day under it; today in gold. Never gold bars. */
 
 .rchart {
   --rchart-plot: 188px;
+  --rchart-bar: min(40px, 58%);
+  --rchart-room: 28px;
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: minmax(var(--rchart-plot), 1fr) auto;
-  column-gap: var(--space-4);
   min-width: 0;
+  min-height: 0;
 }
 
-.rchart__axis {
-  grid-column: 1;
-  grid-row: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  /* Each label sits centred on its line. */
-  margin-block: calc(var(--lh-caption) / -2);
-  color: var(--text-muted);
-  font-size: var(--text-caption);
-  line-height: var(--lh-caption);
-  text-align: end;
+.rchart--dense {
+  --rchart-bar: min(16px, 72%);
+  --rchart-room: 8px;
 }
 
 .rchart__plot {
   position: relative;
-  grid-column: 2;
-  grid-row: 1;
   min-width: 0;
 }
 
-.rchart__grid {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.rchart__gridline {
-  position: absolute;
-  inset-inline: 0;
-  height: 0;
-  border-top: var(--border-width) solid var(--border-soft);
-}
-
-/* The baseline: one step stronger than the grid. */
-.rchart__gridline:first-child {
-  border-top-color: var(--border);
-}
-
+/* Room over the tallest bar for its number. */
 .rchart__bars {
   position: absolute;
-  inset: 0;
+  inset: var(--rchart-room) 0 0;
   display: flex;
   align-items: stretch;
 }
@@ -77,24 +50,39 @@
   cursor: default;
 }
 
-.rchart__slot::before {
-  content: "";
+.rchart__slot:focus-visible {
+  outline: none;
+}
+
+/* The column behind the bar, full height: brighter when pointed at or focused. */
+.rchart__track {
   position: absolute;
-  inset: 0 1px;
-  border-radius: var(--radius-sm);
-  background: var(--row-hover);
-  opacity: 0;
+  inset-block: 0;
+  left: 50%;
+  width: var(--rchart-bar);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--neutral-soft) 55%, transparent);
+  transform: translateX(-50%);
   transition: opacity var(--dur-fast) var(--ease-out);
 }
 
-.rchart__slot:hover::before,
-.rchart__slot:focus-visible::before {
-  opacity: 1;
+.rchart__slot:hover .rchart__track,
+.rchart__slot:focus-visible .rchart__track {
+  background: var(--neutral-soft);
 }
 
-.rchart__slot:focus-visible {
+.rchart__slot:focus-visible .rchart__track {
   outline: var(--focus-ring);
-  outline-offset: 0;
+  outline-offset: 2px;
+}
+
+.rchart__slot--today .rchart__track {
+  background: color-mix(in srgb, var(--gold) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 28%, transparent);
+}
+
+.rchart__slot--later .rchart__track {
+  background: color-mix(in srgb, var(--neutral-soft) 28%, transparent);
 }
 
 .rchart__stack {
@@ -102,40 +90,48 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  width: min(24px, 64%);
-  min-height: 3px;
+  width: var(--rchart-bar);
+  min-height: 6px;
+  overflow: hidden;
+  border-radius: 10px;
+  transform-origin: 50% 100%;
+}
+
+.rchart--dense .rchart__track,
+.rchart--dense .rchart__stack {
+  border-radius: 5px;
 }
 
 .rchart__posted,
 .rchart__pending {
   flex-basis: 0;
-  min-height: 1px;
+  min-height: 2px;
 }
 
 .rchart__posted {
-  background: var(--ok-strong);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ok-strong) 78%, #fff) 0%, var(--ok-strong) 100%);
 }
 
 .rchart__pending {
-  background: var(--warn-text);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--warn-text) 80%, #fff) 0%, var(--warn-text) 100%);
 }
 
-/* Rounded where the data ends, square on the baseline. */
-.rchart__stack > :first-child {
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-}
-
-/* A day still to come: a short neutral tick on the baseline. */
-.rchart__future {
-  width: min(24px, 64%);
-  height: 2px;
-  border-radius: var(--radius-pill);
-  background: var(--neutral-soft);
+/* The day's total, just over its bar. */
+.rchart__value {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin-bottom: var(--space-3);
+  color: var(--text);
+  font-family: var(--heading-font);
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--weight-heading);
+  text-align: center;
+  pointer-events: none;
 }
 
 .rchart__labels {
-  grid-column: 2;
-  grid-row: 2;
   display: flex;
   padding-top: var(--space-5);
 }
@@ -151,9 +147,43 @@
   white-space: nowrap;
 }
 
+.rchart__label--today {
+  color: var(--gold);
+  font-weight: var(--weight-label);
+}
+
 /* With many bars a label belongs to its day but may run past the column. */
 .rchart--dense .rchart__label {
   text-align: start;
+}
+
+/* ---- arriving: the bars grow up one after another, then their numbers ---------------- */
+
+@keyframes rchart-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.rchart__stack {
+  animation: rchart-grow 820ms var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 80ms);
+}
+
+.rchart__value {
+  animation: rise-in 320ms var(--ease-out) backwards;
+  animation-delay: calc(560ms + var(--i, 0) * 80ms);
+}
+
+.rchart--dense .rchart__stack {
+  animation-delay: calc(var(--i, 0) * 18ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rchart__stack,
+  .rchart__value {
+    animation: none;
+  }
 }
 
 /* ---- the tooltip ------------------------------------------------------------- */
@@ -261,3 +291,4 @@
     animation: none;
   }
 }
+

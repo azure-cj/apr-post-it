@@ -8,6 +8,7 @@ fn main() {
             "photo_data",
             "copy_image",
             "save_images",
+            "save_records",
             "read_key",
             "write_key",
         ]),

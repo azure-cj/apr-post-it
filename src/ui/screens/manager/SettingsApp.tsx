@@ -48,11 +48,11 @@ type ThemeLabel = (typeof THEMES)[number];
 const labelOf = (c: ThemeChoice): ThemeLabel => (c === 'light' ? 'Light' : c === 'system' ? 'System' : 'Dark');
 const choiceOf = (l: ThemeLabel): ThemeChoice => (l === 'Light' ? 'light' : l === 'System' ? 'system' : 'dark');
 
-/** "2026-10-31" -> "31 Oct 2026". */
+/** "2026-10-31" -> "Oct 31, 2026", month first (by request, 7 Dec). */
 function dayWords(date: string): string {
   const ms = Date.parse(`${date}T00:00:00Z`);
   if (Number.isNaN(ms)) return date;
-  return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(ms));
+  return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(ms));
 }
 
 export function SettingsApp({

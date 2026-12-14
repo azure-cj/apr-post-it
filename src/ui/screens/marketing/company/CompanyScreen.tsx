@@ -6,11 +6,11 @@
  * may make a post new, kept on this PC; only an admin edits a post by hand.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Button, Chip, TextInput } from '../../../components';
+import { Button, Icon, TextInput } from '../../../components';
 import { canManage } from '@/core/types';
 import { sentenceOf, useApp, useNotify, useUser } from '../../../state';
 import { photoUrl, PHOTOS } from '../shared';
-import { Area, BackToMarketing, PhotoPicker, PickMenu, Posters, PostingText, Sparkle, useFill, type Art } from '../parts';
+import { Area, BackToMarketing, PhotoPicker, PickMenu, Posters, PostingText, SmallSelect, Sparkle, useFill, type Art } from '../parts';
 import { COMPANY_DESIGNS, plain } from './designs';
 import { newCaption, newQuote, opening, withQuote, type Quote } from './ideas';
 import { CAPTION_STYLES, COMPANY_EMAIL, COMPANY_POSTS, type CaptionStyle, type CompanyPost } from './posts';
@@ -155,20 +155,18 @@ export function CompanyScreen() {
     <div className="page mk">
       <BackToMarketing />
       <header className="page-header mk__header">
-        <div className="mk__title">
-          <h1 className="page-header__title" tabIndex={-1}>
-            Company
-          </h1>
-          <p className="page-header__description">Posts about Alpha Premier Realty itself. Pick one, copy the text, then the picture.</p>
-        </div>
-        {canEdit ? (
-          <Button ref={editBtn} aria-expanded={editing} aria-controls="mk-editor" onClick={() => setEditing(!editing)}>
-            {editing ? 'Done' : 'Edit the post'}
-          </Button>
-        ) : null}
+        <h1 className="page-header__title" tabIndex={-1}>
+          Company
+        </h1>
+        <span className="mk__tools">
+          <PickMenu label="Post" active={pick} onPick={setPick} choices={data.posts.map((p) => ({ key: p.key, label: p.topic }))} />
+          {canEdit ? (
+            <Button ref={editBtn} size="small" icon={<Icon name={editing ? 'check' : 'edit'} size={16} />} aria-expanded={editing} aria-controls="mk-editor" onClick={() => setEditing(!editing)}>
+              {editing ? 'Done' : 'Edit'}
+            </Button>
+          ) : null}
+        </span>
       </header>
-
-      <PickMenu label="Post" active={pick} onPick={setPick} choices={data.posts.map((p) => ({ key: p.key, label: p.topic }))} />
 
       <div className="mk__body" ref={body}>
         <div className="mk__main">
@@ -211,58 +209,51 @@ export function CompanyScreen() {
             text={text}
             ready={`${styleInfo.hint} Ready to copy.`}
             tour="mk-text"
-            above={
-              <div className="mk-styles" role="group" aria-label="Caption">
-                {CAPTION_STYLES.map((c) => (
-                  <Chip key={c.key} selected={style === c.key} onSelectedChange={() => setStyle(c.key)}>
-                    {c.label}
-                  </Chip>
-                ))}
-              </div>
-            }
+            tools={<SmallSelect label="Caption" value={style} options={CAPTION_STYLES} onChange={setStyle} />}
           />
 
           <section className="card card--tight mk-mix" aria-labelledby="mk-mix-title" data-tour="mk-mix">
-            <div className="mk-text__head">
-              <h2 id="mk-mix-title" className="section-title">
-                Make it new
-              </h2>
-              <Button variant="link" disabled={!before[pick] || writing !== null} onClick={undo}>
+            <h2 id="mk-mix-title" className="visually-hidden">
+              Make it new
+            </h2>
+            {/* No title, just the buttons in an even grid: new parts on top, Undo and Shuffle all under them (by request, 9 Dec). */}
+            <div className="mk-mix__grid mk-mix__grid--3">
+              <Button
+                size="small"
+                icon={<Sparkle />}
+                title={`A new quote. Now: ${plain(post.headline)}`}
+                busy={writing === 'quote'}
+                disabled={writing !== null && writing !== 'quote'}
+                onClick={() => void quoteSwap()}
+              >
+                {writing === 'quote' ? 'Writing…' : 'Quote'}
+              </Button>
+              <Button
+                size="small"
+                icon={<Sparkle />}
+                title={`A new ${styleInfo.label.toLowerCase()} caption. Now: ${firstLine}`}
+                busy={writing === 'caption'}
+                disabled={writing !== null && writing !== 'caption'}
+                onClick={() => void captionSwap()}
+              >
+                {writing === 'caption' ? 'Writing…' : 'Caption'}
+              </Button>
+              <Button
+                size="small"
+                icon={<i className="mk-mix__thumb" style={{ backgroundImage: `url("${photoUrl(post.photo)}")` }} />}
+                title={`Another photo. Now: ${post.photo.replace(/-/g, ' ')}`}
+                disabled={writing !== null}
+                onClick={photoSwap}
+              >
+                Photo
+              </Button>
+              <Button size="small" className="mk-mix__undo" icon={<Icon name="undo" size={16} />} disabled={!before[pick] || writing !== null} onClick={undo}>
                 Undo
               </Button>
-            </div>
-            <p className="mk-muted">Swap any part. Claude writes the new words; every quote goes with every caption, photo and poster.</p>
-            <div className="mk-mix__row">
-              <div className="mk-mix__what">
-                <span>Quote</span>
-                <b>{plain(post.headline)}</b>
-              </div>
-              <Button size="small" icon={<Sparkle />} busy={writing === 'quote'} disabled={writing !== null && writing !== 'quote'} onClick={() => void quoteSwap()}>
-                {writing === 'quote' ? 'Writing…' : 'New quote'}
+              <Button size="small" className="mk-mix__shuffle" icon={<Sparkle />} busy={writing === 'all'} disabled={writing !== null && writing !== 'all'} onClick={() => void shuffle()}>
+                {writing === 'all' ? 'Writing…' : 'Shuffle all'}
               </Button>
             </div>
-            <div className="mk-mix__row">
-              <div className="mk-mix__what">
-                <span>Caption, {styleInfo.label}</span>
-                <b>{firstLine}</b>
-              </div>
-              <Button size="small" icon={<Sparkle />} busy={writing === 'caption'} disabled={writing !== null && writing !== 'caption'} onClick={() => void captionSwap()}>
-                {writing === 'caption' ? 'Writing…' : 'New caption'}
-              </Button>
-            </div>
-            <div className="mk-mix__row">
-              <i className="mk-mix__thumb" style={{ backgroundImage: `url("${photoUrl(post.photo)}")` }} />
-              <div className="mk-mix__what">
-                <span>Photo</span>
-                <b>{post.photo.replace(/-/g, ' ')}</b>
-              </div>
-              <Button size="small" disabled={writing !== null} onClick={photoSwap}>
-                New photo
-              </Button>
-            </div>
-            <Button variant="primary" icon={<Sparkle />} busy={writing === 'all'} disabled={writing !== null && writing !== 'all'} onClick={() => void shuffle()}>
-              {writing === 'all' ? 'Writing…' : 'Shuffle all'}
-            </Button>
           </section>
         </div>
 

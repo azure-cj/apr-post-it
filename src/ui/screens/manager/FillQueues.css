@@ -204,3 +204,352 @@ p.fill__list {
 .fill__skipped li .tabular {
   color: var(--text);
 }
+
+/* Who the ticked fill is for (by request, 3 Dec). */
+.fill__for {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.fill__for strong {
+  color: var(--text);
+  font-weight: var(--weight-label);
+}
+
+/* ── Fill from Assign's ticks, to the user's Figma (4 Dec) ─────────────────
+   One size whatever the number ticked: 880 × 519, the agents' rows scrolling
+   inside. No title line (kept for screen readers), no "For …", no hint, no
+   Skipped; the shortfall is a warning sign at the top right, its words on hover. */
+.confirm.m-dialog.fill--only {
+  width: min(100% - var(--space-12) * 2, 880px);
+  height: min(519px, calc(100vh / var(--zoom, 1)) - var(--space-24));
+  max-height: none;
+}
+
+.fill--only[open] {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.fill--only .confirm__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.fill--only .m-dialog__body {
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: stretch;
+  overflow: hidden;
+}
+
+/* The box level with the middle of the field. */
+.fill--only .fill__settings {
+  align-items: flex-end;
+  gap: var(--space-8);
+}
+
+.fill--only .fill__plan {
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  padding-top: var(--space-8);
+  border-top: 0;
+}
+
+.fill--only .fill__queues {
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold-edge, rgba(198, 162, 84, 0.4)) transparent;
+}
+
+.fill--only .fill__queue summary {
+  padding-block: 11.5px;
+  border-bottom: 0;
+}
+
+/* Smaller buttons, at the foot right. */
+.fill--only .confirm__actions {
+  margin-top: 0;
+  gap: var(--space-5);
+}
+
+.fill--only .confirm__actions .button {
+  min-height: 30px;
+  padding: 0 var(--space-7);
+  font-size: 14px;
+  line-height: 19px;
+}
+
+/* ── The preview, reworked (4 Dec) ─────────────────────────────────────────
+   The week said once beside "Preview"; at the right the total against what
+   was asked, the shortfall's warning beside it (its words on hover); rows
+   with a chevron that turns as they open, a gold bar while short, green when
+   full, and "n / per". */
+.fill__plan--compact .fill__plan-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-6);
+}
+
+.fill__week {
+  color: var(--text-muted);
+  font-family: var(--body-font, inherit);
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+  font-weight: 400;
+}
+
+.fill__total {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.fill__total-n {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.fill__total-n--short {
+  color: var(--warn-text);
+}
+
+.fill__short {
+  display: inline-grid;
+  place-items: center;
+  margin-inline-end: var(--space-2);
+  color: var(--warn-text);
+  cursor: default;
+}
+
+.fill__short:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-radius: var(--radius-sm);
+}
+
+.fill__short.hover-tip::after {
+  inset-inline-end: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  border-color: var(--warn-edge);
+  background: var(--warn-bg);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.fill__plan--compact .fill__queue summary {
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) 7ch;
+}
+
+.fill__plan--compact .fill__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.fill__chevron {
+  flex: none;
+  color: var(--text-muted);
+  transition: transform var(--dur-fast, 120ms) ease;
+}
+
+.fill__queue[open] .fill__chevron {
+  transform: rotate(90deg);
+  color: var(--gold);
+}
+
+.fill__plan--compact .fill__bar span {
+  background: var(--gold);
+}
+
+.fill__plan--compact .fill__bar--full span {
+  background: var(--ok-strong);
+}
+
+.fill__n .fill__muted {
+  font-family: var(--body-font, inherit);
+  font-weight: 400;
+}
+
+/* An open row's listings, indented under the name. */
+.fill__plan--compact .fill__list {
+  margin-inline-start: calc(14px + var(--space-3) + var(--space-4));
+}
+
+/* The name, and a period that differs from the head's, cut with an ellipsis when long. */
+.fill__who-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fill__own {
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+}
+
+/* ── Posts each as a small stepper, no box (by request, 4 Dec) ─────────── */
+.fill--only .fill__settings--row {
+  align-items: center;
+  gap: var(--space-14);
+}
+
+.fill__stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.fill__stepper-label {
+  margin-inline-end: var(--space-3);
+  color: var(--text-label);
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+  font-weight: 500;
+}
+
+.fill__step {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: var(--border-width) solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-label);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color var(--dur-fast, 120ms) ease, color var(--dur-fast, 120ms) ease;
+}
+
+.fill__step:hover:not(:disabled) {
+  border-color: var(--gold-edge);
+  color: var(--gold);
+}
+
+.fill__step:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.fill__step:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.fill__step-value {
+  width: 3ch;
+  padding: 2px 0;
+  border: 0;
+  border-bottom: var(--border-width) solid transparent;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  text-align: center;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.fill__step-value::-webkit-inner-spin-button,
+.fill__step-value::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.fill__step-value:hover,
+.fill__step-value:focus {
+  border-bottom-color: var(--gold-edge);
+  outline: none;
+}
+
+.fill__step-value[aria-invalid="true"] {
+  border-bottom-color: var(--danger-strong);
+  color: var(--danger-text);
+}
+
+.fill--only .fill__keep {
+  min-height: 28px;
+}
+
+.fill__step-error {
+  margin: calc(var(--space-6) * -1) 0 0;
+  color: var(--danger-text);
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+}
+
+/* ── Empty slots under a short list (by request, 4 Dec) ───────────────────
+   Dashed, faint, fading down: room for more, like the No queue cards. */
+.fill__empty {
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) 7ch;
+  align-items: center;
+  gap: var(--space-8);
+  height: 38px;
+  margin-block: 4px;
+  padding: 0 var(--space-4);
+  border: var(--border-width) dashed color-mix(in srgb, var(--border) 75%, transparent);
+  border-radius: var(--radius-sm);
+}
+
+.fill__empty + .fill__empty { opacity: 0.8; }
+.fill__empty + .fill__empty + .fill__empty { opacity: 0.6; }
+.fill__empty + .fill__empty + .fill__empty + .fill__empty { opacity: 0.45; }
+.fill__empty + .fill__empty + .fill__empty + .fill__empty + .fill__empty { opacity: 0.3; }
+
+.fill__empty-name,
+.fill__empty-n {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+.fill__empty-name {
+  width: 55%;
+  margin-inline-start: calc(14px + var(--space-3));
+}
+
+.fill__empty-bar {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+.fill__empty-n {
+  justify-self: end;
+  width: 4ch;
+}
+
+/* -- The preview's bars fill up slowly when first seen (by request, 7 Dec) -----------------
+   As on Assign and the Tracker: from empty, one row a moment after the one above. When
+   "Posts each" changes, a bar slides to its new length instead of jumping. */
+.fill__bar span {
+  animation: bar-fill var(--bar-fill-ms, 1600ms) var(--bar-fill-ease, cubic-bezier(0.33, 1, 0.68, 1)) backwards;
+  transition: transform 600ms var(--bar-fill-ease, cubic-bezier(0.33, 1, 0.68, 1));
+}
+
+li:nth-child(2) > .fill__queue .fill__bar span { animation-delay: 60ms; }
+li:nth-child(3) > .fill__queue .fill__bar span { animation-delay: 120ms; }
+li:nth-child(4) > .fill__queue .fill__bar span { animation-delay: 180ms; }
+li:nth-child(5) > .fill__queue .fill__bar span { animation-delay: 240ms; }
+li:nth-child(6) > .fill__queue .fill__bar span { animation-delay: 300ms; }
+li:nth-child(n + 7) > .fill__queue .fill__bar span { animation-delay: 360ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fill__bar span {
+    animation: none;
+    transition: none;
+  }
+}

@@ -137,7 +137,7 @@ describe('the step lists', () => {
 
   it('the getting-started list is the work itself, not the tour', () => {
     expect(tasksFor(intern).map((t) => t.label)).toEqual(['Open a listing', 'Copy its caption', "Log the post's link"]);
-    expect(tasksFor(manager).map((t) => t.label)).toEqual(["Give out a week's listings", 'Highlight a listing', 'Spot check a post']);
+    expect(tasksFor(manager).map((t) => t.label)).toEqual(["Give out a week's listings", 'Highlight a listing']);
   });
 });
 
@@ -469,8 +469,8 @@ describe("Help's guide (1.1.8)", () => {
   it('a walkthrough about a listing opens Next up for the person', async () => {
     renderApp({ platform: fakeServer(), path: '/find' });
     await openHelp();
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Search help' }), 'call to action');
-    await userEvent.click(screen.getByRole('button', { name: 'Show me on screen: End the post with a call to action' }));
-    expect(await screen.findByRole('dialog', { name: 'Tick End with a call to action' }, { timeout: 12000 })).toBeTruthy();
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search help' }), 'closing line');
+    await userEvent.click(screen.getByRole('button', { name: 'Show me on screen: End the post with a closing line' }));
+    expect(await screen.findByRole('dialog', { name: 'Select Add a closing line' }, { timeout: 12000 })).toBeTruthy();
   }, 20000);
 });

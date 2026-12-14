@@ -34,7 +34,7 @@ export function builtWords(builtAt: string): string {
   const ms = Date.parse(builtAt);
   if (Number.isNaN(ms)) return builtAt;
   const at = new Date(ms);
-  const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Manila', weekday: 'short', day: 'numeric', month: 'short' }).format(at);
+  const day = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', weekday: 'short', day: 'numeric', month: 'short' }).format(at);
   const time = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit' }).format(at);
   return `${day.replace(',', '')}, ${time}`;
 }

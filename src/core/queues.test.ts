@@ -74,8 +74,8 @@ describe('working days', () => {
   });
 
   it('labels a period by its days', () => {
-    expect(periodLabel({ start: FRI, due: '2026-11-19' })).toBe('6–19 Nov');
-    expect(periodLabel({ start: '2026-10-30', due: '2026-11-12' })).toBe('30 Oct – 12 Nov');
+    expect(periodLabel({ start: FRI, due: '2026-11-19' })).toBe('Nov 6–19');
+    expect(periodLabel({ start: '2026-10-30', due: '2026-11-12' })).toBe('Oct 30 – Nov 12');
   });
 });
 

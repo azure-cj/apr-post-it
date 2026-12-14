@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { CloseButton } from './CloseButton';
 import { Icon, type IconName } from './Icon';
 import './Toast.css';
 
@@ -86,9 +87,7 @@ export function Toast({
     >
       <Icon name={icons[tone]} className="toast__icon" />
       <div className="toast__message">{children}</div>
-      <button type="button" className="toast__dismiss" aria-label={dismissLabel} onClick={onDismiss}>
-        <Icon name="close" size={18} />
-      </button>
+      <CloseButton className="toast__dismiss" label={dismissLabel} onClick={onDismiss} />
     </div>
   );
 }

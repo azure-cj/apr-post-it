@@ -66,36 +66,3 @@
   padding-block: var(--space-3);
 }
 
-.toast__dismiss {
-  position: relative;
-  isolation: isolate;
-  display: inline-grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-input);
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.toast__dismiss::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: var(--neutral-bg);
-  opacity: 0;
-  transition: opacity var(--dur-fast) var(--ease-out);
-}
-
-.toast__dismiss:hover {
-  color: var(--text);
-}
-
-.toast__dismiss:hover::before {
-  opacity: 1;
-}

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react';
-import { Badge, Button, Card, Icon, Notice, Spinner } from '../../components';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { Button, CloseButton, Card, Chip, Icon, Notice, SearchBox, Spinner } from '../../components';
 import { highlightedIds, type Highlight } from '@/core/highlights';
 import { planForIntern } from '@/core/planner';
 import { normalize } from '@/core/matcher';
@@ -16,6 +16,7 @@ import {
   sameQueue,
   searchProperties,
   shortDate,
+  teamWeek,
   type AssignRules,
   type DirectoryRow,
   type HeldListing,
@@ -23,7 +24,7 @@ import {
   type Rules,
 } from '@/core/summary';
 import type { QueueItemInput, QueueWhen } from '@/core/tracker';
-import { queueStatus, UserFacingError, type Assignment, type PostLogEntry, type Property } from '@/core/types';
+import { initials, queueStatus, UserFacingError, type Assignment, type PostLogEntry, type Property } from '@/core/types';
 import {
   chooseQueue,
   currentQueue,
@@ -38,16 +39,18 @@ import {
 } from '@/core/queues';
 import { weekOf } from '@/core/week';
 import { weeklyQueueSize } from '@/core/goal';
-import { MenuButton, MoreIcon } from './AssignMenu';
-import { FILL_MAX, LibraryPanel, QuickFill, tabLabel, type CategoryTab } from './AssignLibrary';
+import { EmptySlots, FILL_MAX, LibraryPanel, QuickFill, tabLabel, type CategoryTab } from './AssignLibrary';
 import { PastePanel, type Matched } from './AssignPaste';
+import { AssignOverlay } from './AssignOverlay';
 import { AssignPicker, NoInterns } from './AssignPicker';
 import { heldWords, listingState, type ListingState } from './assignListing';
 import { Dialog } from './Dialog';
 import { FillQueues, type FillQueuesProps } from './FillQueues';
 import { ManagerIcon } from './ManagerIcon';
 import { DoneRow, QueueRow } from './QueueRow';
-import { QueuePicker } from './QueuePicker';
+import { missedRows } from './RecordsMissed';
+import { Segmented } from './Segmented';
+import { weekSwitch } from './weekSwitch';
 import { Highlighted } from '../intern/Highlighted';
 import './AssignScreen.css';
 
@@ -122,6 +125,15 @@ export interface AssignScreenProps {
   readonly onOpenLink?: ((url: string) => void) | undefined;
   /** The library's page, when the URL keeps it (?page=). Without it, the library keeps its own. */
   readonly libraryPage?: number | undefined;
+  /**
+   * Requeue, from Records → Missed (by request, 7 Dec): the queue shown is over,
+   * and once it has loaded, its missed listings go to the next queue as Copy
+   * missed to next queue puts them; the queue then saves on its own.
+   */
+  /** Requeue from Records (by request, 7 Dec): the queue (its key) whose missed listings go in the week shown. */
+  readonly requeueFrom?: string | null | undefined;
+  /** Requeue from Records is under way: the link can forget it. */
+  readonly onRequeueDone?: (() => void) | undefined;
   readonly onLibraryPageChange?: ((page: number) => void) | undefined;
   /** 1.1.6: the listings to advertise first. Fill queues and Add give them out first; step one lists them. */
   readonly highlights?: readonly Highlight[] | undefined;
@@ -151,7 +163,7 @@ interface FocusTarget {
   readonly role: string;
 }
 
-/** Quick fill's (or Copy missed's) last batch, until it's saved or undone. */
+/** Quick fill's (or Requeue's) last batch, until it's saved or undone. */
 interface Fill {
   readonly for: string;
   readonly keys: readonly string[];
@@ -249,14 +261,41 @@ export function AssignScreen({
   onQueuesSaved,
   onOpenLink,
   libraryPage,
+  requeueFrom = null,
+  onRequeueDone,
   onLibraryPageChange,
   highlights,
   onRemoveHighlight,
 }: AssignScreenProps) {
   const [filling, setFilling] = useState(false);
+  // The agents ticked on their cards for Fill queues (by request, 3 Dec); anyone no longer listed drops out.
+  const [tickedRaw, setTicked] = useState<ReadonlySet<string>>(() => new Set());
+  // The boxes show only after Select is pressed (by request, 3 Dec); leaving clears them.
+  const [selecting, setSelectingRaw] = useState(false);
+  const setSelecting = (on: boolean) => {
+    setSelectingRaw(on);
+    if (!on) setTicked(new Set());
+  };
+  const ticked = useMemo<ReadonlySet<string>>(() => new Set(interns.filter((n) => tickedRaw.has(n))), [interns, tickedRaw]);
+  // The week's due date, once in the header instead of on every card (by request, 3 Dec): the most common.
+  const weekDue = useMemo(() => {
+    const count = new Map<string, number>();
+    // This week's, whatever week an open queue shows (the cards stay on this week).
+    for (const row of teamWeek(interns, weekOf(today), assignments, posts, today)) {
+      if (row.period) count.set(row.period.due, (count.get(row.period.due) ?? 0) + 1);
+    }
+    return [...count].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]))[0]?.[0] ?? null;
+  }, [interns, assignments, posts, today]);
+  // Step one's search, in the header (by request, 3 Dec).
+  const [peopleQuery, setPeopleQuery] = useState('');
   // Clear queue, from a card: whose, asked first, then saved.
   const [clearing, setClearing] = useState<{ readonly name: string; readonly busy: boolean; readonly error: string | null } | null>(null);
   const cancelClearRef = useRef<HTMLButtonElement>(null);
+  // The cards under an open queue: out of reach (no focus, no clicks) until it closes.
+  const gridRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    gridRef.current?.toggleAttribute('inert', intern !== null);
+  }, [intern]);
   const highlighted = useMemo(() => highlightedIds(highlights), [highlights]);
   const { cooldownDays, repostDueDays } = settings;
   // 1.1.10: a queue is one week, of 20 to 30 listings (4 to 6 a day), whatever the old rules say.
@@ -380,6 +419,10 @@ export function AssignScreen({
   const [pending, setPending] = useState<Pending | null>(null);
   const [mode, setMode] = useState<Mode>('library');
   const [tab, setTab] = useState<CategoryTab>('all');
+  // The listings search, in the page's header now (by request, 4 Dec).
+  const [libQuery, setLibQuery] = useState('');
+  // Where the library puts its Type menu: beside the Listings title (by request, 4 Dec).
+  const [typeSlot, setTypeSlot] = useState<HTMLSpanElement | null>(null);
   const [pasteText, setPasteText] = useState('');
   const [matched, setMatched] = useState<Matched | null>(null);
   const [seed, setSeed] = useState<Seed | null>(null);
@@ -403,6 +446,28 @@ export function AssignScreen({
   useEffect(() => {
     if (dirty) setSavedNote(false);
   }, [dirty]);
+
+  // "Added 26." / "Cleared 7 listings." and their Undo go away on their own a few seconds
+  // later (by request, 4 Dec); the queue is saved by then. Sooner, and softly (by request,
+  // 7 Dec): it fades and folds away, then is gone.
+  const [noteLeaving, setNoteLeaving] = useState(false);
+  const dropNote = useCallback(() => {
+    setNoteLeaving(false);
+    setFillNote(null);
+    setCleared(null);
+    setFill(null);
+  }, []);
+  useEffect(() => {
+    setNoteLeaving(false);
+    if (!fillNote) return;
+    const leave = window.setTimeout(() => setNoteLeaving(true), NOTE_MS);
+    // Gone even if the fold never reports its end (animation effects off).
+    const gone = window.setTimeout(dropNote, NOTE_MS + NOTE_LEAVE_MS + 120);
+    return () => {
+      window.clearTimeout(leave);
+      window.clearTimeout(gone);
+    };
+  }, [fillNote, dropNote]);
 
   const mounted = useRef(true);
   useEffect(() => {
@@ -530,30 +595,72 @@ export function AssignScreen({
 
   // Where a new queue would start now: the first working day from today that no queue of theirs covers.
   const nextOpen = intern === null ? weekOf(today) : weekOf(freeStart(queuesOf(intern, assignments), today));
+  // This week and next week for the agent shown: Requeue goes to next week (by request, 7 Dec).
+  const weeksOf = useMemo(() => (intern === null ? null : weekSwitch(intern, assignments, today)), [intern, assignments, today]);
+  const nextWeek = weeksOf?.nextKey ?? nextOpen;
+
+  // Each Requeue opens the queue afresh, with Assign's opening motion (by request, 7 Dec):
+  // the overlay starts over in the same render that shows next week, never on the old week
+  // first (that played the review's opening, then popped the queue in over it).
+  const [replay, setReplay] = useState(0);
+  const [replayFor, setReplayFor] = useState<string | null>(null);
+  if (replayFor !== null && replayFor === week) {
+    setReplayFor(null);
+    setReplay((n) => n + 1);
+  }
+  // A queue opened afresh from the cards is not a reopening.
+  if (intern === null && replay !== 0) setReplay(0);
 
   const copyMissed = (missed: readonly QueueEntry[]) => {
     if (intern === null || !period) return;
+    setReplayFor(nextWeek);
     const props = missed.flatMap((e) => (e.property ? [e.property] : []));
-    setSeed({ for: `${intern}|${nextOpen}`, from: periodLabel(period), properties: props });
-    onWeekChange(nextOpen);
+    setSeed({ for: `${intern}|${nextWeek}`, from: periodLabel(period), properties: props });
+    onWeekChange(nextWeek);
   };
 
   // Once the next week's queue is showing, the copied listings go in, tinted, with Undo.
   useEffect(() => {
-    if (!seed || seed.for !== queueFor || !rules || loading) return;
+    if (!seed || seed.for !== `${intern ?? ''}|${week}` || !rules || loading) return;
     setSeed(null);
     const fresh = addable(seed.properties);
     if (fresh.length > 0) {
       setEntries((now) => [...now, ...fresh.filter((e) => !now.some((n) => n.key === e.key))]);
       setFill({ for: queueFor, keys: fresh.map((e) => e.key) });
     }
+    // Already in this queue (a Requeue done before): said so, not "aren't free".
+    const here = seed.properties.filter((p) => entries.some((e) => e.key === keyOf(p))).length;
+    const total = seed.properties.length;
     const note =
-      fresh.length === seed.properties.length
-        ? `Copied ${fresh.length} from ${seed.from}.`
-        : `Copied ${fresh.length} of ${seed.properties.length} from ${seed.from}. The rest aren't free.`;
+      fresh.length === 0 && here === total
+        ? `Already queued: the ${plural(total, 'listing', 'listings')} missed in ${seed.from}.`
+        : fresh.length + here === total
+          ? `Requeued ${fresh.length} from ${seed.from}.${here > 0 ? ` ${here} were already here.` : ''}`
+          : `Requeued ${fresh.length} of ${total} from ${seed.from}. The rest aren't free.`;
     setFillNote(note);
     announce(note);
-  }, [seed, queueFor, rules, loading, addable, setEntries, announce]);
+  }, [seed, intern, week, queueFor, rules, loading, addable, setEntries, announce]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Requeue from Records: Assign opens on next week's queue straight away (by request, 7 Dec),
+  // and the listings missed in the queue named go in, once.
+  const requeued = useRef<string | null>(null);
+  useEffect(() => {
+    if (!requeueFrom || intern === null || loading || assignments.length === 0 || properties.length === 0) return;
+    const tag = `${intern}|${requeueFrom}`;
+    if (requeued.current === tag) return;
+    requeued.current = tag;
+    onRequeueDone?.();
+    const past = queuesOf(intern, assignments).find((q) => q.key === requeueFrom) ??
+      queuesOf(intern, assignments).find((q) => weekOf(q.start) === weekOf(requeueFrom));
+    if (!past) return;
+    // Only what Records counts as missed: a listing posted while the queue ran stays behind.
+    const props = missedRows(intern, past, assignments, posts).flatMap((r) => {
+      const id = r.propertyId.trim();
+      const found = (id ? byId.get(id) : undefined) ?? properties.find((p) => normalize(p.name) === normalize(r.propertyName));
+      return found ? [found] : [];
+    });
+    if (props.length > 0) setSeed({ for: `${intern}|${week}`, from: periodLabel(past), properties: props });
+  }, [requeueFrom, intern, loading, assignments, properties, posts, byId, week, onRequeueDone]);
 
   // ---- moving and removing ------------------------------------------------
 
@@ -642,6 +749,9 @@ export function AssignScreen({
 
   // Rows that change place glide there (FLIP), at --dur-move: 0 with reduced motion.
   const positions = useRef(new Map<string, number>());
+  // Set by a drop: the rows already slid into place while dragging.
+  const skipGlide = useRef(false);
+  const slidRows = useRef<HTMLElement[] | null>(null);
   const positionsFor = useRef(queueFor);
   useLayoutEffect(() => {
     const sameQueueShown = positionsFor.current === queueFor;
@@ -653,7 +763,7 @@ export function AssignScreen({
       const top = row.offsetTop;
       next.set(entry.key, top);
       const before = positions.current.get(entry.key);
-      if (!sameQueueShown || before === undefined || before === top || typeof row.animate !== 'function') continue;
+      if (skipGlide.current || !sameQueueShown || before === undefined || before === top || typeof row.animate !== 'function') continue;
       const ms = parseFloat(getComputedStyle(row).getPropertyValue('--dur-move')) || 0;
       if (ms > 0) {
         row.animate([{ transform: `translateY(${before - top}px)` }, { transform: 'translateY(0)' }], {
@@ -663,49 +773,165 @@ export function AssignScreen({
       }
     }
     positions.current = next;
+    skipGlide.current = false;
+    if (slidRows.current) {
+      for (const el of slidRows.current) el.style.translate = '';
+      slidRows.current = null;
+    }
   }, [open, queueFor]);
 
   // ---- dragging -----------------------------------------------------------
 
   const [drag, setDrag] = useState<{ readonly key: string; readonly over: number | null } | null>(null);
 
-  const dragProps = (entry: QueueEntry, index: number) => ({
-    onDragOver: (event: DragEvent<HTMLLIElement>) => {
-      if (!drag) return;
-      event.preventDefault();
-      event.dataTransfer.dropEffect = 'move';
-      const box = event.currentTarget.getBoundingClientRect();
-      const at = index + (event.clientY > box.top + box.height / 2 ? 1 : 0);
-      if (drag.over !== at) setDrag({ key: drag.key, over: at });
-    },
-    onDrop: (event: DragEvent<HTMLLIElement>) => {
-      event.preventDefault();
-      if (!drag || drag.over === null) return;
-      const from = open.findIndex((e) => e.key === drag.key);
-      const to = drag.over > from ? drag.over - 1 : drag.over;
-      setDrag(null);
-      if (from >= 0) moveTo(drag.key, to);
-    },
-    handle: {
-      draggable: true,
-      onDragStart: (event: DragEvent<HTMLSpanElement>) => {
-        event.dataTransfer.effectAllowed = 'move';
-        event.dataTransfer.setData('text/plain', entry.propertyName);
-        const row = rowRefs.current.get(entry.key);
-        if (row) event.dataTransfer.setDragImage(row, 24, 24);
-        setDrag({ key: entry.key, over: null });
-      },
-      onDragEnd: () => setDrag(null),
-    },
-  });
+  // A drag the app draws itself (by request, 4 Dec), not the browser's: the row lifts and follows
+  // the pointer, solid; its place shows dashed; a gold line shows where it will land. With no
+  // browser drag there is no "can't drop" sign to flicker. Escape puts it back.
+  const dragCleanup = useRef<(() => void) | null>(null);
+  useEffect(() => () => dragCleanup.current?.(), []);
 
-  const dropMark = (index: number): 'before' | 'after' | null => {
-    if (!drag || drag.over === null) return null;
-    const from = open.findIndex((e) => e.key === drag.key);
-    if (drag.over === from || drag.over === from + 1) return null; // it wouldn't move
-    if (drag.over === index) return 'before';
-    if (drag.over === open.length && index === open.length - 1) return 'after';
-    return null;
+  const startDrag = (entry: QueueEntry, event: ReactPointerEvent<HTMLElement>) => {
+    if (event.button !== 0 || !event.isPrimary || dragCleanup.current) return;
+    // Its ✕ stays a button.
+    if ((event.target as Element).closest('button, a, input, textarea')) return;
+    const row = rowRefs.current.get(entry.key);
+    const list = row?.parentElement;
+    const keys = open.map((e) => e.key);
+    const from = keys.indexOf(entry.key);
+    if (!row || !list || from < 0) return;
+    const pointer = event.pointerId;
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const box = row.getBoundingClientRect();
+    const grabY = startY - box.top;
+    const body = row.closest<HTMLElement>('.assign-queue__body');
+    let ghost: HTMLElement | null = null;
+    let to = from;
+    let lastY = startY;
+    let frame = 0;
+    // Where every row sits in the list before anything moves.
+    let slots: { readonly el: HTMLElement; readonly top: number; readonly height: number }[] = [];
+    let gap = 0;
+
+    const layout = () => {
+      // Others make room: the ones between its old place and the new one slide over by its height;
+      // its own dashed place slides to where it will land.
+      const step = box.height + gap;
+      let own = 0;
+      slots.forEach((slot, i) => {
+        if (i === from) return;
+        let by = 0;
+        if (to > from && i > from && i <= to) {
+          by = -step;
+          own += slot.height + gap;
+        } else if (to < from && i >= to && i < from) {
+          by = step;
+          own -= slot.height + gap;
+        }
+        slot.el.style.translate = by ? `0 ${by}px` : '';
+      });
+      const mine = slots[from];
+      if (mine) mine.el.style.translate = own ? `0 ${own}px` : '';
+    };
+    const place = () => {
+      if (!ghost) return;
+      ghost.style.transform = `translate3d(0, ${Math.round(lastY - grabY)}px, 0)`;
+      // Its new place: after every other row whose middle is above the pointer.
+      const y = lastY - list.getBoundingClientRect().top;
+      let at = 0;
+      slots.forEach((slot, i) => {
+        if (i !== from && y > slot.top + slot.height / 2) at++;
+      });
+      if (at !== to) {
+        to = at;
+        layout();
+      }
+    };
+    // Near the top or foot of the queue, it scrolls.
+    const edgeScroll = () => {
+      if (body) {
+        const r = body.getBoundingClientRect();
+        const edge = 48;
+        const by =
+          lastY < r.top + edge ? -Math.ceil((r.top + edge - lastY) / 4) : lastY > r.bottom - edge ? Math.ceil((lastY - r.bottom + edge) / 4) : 0;
+        if (by !== 0) {
+          body.scrollTop += by;
+          place();
+        }
+      }
+      frame = window.requestAnimationFrame(edgeScroll);
+    };
+    const begin = () => {
+      const listTop = list.getBoundingClientRect().top;
+      slots = keys.flatMap((key) => {
+        const el = rowRefs.current.get(key);
+        if (!el) return [];
+        const r = el.getBoundingClientRect();
+        return [{ el, top: r.top - listTop, height: r.height }];
+      });
+      const second = slots[1];
+      const first = slots[0];
+      gap = first && second ? Math.max(0, second.top - first.top - first.height) : 8;
+      const lifted = row.cloneNode(true) as HTMLElement;
+      lifted.classList.add('queue-row--ghost');
+      lifted.setAttribute('aria-hidden', 'true');
+      lifted.style.left = `${box.left}px`;
+      lifted.style.width = `${box.width}px`;
+      lifted.style.height = `${box.height}px`;
+      document.body.appendChild(lifted);
+      ghost = lifted;
+      list.classList.add('assign-queue--sorting');
+      document.documentElement.classList.add('is-dragging-row');
+      setDrag({ key: entry.key, over: from });
+      frame = window.requestAnimationFrame(edgeScroll);
+    };
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerId !== pointer) return;
+      lastY = e.clientY;
+      if (!ghost) {
+        if (Math.hypot(e.clientX - startX, e.clientY - startY) < 4) return;
+        begin();
+      }
+      e.preventDefault();
+      place();
+    };
+    const finish = (drop: boolean) => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('keydown', onKey, true);
+      window.cancelAnimationFrame(frame);
+      dragCleanup.current = null;
+      if (!ghost) return;
+      ghost.remove();
+      ghost = null;
+      list.classList.remove('assign-queue--sorting');
+      document.documentElement.classList.remove('is-dragging-row');
+      setDrag(null);
+      if (drop && to !== from) {
+        // The rows keep their slid places until the list is redrawn in its new order, then let go.
+        skipGlide.current = true;
+        slidRows.current = slots.map((slot) => slot.el);
+        moveTo(entry.key, to);
+      } else {
+        for (const slot of slots) slot.el.style.translate = '';
+      }
+    };
+    const onUp = (e: PointerEvent) => {
+      if (e.pointerId === pointer) finish(true);
+    };
+    const onCancel = () => finish(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || !ghost) return;
+      e.preventDefault();
+      e.stopPropagation();
+      finish(false);
+    };
+    window.addEventListener('pointermove', onMove, { passive: false });
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('keydown', onKey, true);
+    dragCleanup.current = () => finish(false);
   };
 
   // ---- switching intern or week ---------------------------------------------
@@ -781,10 +1007,8 @@ export function AssignScreen({
       await onSave({ week: period.key, when: { start: period.start, due: period.due }, assignedTo: intern, items: result.items });
       if (!mounted.current) return;
       setSaved({ for: forQueue, entries: snapshot, assignments: rowsWhenSaved, weeks: period.weeks });
+      // Saved on its own now (no Save button): Undo of a fill or a clear stays offered until the next change.
       setAddedNote(null);
-      setFill(null);
-      setCleared(null);
-      setFillNote(null);
       setSavedNote(true);
       announce(`Saved. ${plural(snapshot.length, 'listing', 'listings')}, due ${shortDate(period.due)}.`);
     } catch (e) {
@@ -812,6 +1036,21 @@ export function AssignScreen({
       if (mounted.current) setSaving(false);
     }
   };
+
+  // No Save button (by request, 4 Dec): a change saves itself shortly after, once. A refused or
+  // invalid queue isn't tried again until it changes.
+  const tried = useRef<readonly QueueEntry[] | null>(null);
+  const saveRef = useRef(save);
+  saveRef.current = save;
+  useEffect(() => {
+    if (!dirty || saving || loading || rules === null || pending) return;
+    if (tried.current === entries) return;
+    const timer = window.setTimeout(() => {
+      tried.current = entries;
+      void saveRef.current();
+    }, AUTOSAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [dirty, saving, loading, rules, pending, entries]);
 
   const removeRefused = () => {
     const keys = new Set(refused.keys());
@@ -905,8 +1144,13 @@ export function AssignScreen({
     </Notice>
   ) : null;
 
-  // Step one: whose queue.
-  if (intern === null) {
+  // Step one: whose queue. Always drawn: an agent's queue opens over it (by request, 7 Dec).
+  const gridPage = (() => {
+    // The cards are always this week's (by request, 3 Dec), even under a queue opened on
+    // another week: Review (a past week) and Requeue (next week) no longer reshuffle them
+    // behind the panel, which shook the screen and threw off the opening motion (7 Dec).
+    // eslint-disable-next-line @typescript-eslint/no-shadow
+    const week = weekOf(today);
     const unfinished = unfinishedQueues([...interns, ...admins], assignments, today);
     // What Clear queue would do for the person asked about: their queue running that week, less what isn't shared yet.
     const clearPlan = (() => {
@@ -945,23 +1189,36 @@ export function AssignScreen({
       }
     };
     return (
-      <div className="page assign">
+      <div className="page assign" ref={gridRef}>
         <header className="page-header assign__header">
           <h1 className="page-header__title" tabIndex={-1}>
             Assign
           </h1>
           <div className="assign__header-end">
-            {/* 1.1.10: Assign is this week's queues only; at the weekend, the coming week's. */}
-            <span className="assign__this-week">This week</span>
-            {onSaveQueues ? (
-              <Button icon={<Icon name="assign" size={18} />} onClick={() => setFilling(true)} disabled={waiting} data-tour="assign-fill">
-                Fill queues
-              </Button>
+            {weekDue ? <span className="assign__due">Due {shortDate(weekDue)}</span> : null}
+            {interns.length > 0 ? (
+              <SearchBox
+                label="Search agents"
+                placeholder="Search"
+                value={peopleQuery}
+                onValueChange={setPeopleQuery}
+                className="assign__search"
+              />
             ) : null}
+            {/* Only This week (by request, 3 Dec): the week arrows, dates and Next week are gone from step one. */}
+            <Chip
+              selected={week === weekOf(today)}
+              onSelectedChange={() => {
+                if (week !== weekOf(today)) onWeekChange(weekOf(today));
+              }}
+            >
+              This week
+            </Chip>
           </div>
         </header>
-        {filling && onSaveQueues ? (
+        {filling && onSaveQueues && ticked.size > 0 ? (
           <FillQueues
+            only={interns.filter((n) => ticked.has(n))}
             interns={interns}
             admins={admins}
             tickAgents={teamKnown}
@@ -975,6 +1232,7 @@ export function AssignScreen({
             onSave={onSaveQueues}
             onSaved={(note) => {
               setFilling(false);
+              setSelecting(false);
               onQueuesSaved?.(note);
             }}
             onClose={() => setFilling(false)}
@@ -991,8 +1249,9 @@ export function AssignScreen({
             <ul className="assign-unfinished__list">
               {unfinished.map((u) => (
                 <li key={u.name} className="assign-unfinished__item">
-                  <span>
-                    <strong>{u.name}</strong> missed {u.missed} of {u.total}, due {shortDate(u.period.due)}
+                  {/* Plain and quiet (by request, 7 Dec): no bold, the name in the text colour. */}
+                  <span className="assign-unfinished__text">
+                    <span className="assign-unfinished__name">{u.name}</span> missed {u.missed} of {u.total}, due {shortDate(u.period.due)}
                   </span>
                   <Button variant="link" size="small" onClick={() => review(u.name, u.period.key)} aria-label={`Review ${u.name}'s missed listings`}>
                     Review
@@ -1015,6 +1274,12 @@ export function AssignScreen({
             assignments={assignments}
             posts={posts}
             today={today}
+            query={peopleQuery}
+            agentsOnly
+            selected={onSaveQueues && selecting ? ticked : undefined}
+            onSelectedChange={onSaveQueues && selecting ? setTicked : undefined}
+            onFill={onSaveQueues && !waiting ? () => setFilling(true) : undefined}
+            onSelectingChange={onSaveQueues ? setSelecting : undefined}
             onPick={(name) => onInternChange(name)}
             onClear={(row) => setClearing({ name: row.name, busy: false, error: null })}
           />
@@ -1053,66 +1318,71 @@ export function AssignScreen({
             ) : null}
           </Dialog>
         ) : null}
-        {announcer}
+        {intern === null ? announcer : null}
       </div>
     );
+  })();
+
+  if (intern === null) {
+    return (
+      <>
+        {gridPage}
+        {null}
+      </>
+    );
   }
+
+  // Step two, over the cards: the queue in an overlay that grows out of the agent's card.
+  const withOverlay = (page: (close: () => void) => ReactNode) => (
+    <>
+      {gridPage}
+      <AssignOverlay key={`${intern}|${replay}`} name={intern} reopened={replay > 0} onClose={() => requestIntern('')} animateClose={!dirty}>
+        {page}
+      </AssignOverlay>
+    </>
+  );
 
   const pendingRows = entries.filter((e) => groupOf(e.key) === 'pending');
   const postedRows = entries.filter((e) => groupOf(e.key) === 'posted');
   const due = period ? shortDate(period.due) : '';
   const now = currentQueue(intern, assignments, today);
   const currentKey = now && now.start <= today ? now.key : nextOpen;
-  const dueWords = !period
-    ? ''
-    : choice?.past
-      ? `No queue ${periodLabel(period)}`
-      : over
-        ? `Ended ${due}`
-        : !choice?.saved
-          ? `New · starts ${shortDate(period.start)} · due ${due}`
-          : today < period.start
-            ? `Starts ${shortDate(period.start)} · due ${due}`
-            : period.due === today
-              ? 'Due today'
-              : `Due ${due}`;
-
-  const header = (
-    <header className="page-header assign__header assign__header--queue">
-      <div className="assign__who">
-        <Button
-          variant="quiet"
-          size="small"
-          className="assign__back"
-          icon={<ManagerIcon name="chevronLeft" size={18} />}
-          onClick={() => requestIntern('')}
-        >
-          Everyone
-        </Button>
-        <h1 className="page-header__title" tabIndex={-1}>
-          {intern}
-        </h1>
-        <p className="assign__due">{dueWords}</p>
-      </div>
-      {choice && period ? (
-        <QueuePicker
-          period={period}
-          prev={choice.prev}
-          next={choice.next}
-          current={period.key === currentKey}
-          currentKey={currentKey}
-          onChange={requestWeek}
-        />
-      ) : null}
-    </header>
+  // Next week (by request, 7 Dec): the queue after this one, where Requeue puts what was missed.
+  // Selected while it shows, so a Requeue in progress is seen going there.
+  const nextQueue = weeksOf?.nextQueue;
+  const nextKey = nextWeek;
+  const onNext = week === nextKey && period?.key !== currentKey;
+  const nextCount = onNext ? entries.length : nextQueue ? rowsOf(intern ?? '', nextQueue.key, assignments).length : 0;
+  // Two panels over the cards (by request, 7 Dec): Listings, and the agent's Queue. Who it is,
+  // This week and the close head the Queue panel; the search sits in the Listings header.
+  const agentBar = (close: () => void) => (
+    <div className="assign-pane__agent">
+      <span className="assign__avatar" aria-hidden="true">
+        {initials(intern)}
+      </span>
+      <h1 className="assign__agent" tabIndex={-1}>
+        {intern}
+      </h1>
+      {/* One small switch under the name (by request, 7 Dec). A past week from Review picks neither. */}
+      <Segmented<'this' | 'next' | 'past'>
+        label="Which week"
+        className="assign__weeks"
+        options={['this', 'next']}
+        value={period?.key === currentKey ? 'this' : onNext ? 'next' : 'past'}
+        labelOf={(o) => (o === 'this' ? 'This week' : nextCount > 0 ? `Next week · ${nextCount}` : 'Next week')}
+        onChange={(o) => requestWeek(o === 'this' ? currentKey : nextKey)}
+      />
+      <CloseButton className="assign__close" label={`Close ${intern}'s queue`} onClick={close} />
+    </div>
   );
 
   // Step two, a week that is over: what happened, read only.
   if (over) {
     const missed = open;
-    return (
+    return withOverlay((close) => (
       <div className="page assign">
-        {header}
+        <div className="assign-pane assign-pane--review">
+        {agentBar(close)}
         {errorNotice}
         <Card className="assign__review" padding="tight">
           {loading && entries.length === 0 ? (
@@ -1131,15 +1401,16 @@ export function AssignScreen({
                   {' · '}
                   <span className={missed.length > 0 ? 'assign-review__missed' : undefined}>{missed.length} missed</span>
                 </p>
-                {missed.length > 0 ? (
-                  <p className="assign-review__note">
-                    The deadline passed, so {missed.length === 1 ? 'the missed listing was' : `the ${missed.length} missed listings were`} cleared
-                    from {first}'s queue and can be assigned again.
-                  </p>
-                ) : null}
+                {/* No description (by request, 7 Dec): the count, and Requeue at the far edge, over the post links. */}
                 {missed.some((e) => e.property) ? (
-                  <Button size="small" onClick={() => copyMissed(missed)}>
-                    Copy missed to next queue
+                  // Requeue, as on Records → Missed (by request, 7 Dec; was Copy missed to next queue).
+                  <Button
+                    size="small"
+                    icon={<Icon name="requeue" size={18} />}
+                    onClick={() => copyMissed(missed)}
+                    aria-label={`Requeue ${intern}'s ${plural(missed.length, 'missed listing', 'missed listings')}`}
+                  >
+                    Requeue
                   </Button>
                 ) : null}
               </div>
@@ -1149,17 +1420,16 @@ export function AssignScreen({
             </>
           )}
         </Card>
+        </div>
         {announcer}
       </div>
-    );
+    ));
   }
 
   // Step two: their queue for a week.
   const scope = tabLabel(tab, states);
-  return (
-    <div className="page assign">
-      {header}
-
+  return withOverlay((close) => (
+    <div className="page assign assign--fit">
       {errorNotice}
 
       {pending ? (
@@ -1191,32 +1461,34 @@ export function AssignScreen({
 
       <div className="assign__panes">
         <Card
-          className="assign__add"
+          className="assign__add assign-pane"
           padding="tight"
-          title={mode === 'library' ? 'Listings' : 'Paste a list'}
+          title={
+            mode === 'library' ? (
+              <span className="lib-head">
+                Listings
+                <span className="lib-head__type" ref={setTypeSlot} />
+              </span>
+            ) : (
+              'Paste a list'
+            )
+          }
           actions={
             mode === 'library' ? (
               <div className="assign__add-actions">
+                <SearchBox
+                  label="Search listings"
+                  placeholder="Search listings"
+                  value={libQuery}
+                  onValueChange={setLibQuery}
+                  className="assign__search"
+                />
                 <QuickFill
                   count={room}
                   scope={scope}
                   onFill={(n) => quickFill(n, tab)}
                   disabled={rules === null || loading}
                 />
-                <MenuButton label="More actions" icon={<MoreIcon />} className="assign__more">
-                  {(close) => (
-                    <button
-                      type="button"
-                      className="menu__item"
-                      onClick={() => {
-                        close();
-                        setMode('paste');
-                      }}
-                    >
-                      Paste a list
-                    </button>
-                  )}
-                </MenuButton>
               </div>
             ) : (
               <Button
@@ -1242,6 +1514,9 @@ export function AssignScreen({
               keyOf={keyOf}
               today={today}
               search={searchKeys}
+              query={libQuery}
+              onQuery={setLibQuery}
+              menuSlot={typeSlot}
               onAdd={(p) => add([p])}
               full={room === 0}
               tab={tab}
@@ -1269,44 +1544,35 @@ export function AssignScreen({
           )}
         </Card>
 
+        <div className="assign-pane assign-pane--queue">
+        {agentBar(close)}
         <Card
           className="assign__queue"
           padding="tight"
-          title="Queue"
-          actions={<Badge count={entries.length} label={plural(entries.length, 'listing', 'listings')} />}
-        >
-          <div data-tour="assign-save" className="assign-savebar">
-            <p className="assign-savebar__state" role="status">
-              {saving ? (
-                'Saving…'
-              ) : dirty ? (
-                <>
-                  <Icon name="warn" size={18} className="assign-savebar__icon assign-savebar__icon--warn" />
-                  Unsaved changes
-                </>
-              ) : savedNote ? (
-                <>
-                  <Icon name="pass" size={18} className="assign-savebar__icon assign-savebar__icon--ok" />
-                  Saved
-                </>
+          title={
+            // No "Saving…" words (by request, 4 Dec): a check beside the title while all is saved.
+            <span className="assign-queue__title">
+              Queue
+              {!dirty && !saving && !loading && entries.length > 0 ? (
+                <span className="assign-queue__saved" title="Saved">
+                  <Icon name="check" size={18} />
+                  <span className="visually-hidden">, saved</span>
+                </span>
               ) : null}
-            </p>
-            <div className="assign-savebar__actions">
+            </span>
+          }
+          actions={
+            <div className="assign-queue__actions" data-tour="assign-save">
+              <QueueMeter n={entries.length} aim={perWeek} />
               <Button size="small" disabled={clearable.length === 0 || saving} onClick={clearAll}>
                 Clear all
               </Button>
-              <Button
-                variant="primary"
-                size="small"
-                busy={saving}
-                disabled={!dirty || rules === null || loading}
-                nudge={dirty}
-                onClick={() => void save()}
-              >
-                {saving ? 'Saving…' : `Save queue (${entries.length})`}
-              </Button>
             </div>
-          </div>
+          }
+        >
+          <p className="visually-hidden" role="status">
+            {saving ? 'Saving…' : savedNote && !dirty ? 'Saved' : ''}
+          </p>
           {problems.length > 0 ? (
             <Notice
               tone="danger"
@@ -1328,7 +1594,13 @@ export function AssignScreen({
           ) : null}
           <div className="assign-queue__body">
           {fillNote ? (
-            <div className="assign-fill" role="status">
+            <div
+              className={`assign-fill${noteLeaving ? ' assign-fill--leaving' : ''}`}
+              role="status"
+              onAnimationEnd={(event) => {
+                if (noteLeaving && event.target === event.currentTarget) dropNote();
+              }}
+            >
               <span>{fillNote}</span>
               {clearedNow ? (
                 <Button size="small" variant="quiet" onClick={undoClear}>
@@ -1352,9 +1624,6 @@ export function AssignScreen({
               <p className="assign__quiet" ref={emptyRef} tabIndex={-1}>
                 Nothing queued.
               </p>
-              <Button size="small" disabled={rules === null || loading} onClick={() => quickFill(room, tab)}>
-                {scope === 'All' ? `Add ${room}` : `Add ${room} from ${scope}`}
-              </Button>
             </div>
           ) : (
             <>
@@ -1366,7 +1635,6 @@ export function AssignScreen({
                   </h3>
                   <ol className="assign-queue" aria-label="Not shared, in posting order">
                     {open.map((entry, index) => {
-                      const dnd = dragProps(entry, index);
                       return (
                         <QueueRow
                           key={entry.key}
@@ -1381,12 +1649,10 @@ export function AssignScreen({
                           preview={fillKeys?.has(entry.key) ?? false}
                           refusal={refused.get(entry.key)}
                           dragging={drag?.key === entry.key}
-                          dropMark={dropMark(index)}
+                          dropMark={null}
                           onMove={(by, role) => move(entry.key, by, role)}
                           onRemove={() => remove(entry.key)}
-                          onDragOver={dnd.onDragOver}
-                          onDrop={dnd.onDrop}
-                          handle={dnd.handle}
+                          onGrab={(event) => startDrag(entry, event)}
                         />
                       );
                     })}
@@ -1401,12 +1667,46 @@ export function AssignScreen({
               <QueueGroup title="Posted" tone="ok" rows={postedRows} linkOf={linkOf} onOpenLink={onOpenLink} />
             </>
           )}
+          {loading && entries.length === 0 ? null : <EmptySlots count={QUEUE_SLOTS} kind="queue" />}
           </div>
 
         </Card>
+        </div>
       </div>
       {announcer}
     </div>
+  ));
+}
+
+/** How long "Added …" / "Cleared …" and its Undo stay. */
+const NOTE_MS = 3500;
+
+/** How long it takes to fade and fold away (AssignScreen.css, .assign-fill--leaving). */
+const NOTE_LEAVE_MS = 320;
+
+/** How long after a change the queue saves itself. */
+const AUTOSAVE_MS = 800;
+
+/** Faint dashed rows under the queue, filling what room the panel has left (by request, 4 Dec). */
+const QUEUE_SLOTS = 8;
+
+/**
+ * The queue's size against the week's aim, like the Fill dialog's rows: "2 / 20" and a bar,
+ * gold while short and green once it reaches the aim.
+ */
+function QueueMeter({ n, aim }: { readonly n: number; readonly aim: number }) {
+  const full = aim > 0 && n >= aim;
+  return (
+    <span className={`assign-meter${full ? ' assign-meter--full' : ''}`}>
+      <span className="assign-meter__bar" aria-hidden="true">
+        <span style={{ width: `${aim > 0 ? Math.min(100, (n / aim) * 100) : 0}%` }} />
+      </span>
+      <span className="assign-meter__n tabular">
+        {n}
+        <span className="assign-meter__aim"> / {aim}</span>
+        <span className="visually-hidden"> {plural(n, 'listing', 'listings')} queued</span>
+      </span>
+    </span>
   );
 }
 

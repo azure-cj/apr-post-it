@@ -172,6 +172,10 @@ export function createBrowserPlatform(options: BrowserPlatformOptions = {}): Pla
       throw new UserFacingError('Saving images works in the desktop app.');
     },
 
+    async saveRecords() {
+      throw new UserFacingError('Saving a CSV works in the desktop app.');
+    },
+
     async savePhotos() {
       throw new UserFacingError('Saving photos works in the desktop app.');
     },

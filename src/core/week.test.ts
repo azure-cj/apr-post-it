@@ -94,14 +94,14 @@ describe('the week\'s days', () => {
 
 describe('weekLabel', () => {
   it.each([
-    ['2026-11-02', '2–6 Nov'],
-    ['2026-10-26', '26–30 Oct'],
-    ['2026-11-30', '30 Nov – 4 Dec'],
-    ['2026-09-28', '28 Sep – 2 Oct'],
-    ['2026-12-28', '28 Dec – 1 Jan'],
+    ['2026-11-02', 'Nov 2–6'],
+    ['2026-10-26', 'Oct 26–30'],
+    ['2026-11-30', 'Nov 30 – Dec 4'],
+    ['2026-09-28', 'Sep 28 – Oct 2'],
+    ['2026-12-28', 'Dec 28 – Jan 1'],
     // Any day of the week, a weekend naming the next.
-    ['2026-11-04', '2–6 Nov'],
-    ['2026-10-31', '2–6 Nov'],
+    ['2026-11-04', 'Nov 2–6'],
+    ['2026-10-31', 'Nov 2–6'],
   ])('%s → %s', (week, label) => {
     expect(weekLabel(week)).toBe(label);
   });

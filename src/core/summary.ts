@@ -65,16 +65,16 @@ function parts(date: string): { readonly weekday: string; readonly day: number; 
 
 export { isDate, addDays, daysBetween };
 
-/** "Thu 29 Oct 2026". English whatever the PC's regional settings. */
+/** "Thu Oct 29, 2026", month first (by request, 7 Dec). English whatever the PC's regional settings. */
 export function longDate(date: string): string {
   const p = parts(date);
-  return `${p.weekday} ${p.day} ${p.month} ${p.year}`;
+  return `${p.weekday} ${p.month} ${p.day}, ${p.year}`;
 }
 
-/** "Thu 29 Oct". */
+/** "Thu Oct 29". */
 export function shortDate(date: string): string {
   const p = parts(date);
-  return `${p.weekday} ${p.day} ${p.month}`;
+  return `${p.weekday} ${p.month} ${p.day}`;
 }
 
 // ------------------------------------------------------------------ words

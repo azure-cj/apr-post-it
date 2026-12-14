@@ -130,6 +130,8 @@ export interface FakePlatform extends Platform {
   readonly copiedImages: readonly FakeImage[];
   /** Every saveImages call, oldest first, including those that failed. */
   readonly imageSaves: readonly FakeImageSave[];
+  /** Every saveRecords call that saved, oldest first. */
+  readonly recordSaves: readonly { readonly name: string; readonly csv: string; readonly path: string }[];
   /** Every notification shown, oldest first. */
   readonly notified: readonly { readonly title: string; readonly body: string }[];
   /** Every version installed through checkUpdate, oldest first. */
@@ -216,6 +218,7 @@ export function createFakePlatform(options: FakePlatformOptions = {}): FakePlatf
   const photosRead: string[] = [];
   const copiedImages: FakeImage[] = [];
   const imageSaves: FakeImageSave[] = [];
+  const recordSaves: { name: string; csv: string; path: string }[] = [];
   const opened: string[] = [];
   const installed: string[] = [];
   const notified: { title: string; body: string }[] = [];
@@ -276,6 +279,7 @@ export function createFakePlatform(options: FakePlatformOptions = {}): FakePlatf
     photosRead,
     copiedImages,
     imageSaves,
+    recordSaves,
     opened,
     posts,
     saves,
@@ -380,6 +384,17 @@ export function createFakePlatform(options: FakePlatformOptions = {}): FakePlatf
         imageSaves.push({ property, images: asked, folder: '', paths: [] });
         throw err;
       }
+    },
+
+    async saveRecords(name, csv) {
+      await begin('saveRecords');
+      // As in Rust: nothing to save is refused, and a file of the name is replaced.
+      if (csv === '') throw new UserFacingError('There was nothing to save.');
+      const { stem } = safeFileName(name.trim().replace(/\.csv$/i, ''));
+      const path = `${FAKE_PHOTOS_FOLDER}\\Records\\${stem}.csv`;
+      files.add(path.toLowerCase());
+      recordSaves.push({ name, csv, path });
+      return path;
     },
 
     async post(url, body) {

@@ -1,6 +1,7 @@
 /* The log step: a short form under the text it follows. */
 .log-step {
   display: grid;
+  align-content: start;
   gap: var(--space-8);
   min-width: 0;
   padding: var(--space-12);
@@ -9,11 +10,22 @@
   background:
     var(--card-bg) padding-box,
     var(--card-edge) border-box;
+  box-shadow: var(--panel-shadow);
+}
+
+.log-step__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-6);
+}
+
+.log-step__head .section-title {
+  margin: 0 auto 0 0;
 }
 
 .log-step__form {
   display: grid;
-  gap: var(--space-10);
 }
 
 .log-step__fields {
@@ -30,6 +42,11 @@
 .log-step__select select {
   padding-inline-end: 40px;
   cursor: pointer;
+}
+
+/* Its own chevron is drawn beside it: the dropdown's built-in one is hidden. */
+.log-step__select select::picker-icon {
+  display: none;
 }
 
 .log-step__select svg {
@@ -55,7 +72,7 @@
 }
 
 .log-step__actions .button {
-  min-width: 132px;
+  min-width: 96px;
 }
 
 .log-step__next {

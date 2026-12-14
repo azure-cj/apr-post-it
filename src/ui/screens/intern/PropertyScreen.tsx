@@ -46,11 +46,11 @@ import {
 } from './format';
 import { HighlightControl } from './HighlightControl';
 import { LogStep } from './LogStep';
-import { PhotoPicker } from './PhotoPicker';
+import { CheckStrip } from './CheckStrip';
+import { PhotoPicker, Thumb } from './PhotoPicker';
 import { FlyerDialog, PostNowFlyer } from './flyer/FlyerDialog';
 import { FlyerPreview } from './flyer/FlyerPreview';
-import { CheckStrip } from './CheckStrip';
-import { BackLink, Key, Waiting } from './shared';
+import { BackLink, Waiting } from './shared';
 import './PropertyScreen.css';
 
 type Load =
@@ -90,6 +90,9 @@ function sameDetail(a: PropertyDetail, b: PropertyDetail): boolean {
 
 /** Alt+key shortcuts, by KeyboardEvent.code so they hold whatever the keyboard layout. */
 const SHORTCUTS = { copy: 'KeyC', photos: 'KeyP', log: 'KeyL', flyer: 'KeyF' } as const;
+
+/** How many photos the side pane shows; the last says how many more there are. */
+const PHOTO_PEEK = 4;
 
 /**
  * One listing, the whole job on one screen: its public text with Copy, the
@@ -276,7 +279,6 @@ function PropertyPage({ id, postNow }: { readonly id: string; readonly postNow: 
   const [picking, setPicking] = useState(false);
   const [flyering, setFlyering] = useState(false);
   const flyerRef = useRef<HTMLButtonElement>(null);
-  const flyerTitleId = useId();
   const mayFlyer = detail !== null && canCopy && app.platform.hasFileSystem && photos.length > 0;
 
   const download = async (chosen: readonly Photo[]) => {
@@ -305,6 +307,42 @@ function PropertyPage({ id, postNow }: { readonly id: string; readonly postNow: 
       setSaveStep(null);
     }
   };
+
+  // The photos clicked in the Photos card, in the order clicked (by request, 9 Dec): Copy puts
+  // them on the clipboard one at a time, the next each press, since it holds one picture.
+  const [picked, setPicked] = useState<readonly string[]>([]);
+  const [copiedPhotos, setCopiedPhotos] = useState<ReadonlySet<string>>(() => new Set());
+  const [copyingPhoto, setCopyingPhoto] = useState(false);
+  const pickedPhotos = picked.map((pid) => photos.find((p) => p.id === pid)).filter((p): p is Photo => p !== undefined);
+  const nextPhoto = pickedPhotos.find((p) => !copiedPhotos.has(p.id)) ?? null;
+  const togglePhoto = (pid: string) => {
+    setPicked((before) => (before.includes(pid) ? before.filter((x) => x !== pid) : [...before, pid]));
+    setCopiedPhotos((before) => {
+      if (!before.has(pid)) return before;
+      const next = new Set(before);
+      next.delete(pid);
+      return next;
+    });
+  };
+  const copyPhotos = async () => {
+    if (copyingPhoto || pickedPhotos.length === 0) return;
+    const photo = nextPhoto ?? pickedPhotos[0]!;
+    const label = `Photo ${photos.indexOf(photo) + 1}`;
+    setCopyingPhoto(true);
+    setPhotoError(null);
+    try {
+      await app.platform.copyPhoto(photo.url, label);
+      setCopiedPhotos((before) => (nextPhoto ? new Set(before).add(photo.id) : new Set([photo.id])));
+      const left = pickedPhotos.filter((p) => p.id !== photo.id && !copiedPhotos.has(p.id)).length;
+      notify(left > 0 && nextPhoto ? `${label} copied. Paste it with Ctrl+V, then press Copy for the next.` : `${label} copied. Paste it with Ctrl+V.`);
+    } catch (err) {
+      setPhotoError(sentenceOf(err));
+    } finally {
+      setCopyingPhoto(false);
+    }
+  };
+  // Just "Copy" (by request, 9 Dec): the badges on the photos show which is next.
+  const copyLabel = copyingPhoto ? 'Copying…' : 'Copy';
 
   const openFolder = async () => {
     if (!savedFolder) return;
@@ -501,15 +539,25 @@ function PropertyPage({ id, postNow }: { readonly id: string; readonly postNow: 
 
       <header className="page-header property__header property__header--top">
         <div className="property__heading">
-          <h1 className="page-header__title" tabIndex={-1}>
-            {name || 'Opening…'}
-          </h1>
+          <div className="property__name-row">
+            <h1 className="page-header__title" tabIndex={-1}>
+              {name || 'Opening…'}
+            </h1>
+            {issues.length > 0 && !withheld ? <Flags issues={issues} /> : null}
+          </div>
           {known ? <Facts property={known} checker={summary} /> : null}
         </div>
         {id && name ? <HighlightControl propertyId={id} property={name} manager={manager} onRequest={Boolean(detail?.onRequest ?? summary?.onRequest)} /> : null}
-        <CheckStrip
-          checks={checks}
-          waiting={detail === null ? <Waiting>Waiting for the document…</Waiting> : withheld ? 'Run once the document is separated.' : undefined}
+        {/* Always the same three steps (by request, 9 Dec); quiet when the listing can't be posted. */}
+        <Steps
+          blocked={sold || problem !== undefined}
+          steps={[
+            { label: 'Copy the text', done: copiedAt !== null, go: () => copyRef.current?.focus() },
+            ...(app.platform.hasFileSystem
+              ? [{ label: 'Copy photos', done: copiedPhotos.size > 0 || Boolean(savedFolder), go: () => photosRef.current?.focus() }]
+              : []),
+            { label: 'Log the post', done: false, go: () => linkRef.current?.focus() },
+          ]}
         />
       </header>
 
@@ -533,6 +581,7 @@ function PropertyPage({ id, postNow }: { readonly id: string; readonly postNow: 
               <Button
                 ref={copyRef}
                 variant={copiedAt ? 'ghost' : 'primary'}
+                size="small"
                 className="post-text__copy"
                 data-tour="listing-copy"
                 disabled={!canCopy}
@@ -540,6 +589,7 @@ function PropertyPage({ id, postNow }: { readonly id: string; readonly postNow: 
                 busy={copying}
                 aria-describedby={unseparated ? `${reasonId} ${checkId}` : reasonId}
                 aria-keyshortcuts="Alt+C"
+                title="Alt+C"
                 onClick={() => void copy()}
               >
                 {copying ? 'Copying…' : 'Copy'}
@@ -562,12 +612,12 @@ function PropertyPage({ id, postNow }: { readonly id: string; readonly postNow: 
               ) : copiedAt ? (
                 <p className="post-text__done">
                   <Icon name="pass" size={18} />
-                  <span>Copied at {copiedAt}. Paste it into Facebook.</span>
+                  <span>Copied at {copiedAt}.</span>
                 </p>
               ) : (
                 <p className="post-text__ok">
                   <Icon name="pass" size={18} />
-                  <span>{unseparated ? 'Ready to copy. Marked lines stay out.' : 'Ready to copy. Every check passed.'}</span>
+                  <span>{unseparated ? 'Ready to copy. Marked lines stay out.' : 'Ready to copy.'}</span>
                 </p>
               )}
             </div>
@@ -578,14 +628,6 @@ function PropertyPage({ id, postNow }: { readonly id: string; readonly postNow: 
               </Notice>
             ) : null}
 
-            {detail && !withheld && copyText.trim() !== '' ? (
-              <label data-tour="listing-cta" className="post-text__cta meta">
-                <input type="checkbox" checked={withCta} onChange={(e) => setWithCta(e.target.checked)} />
-                <span>
-                  End with a call to action <small>“{callToAction(copyText, detail.onRequest === true)}”</small>
-                </span>
-              </label>
-            ) : null}
 
             {pasteable && pasted !== null ? (
               <p className="post-text__pasted meta">
@@ -638,6 +680,15 @@ function PropertyPage({ id, postNow }: { readonly id: string; readonly postNow: 
               hitLine={hitLine?.index ?? null}
             />
 
+            {/* The closing line, under the text it ends (by request, 9 Dec): its words shown, so it says what it adds. */}
+            {detail && !withheld && copyText.trim() !== '' ? (
+              <label data-tour="listing-cta" className={`post-text__cta${withCta ? ' post-text__cta--on' : ''}`}>
+                <input type="checkbox" checked={withCta} onChange={(e) => setWithCta(e.target.checked)} />
+                <span className="post-text__cta-label">Add a closing line</span>
+                <span className="post-text__cta-line">“{callToAction(copyText, detail.onRequest === true)}”</span>
+              </label>
+            ) : null}
+
             {pasteable && pasted === null ? (
               <PasteBox
                 noDocument={noDocument}
@@ -649,9 +700,18 @@ function PropertyPage({ id, postNow }: { readonly id: string; readonly postNow: 
                 helpNew={!seen('paste')}
               />
             ) : null}
-          </section>
 
-          {detail?.hasInternal && detail.internalText !== undefined ? <InternalSection detail={detail} /> : null}
+            {/* Always the last row (by request, 9 Dec): a quiet "None" when the document has no internal part. */}
+            {detail?.hasInternal && detail.internalText !== undefined ? (
+              <InternalSection detail={detail} />
+            ) : (
+              <div className="internal internal--none">
+                <Icon name="warn" size={18} className="internal__icon" />
+                <span className="internal__title">Internal notes</span>
+                <span className="internal__note">{detail === null ? 'Opening…' : 'None'}</span>
+              </div>
+            )}
+          </section>
 
           {/* ---- after posting ---- */}
           <LogStep
@@ -662,61 +722,104 @@ function PropertyPage({ id, postNow }: { readonly id: string; readonly postNow: 
             section={section}
           />
 
-          <p className="keys meta">
-            <Key>Alt</Key>+<Key>C</Key> copy · <Key>Alt</Key>+<Key>P</Key> save photos · <Key>Alt</Key>+<Key>L</Key> post link{mayFlyer ? <> · <Key>Alt</Key>+<Key>F</Key> flyer</> : null}
-          </p>
         </div>
 
         <aside className="two-pane__side" aria-label="Before you post">
-          {/* ---- the flyer, first: the picture that leads the post ---- */}
-          {mayFlyer && detail ? (
-            <section data-tour="listing-flyer" className="flyer-offer" aria-labelledby={flyerTitleId}>
-              <FlyerPreview detail={detail} text={copyText} />
-              <div className="flyer-offer__body">
-                <h2 id={flyerTitleId} className="section-title">
-                  Flyer <span className="flyer-offer__new">New</span>
-                </h2>
-                <Button ref={flyerRef} variant="primary" size="small" aria-keyshortcuts="Alt+F" onClick={() => setFlyering(true)}>
-                  Make a flyer
-                </Button>
-              </div>
-            </section>
-          ) : null}
+          {/* ---- the checks, always open, so nothing under them moves (by request, 9 Dec) ---- */}
+          <ChecksCard
+            checks={checks}
+            waiting={detail === null ? 'Waiting for the document…' : withheld ? 'Run once the document is separated.' : undefined}
+          />
 
-          {/* ---- photos ---- */}
-          <section className="photos" aria-labelledby={photosTitleId} data-tour="listing-photos">
-            <div className="photos__head">
-              <h2 id={photosTitleId} className="section-title">
-                Photos{photos.length > 0 ? <span className="photos__count tabular"> {photos.length}</span> : null}
-              </h2>
-              <div className="photos__actions">
-                {app.platform.hasFileSystem ? (
-                  <Button
-                    ref={photosRef}
-                    size="small"
-                    busy={saving}
-                    disabled={detail === null || photos.length === 0}
-                    nudge={copiedAt !== null && !savedFolder}
-                    aria-keyshortcuts="Alt+P"
-                    onClick={() => setPicking(true)}
-                  >
-                    {saving ? 'Downloading…' : 'Open photos'}
+          {/* ---- photos: a look at them, and the way to save them ---- */}
+          <Card
+            data-tour="listing-photos"
+            className="property-card photos"
+            padding="tight"
+            title={
+              <>
+                Photos<span className="photos__count tabular"> {detail === null ? '' : photos.length}</span>
+              </>
+            }
+            actions={
+              app.platform.hasFileSystem ? (
+                <Button
+                  ref={photosRef}
+                  size="small"
+                  busy={copyingPhoto}
+                  disabled={detail === null || pickedPhotos.length === 0 || saving}
+                  nudge={copiedAt !== null && pickedPhotos.length > 0 && copiedPhotos.size === 0}
+                  aria-keyshortcuts="Alt+P"
+                  title={pickedPhotos.length === 0 ? 'Click the photos to copy first' : 'Alt+P'}
+                  onClick={() => void copyPhotos()}
+                >
+                  {copyLabel}
+                </Button>
+              ) : null
+            }
+          >
+            {/* Always four slots (by request, 9 Dec): a listing with fewer photos, or none, keeps the
+                same card, its empty slots shown as placeholders. */}
+            <ul className="photos__grid" aria-label="Photos">
+              {photos.slice(0, PHOTO_PEEK).map((photo, index) => {
+                const more = index === PHOTO_PEEK - 1 && photos.length > PHOTO_PEEK ? photos.length - PHOTO_PEEK + 1 : 0;
+                const order = picked.indexOf(photo.id);
+                const on = order >= 0 && !more;
+                return (
+                  <li key={photo.id} className="photos__item">
+                    {app.platform.hasFileSystem ? (
+                      <button
+                        type="button"
+                        className={`photos__open photos__open--pick${on ? ' photos__open--on' : ''}`}
+                        aria-label={more ? `${more} more photos` : `Photo ${index + 1}`}
+                        aria-pressed={more ? undefined : on}
+                        onClick={() => (more ? setPicking(true) : togglePhoto(photo.id))}
+                      >
+                        <Thumb photo={photo} label={String(index + 1)} />
+                        {more ? <span className="photos__more tabular">+{more}</span> : null}
+                        {on ? (
+                          <span className="photos__badge tabular" aria-hidden="true">
+                            {copiedPhotos.has(photo.id) ? <Icon name="check" size={14} /> : order + 1}
+                          </span>
+                        ) : null}
+                      </button>
+                    ) : (
+                      <span className="photos__open photos__open--still">
+                        <Thumb photo={photo} label={String(index + 1)} />
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+              {Array.from({ length: Math.max(0, PHOTO_PEEK - photos.length) }, (_, i) => (
+                <li key={`empty-${i}`} className="photos__item" aria-hidden="true">
+                  <span className={`photos__empty${detail === null ? ' photos__empty--loading' : ''}`} />
+                </li>
+              ))}
+            </ul>
+            {saving ? <SaveProgress step={saveStep} /> : null}
+            {/* One short row of links under the photos (by request, 9 Dec). */}
+            <p className="photos__links">
+                {detail === null ? (
+                  <span className="meta" role="status">Reading the folder…</span>
+                ) : photos.length === 0 ? (
+                  <span className="meta">No photos in the folder</span>
+                ) : app.platform.hasFileSystem ? (
+                  <Button variant="link" title="Save the photos to a folder" onClick={() => setPicking(true)}>
+                    Save
                   </Button>
                 ) : null}
                 {savedFolder ? (
-                  <Button size="small" onClick={() => void openFolder()}>
+                  <Button variant="link" title={`Saved to ${friendlyFolder(savedFolder)}`} onClick={() => void openFolder()}>
                     Open folder
                   </Button>
                 ) : null}
                 {manager && detail?.folder ? (
-                  <Button size="small" variant="quiet" onClick={() => void openInDrive()}>
+                  <Button variant="link" onClick={() => void openInDrive()}>
                     Open in Drive
                   </Button>
                 ) : null}
-              </div>
-            </div>
-            {saving ? <SaveProgress step={saveStep} /> : null}
-            {savedFolder ? <p className="meta">Saved to {friendlyFolder(savedFolder)}</p> : null}
+              </p>
             {!app.platform.hasFileSystem && detail !== null && photos.length > 0 ? (
               <p className="meta">Saving photos works in the desktop app only.</p>
             ) : null}
@@ -725,16 +828,27 @@ function PropertyPage({ id, postNow }: { readonly id: string; readonly postNow: 
                 {photoError}
               </Notice>
             ) : null}
-            {detail === null ? (
-              <Waiting>Reading the folder…</Waiting>
-            ) : photos.length === 0 ? (
-              <p className="meta">No photos in the folder.</p>
-            ) : app.platform.hasFileSystem ? (
-              <p className="meta">Open them to copy one into your post, or download the ones you tick.</p>
+            {/* The flyer, made from these photos and the text: the card's last row (by request, 9 Dec).
+                It shows once the text may be copied, so nothing above it moves. */}
+            {app.platform.hasFileSystem ? (
+              <div data-tour="listing-flyer" className={`flyer-offer${mayFlyer ? '' : ' flyer-offer--off'}`}>
+                <button type="button" className="flyer-offer__peek" aria-hidden="true" tabIndex={-1} disabled={!mayFlyer} onClick={() => setFlyering(true)}>
+                  {mayFlyer && detail ? <FlyerPreview detail={detail} text={copyText} width={36} /> : <span className="flyer-offer__blank" />}
+                </button>
+                <div className="flyer-offer__body">
+                  <span className="flyer-offer__title">Flyer</span>
+                  <span className="meta">
+                    {mayFlyer ? 'From these photos' : detail === null ? 'Opening…' : photos.length === 0 ? 'Needs photos' : 'Once the text can be copied'}
+                  </span>
+                </div>
+                <Button ref={flyerRef} variant="primary" size="small" disabled={!mayFlyer} aria-keyshortcuts="Alt+F" title="Alt+F" onClick={() => setFlyering(true)}>
+                  Make a flyer
+                </Button>
+              </div>
             ) : null}
-          </section>
+          </Card>
 
-          <Card data-tour="listing-cooldown" title="Last posted" headingLevel={2} padding="tight">
+          <Card data-tour="listing-cooldown" className="property-card" title="Last posted" headingLevel={2} padding="tight">
             <CooldownLines
               posts={posts.data}
               loading={posts.loading}
@@ -748,15 +862,7 @@ function PropertyPage({ id, postNow }: { readonly id: string; readonly postNow: 
             />
           </Card>
 
-          {issues.length > 0 && !withheld ? (
-            <Notice tone="warn" title="Flagged by the directory">
-              <ul className="issues">
-                {issues.map((issue) => (
-                  <li key={issue}>{issue}</li>
-                ))}
-              </ul>
-            </Notice>
-          ) : null}
+
         </aside>
       </div>
 
@@ -865,8 +971,36 @@ function copyGate(input: {
         : 'the document is empty.';
     return { kind: 'blocked', cause: 'empty', text: `Copy is blocked: ${why}` };
   }
-  if (input.unseparated && !input.checked) return { kind: 'confirm', text: 'Tick “I checked it” to copy.' };
+  if (input.unseparated && !input.checked) return { kind: 'confirm', text: 'Select “I checked it” to copy.' };
   return { kind: 'ready' };
+}
+
+/**
+ * Copy from the list's row (by request, 9 Dec): the same rules as the listing's own Copy, with no
+ * "I checked it" (that needs the page) and no rephrase or closing line. Ready gives the text to
+ * copy; otherwise the sentence that says why, worded for the list.
+ */
+export function quickCopy(
+  detail: PropertyDetail,
+  summary: Property | undefined,
+  manager: boolean,
+): { readonly kind: 'ready'; readonly text: string } | { readonly kind: 'blocked'; readonly text: string } {
+  const problem = postingProblem(detail);
+  const sold = isSold(detail) || isSold(summary);
+  const unseparated = isUnseparated(detail, manager);
+  const flagged = unseparated ? flaggedLinesOf(detail) : NONE;
+  const copyText = unseparated ? copyTextFor(detail) : detail.publicText;
+  const withheld = !manager && !unseparated && isWithheld(detail);
+  const noDocument = withheld && /no document/i.test(detail.issues);
+  const checks: readonly CheckResult[] = withheld
+    ? []
+    : runChecks(unseparated ? { publicText: copyText, hasInternal: false, unseparated: true } : detail);
+  const hitLine = unseparated ? commissionLine(detail.publicText, checks, flagged) : null;
+  const gate = copyGate({ detail, problem, copyText, sold, withheld, noDocument, unseparated, checked: false, hitLine, checks, manager });
+  if (gate.kind === 'ready') return { kind: 'ready', text: copyText };
+  if (gate.kind === 'confirm') return { kind: 'blocked', text: 'Nobody has separated this document yet. Open the listing to check it first.' };
+  if (gate.kind === 'blocked' && gate.cause === 'withheld') return { kind: 'blocked', text: 'Open the listing and paste the document’s text there first.' };
+  return { kind: 'blocked', text: gate.text };
 }
 
 /**
@@ -1096,31 +1230,140 @@ function PostText({
  * The part that is never posted, folded away under a warning, and where the cut
  * was made. Everyone may read it (D1); nobody can select or copy it.
  */
-function InternalSection({ detail }: { readonly detail: PropertyDetail }) {
+/**
+ * The job in order, beside the title (by request, 9 Dec): copy the text, save the photos, log the post.
+ * A step done is ticked; the next one is gold. Each takes you to its control.
+ */
+function Steps({
+  steps,
+  blocked = false,
+}: {
+  readonly steps: readonly { readonly label: string; readonly done: boolean; readonly go: () => void }[];
+  /** The listing can't be posted: the steps show, but none is next and none is pressed. */
+  readonly blocked?: boolean;
+}) {
+  const next = blocked ? -1 : steps.findIndex((s) => !s.done);
   return (
-    <details className="internal" onCopy={(e) => e.preventDefault()}>
-      <summary className="internal__summary">
-        <Icon name="warn" className="internal__icon" />
-        <span className="internal__label">
-          <span className="internal__title">Internal section: never posted, never copied</span>
-          <span className="meta">For you to read. Never in a post or a copy.</span>
+    <ol className={`property-steps${blocked ? ' property-steps--blocked' : ''}`} aria-label="Steps">
+      {steps.map((step, index) => (
+        <li key={step.label} className="property-steps__item">
+          <button
+            type="button"
+            className={`property-steps__step${step.done ? ' property-steps__step--done' : ''}${index === next ? ' property-steps__step--next' : ''}`}
+            aria-current={index === next ? 'step' : undefined}
+            disabled={blocked}
+            onClick={step.go}
+          >
+            <span className="property-steps__mark tabular" aria-hidden="true">
+              {step.done ? <Icon name="check" size={14} /> : index + 1}
+            </span>
+            <span>{step.label}</span>
+            {step.done ? <span className="visually-hidden">, done</span> : null}
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const CHECK_ICON: Record<CheckResult['status'], 'pass' | 'warn' | 'fail'> = { pass: 'pass', warn: 'warn', fail: 'fail' };
+const CHECK_WORD: Record<CheckResult['status'], string> = { pass: 'passed', warn: 'look again', fail: 'failed' };
+
+/** The widths of the placeholder rows in Checks, so they read as lines of text. */
+const CHECK_PLACEHOLDERS = [64, 48, 56, 44] as const;
+
+/**
+ * The pre-post checks as a card in the side pane, always open (by request, 9 Dec): one phrase each, its name
+ * when it passed and what's wrong when not, and how many passed at the top. Any fail blocks Copy.
+ */
+
+function ChecksCard({ checks, note, waiting }: { readonly checks: readonly CheckResult[]; readonly note?: string | undefined; readonly waiting?: string | undefined }) {
+  const passed = checks.filter((c) => c.status === 'pass').length;
+  const worst = checks.some((c) => c.status === 'fail') ? 'fail' : checks.some((c) => c.status === 'warn') ? 'warn' : 'pass';
+  return (
+    <Card
+      data-tour="listing-checks"
+      className="property-card property-checks"
+      padding="tight"
+      title="Checks"
+      actions={
+        waiting === undefined && checks.length > 0 ? (
+          <span className={`property-checks__count property-checks__count--${worst} tabular`}>
+            {passed} of {checks.length} passed{note ? ` · ${note}` : ''}
+          </span>
+        ) : waiting !== undefined ? (
+          <span className="property-checks__count meta" role="status">
+            {waiting.endsWith('…') ? 'Checking…' : 'Not run yet'}
+          </span>
+        ) : null
+      }
+    >
+      {/* While there's nothing to check yet, four placeholder rows (by request, 9 Dec): the card keeps its size. */}
+      {waiting !== undefined ? (
+        <ul className="property-checks__list" aria-label={waiting}>
+          {CHECK_PLACEHOLDERS.map((width) => (
+            <li key={width} className="property-checks__item property-checks__item--empty" aria-hidden="true">
+              <span className="property-checks__dot" />
+              <span className={`property-checks__bar${waiting.endsWith('…') ? ' property-checks__bar--loading' : ''}`} style={{ inlineSize: `${width}%` }} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ul className="property-checks__list" aria-label="Pre-post checks">
+          {checks.map((check, index) => (
+            <li key={`${index}-${check.name}`} className={`property-checks__item property-checks__item--${check.status}`}>
+              <Icon name={CHECK_ICON[check.status]} size={18} className="property-checks__icon" />
+              <span>
+                {check.status === 'pass' || !check.detail ? check.name : check.detail}
+                <span className="visually-hidden">: {CHECK_WORD[check.status]}.</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+/** The directory's flags: an alert icon by the name, the list on hover or focus (by request, 9 Dec). */
+function Flags({ issues }: { readonly issues: readonly string[] }) {
+  const tipId = useId();
+  return (
+    <span className="property-flags" tabIndex={0} aria-label={`Flagged: ${issues.join(', ')}`} aria-describedby={tipId}>
+      <Icon name="warn" size={20} />
+      <span className="property-flags__tip" id={tipId} role="tooltip">
+        <span className="property-flags__card">
+          {issues.map((issue) => (
+            <span key={issue}>{issue}</span>
+          ))}
         </span>
-        <span className="internal__toggle" aria-hidden="true">
-          <span className="internal__show">Show</span>
-          <span className="internal__hide">Hide</span>
-        </span>
-      </summary>
-      <div className="internal__body">
-        <p className="meta">
-          Cut at <span className="internal__cut">{detail.cutAt || 'no marker'}</span>
-        </p>
-        <div className="internal__text">{detail.internalText ?? ''}</div>
+      </span>
+    </span>
+  );
+}
+
+/**
+ * The internal section: one quiet row; its text shows on hover or focus, above the row,
+ * so nothing on the page moves (by request, 9 Dec). Never selectable, never copied.
+ */
+function InternalSection({ detail }: { readonly detail: PropertyDetail }) {
+  const popId = useId();
+  return (
+    <div className="internal" tabIndex={0} aria-describedby={popId} onCopy={(e) => e.preventDefault()}>
+      <Icon name="warn" size={18} className="internal__icon" />
+      <span className="internal__title">Internal notes</span>
+      <span className="internal__note">Hover to read</span>
+      <div className="internal__pop" id={popId} role="tooltip">
+        <div className="internal__card internal__text">{detail.internalText || 'Nothing after the cut.'}</div>
       </div>
-    </details>
+    </div>
   );
 }
 
 /** The big answer, first thing in the side pane: may this listing be posted now? */
+/** Rows in Last posted: the newest posts, always this many, placeholders filling the rest. */
+const HISTORY_ROWS = 2;
+
 function CooldownLines({
   posts,
   loading,
@@ -1176,22 +1419,26 @@ function CooldownLines({
         </p>
       )}
 
-      {history.length > 0 ? (
-        <ul className="cooldown__history" aria-label={manager ? 'Posts of this listing' : 'Your posts of this listing'}>
-          {history.slice(0, 4).map((p, i) => (
-            <li key={`${p.date}-${p.time}-${i}`} className="cooldown__post">
-              <span className="tabular">{shortDate(p.date)}</span>
-              <span className="cooldown__who">
-                {manager ? `${firstName(p.postedBy)} · ` : ''}
-                {p.fbAccount || 'No account'}
-              </span>
-              {p.status === 'Pending' ? <Pill tone="warn">Pending</Pill> : <Pill tone="ok">Posted</Pill>}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      {!manager ? <p className="meta">Your posts only.</p> : null}
+      {/* Always two rows (by request, 9 Dec): the newest two, or placeholders when there are fewer. */}
+      <ul className="cooldown__history" aria-label={manager ? 'Posts of this listing' : 'Your posts of this listing'}>
+        {history.slice(0, HISTORY_ROWS).map((p, i) => (
+          <li key={`${p.date}-${p.time}-${i}`} className="cooldown__post">
+            <span className="tabular">{shortDate(p.date)}</span>
+            <span className="cooldown__who">
+              {manager ? `${firstName(p.postedBy)} · ` : ''}
+              {p.fbAccount || 'No account'}
+            </span>
+            {p.status === 'Pending' ? <Pill tone="warn">Pending</Pill> : <Pill tone="ok">Posted</Pill>}
+          </li>
+        ))}
+        {Array.from({ length: Math.max(0, HISTORY_ROWS - history.length) }, (_, i) => (
+          <li key={`empty-${i}`} className="cooldown__post cooldown__post--empty" aria-hidden="true">
+            <span className="tabular">–</span>
+            <span className="cooldown__who">{i === 0 && history.length === 0 ? (manager ? 'No posts yet' : 'None of yours yet') : ''}</span>
+            <span />
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

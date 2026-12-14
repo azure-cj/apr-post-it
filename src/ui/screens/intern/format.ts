@@ -15,22 +15,22 @@ function utc(iso: string): Date | null {
   return d && !Number.isNaN(d.getTime()) ? d : null;
 }
 
-/** "2026-11-06" → "Thu 6 Nov 2026". Anything else comes back as it was. */
+/** "2026-11-06" → "Thu Nov 6, 2026", month first (by request, 7 Dec). Anything else comes back as it was. */
 export function longDate(iso: string): string {
   const d = utc(iso);
-  return d ? `${WEEKDAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}` : iso;
+  return d ? `${WEEKDAYS[d.getUTCDay()]} ${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}` : iso;
 }
 
-/** "2026-11-06" → "Thu 6 Nov". */
+/** "2026-11-06" → "Thu Nov 6". */
 export function shortDate(iso: string): string {
   const d = utc(iso);
-  return d ? `${WEEKDAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}` : iso;
+  return d ? `${WEEKDAYS[d.getUTCDay()]} ${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}` : iso;
 }
 
-/** "2026-11-06" → "6 Nov". */
+/** "2026-11-06" → "Nov 6". */
 export function dayMonth(iso: string): string {
   const d = utc(iso);
-  return d ? `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}` : iso;
+  return d ? `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}` : iso;
 }
 
 /** Whole days from one yyyy-MM-dd to another. */
