@@ -311,7 +311,7 @@ describe('the numbers and the greeting', () => {
     await wait(0);
     expect(cards()).toEqual(['3listings', '3posted yesterday', '1pending']);
     expect(screen.getByText('Good morning, Maria')).toBeTruthy();
-    expect(screen.getByText('Saturday, 31 October')).toBeTruthy();
+    expect(screen.getByText('Saturday, October 31')).toBeTruthy();
   });
 
   it("gives an intern their queue today, and their own posts yesterday and pending", async () => {
@@ -325,7 +325,7 @@ describe('the numbers and the greeting', () => {
     launch({ now: Date.parse('2026-11-01T19:30:00+08:00') });
     await wait(0);
     expect(screen.getByText('Good evening, Maria')).toBeTruthy();
-    expect(screen.getByText('Sunday, 1 November')).toBeTruthy();
+    expect(screen.getByText('Sunday, November 1')).toBeTruthy();
   });
 
   it('shows nobody signed in only the saved listings: no greeting, no web app line', async () => {

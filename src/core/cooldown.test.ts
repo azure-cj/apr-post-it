@@ -57,13 +57,13 @@ describe('cooldown — ported from CooldownPolicyTests', () => {
 describe('cooldown — beyond the C# tests', () => {
   it('says how long ago, and when it can be posted again, in English', () => {
     expect(cooldown('2026-10-27', TODAY, RULES).message).toBe(
-      'Posted 2 days ago (27 Oct). The cooldown is 7 days — it can be posted again on Tue 3 Nov 2026.',
+      'Posted 2 days ago (Oct 27). The cooldown is 7 days — it can be posted again on Tue Nov 3, 2026.',
     );
     expect(cooldown(TODAY, TODAY, { cooldownDays: 1 }).message).toBe(
-      'Posted today (29 Oct). The cooldown is 1 day — it can be posted again on Fri 30 Oct 2026.',
+      'Posted today (Oct 29). The cooldown is 1 day — it can be posted again on Fri Oct 30, 2026.',
     );
     expect(cooldown('2026-10-28', TODAY, { cooldownDays: 2 }).message).toBe(
-      'Posted 1 day ago (28 Oct). The cooldown is 2 days — it can be posted again on Fri 30 Oct 2026.',
+      'Posted 1 day ago (Oct 28). The cooldown is 2 days — it can be posted again on Fri Oct 30, 2026.',
     );
   });
 

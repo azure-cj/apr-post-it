@@ -64,7 +64,7 @@ describe('My queue: this week', () => {
     await screen.findByRole('region', { name: 'Next up' });
     // Posted and pending both count toward the week.
     expect(week().querySelector('.queue__week-title')!.textContent).toBe('This queue · 2 of 4');
-    expect(week().querySelector('.queue__due')!.textContent).toBe('Due Fri 6 Nov');
+    expect(week().querySelector('.queue__due')!.textContent).toBe('Due Fri Nov 6');
     expect(week().querySelector('.queue__due--today')).toBeNull();
     expect((week().querySelector('.queue__bar-posted') as HTMLElement).style.width).toBe('25%');
     expect((week().querySelector('.queue__bar-pending') as HTMLElement).style.width).toBe('25%');
@@ -88,7 +88,7 @@ describe('My queue: this week', () => {
     renderApp({ platform: fakeServer({ assignments: fresh, posts: { ok: true, posts: [] } }), path: '/queue' });
     await screen.findByRole('region', { name: 'Next up' });
     expect(week().querySelector('.queue__week-title')!.textContent).toBe('Next queue · 0 of 4');
-    expect(week().querySelector('.queue__due')!.textContent).toBe('Starts Mon 2 Nov · due Fri 6 Nov');
+    expect(week().querySelector('.queue__due')!.textContent).toBe('Starts Mon Nov 2 · due Fri Nov 6');
     // Last week's leftover isn't shown.
     expect(screen.queryByText('BGC Uptown Office 18F, 240 sqm')).toBeNull();
   });
@@ -134,7 +134,7 @@ describe('My queue: a queue of 2 weeks (v14)', () => {
     renderOn(at('2026-11-10'), fakeServer({ assignments: twoWeeks, posts: { ok: true, posts: [] } }));
     await screen.findByRole('region', { name: 'Next up' });
     expect(week().querySelector('.queue__week-title')!.textContent).toBe('This queue · 2 of 4');
-    expect(week().querySelector('.queue__due')!.textContent).toBe('Due Thu 19 Nov');
+    expect(week().querySelector('.queue__due')!.textContent).toBe('Due Thu Nov 19');
   });
 
   it('says "Due today" on its deadline, and is gone the day after', async () => {

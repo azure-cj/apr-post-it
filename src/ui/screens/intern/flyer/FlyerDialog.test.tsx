@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * The flyer (1.1.8): offered under the photos, made only from the text Copy
+ * The flyer (1.1.8): offered on the photos card, made only from the text Copy
  * takes, copied a page at a time or saved with the photos. jsdom can't draw a
  * page, so the picture-making is stood in for by a tiny PNG.
  */
@@ -17,6 +17,8 @@ const PATH = `/property/${CLEAN.id}`;
 
 async function openFlyer() {
   const offer = await screen.findByRole('button', { name: 'Make a flyer' }, { timeout: 5000 });
+  // Shown from the start, but off until the text may be copied (by request, 9 Dec).
+  await waitFor(() => expect(offer.hasAttribute('disabled')).toBe(false), { timeout: 5000 });
   await userEvent.click(offer);
   return screen.findByRole('dialog', { name: 'Flyer' });
 }
@@ -62,7 +64,7 @@ describe('the flyer', () => {
     expect(page.querySelector('.kicker')!.textContent).toBe('Alpha Premier Realty');
     expect(page.querySelector('.money')!.textContent).toContain('₱4.2M');
     // Still a flyer with pages: the map can be added, as on the others.
-    expect(within(dialog).getByRole('checkbox', { name: /Add a satellite map page/ })).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: 'Add a map page' }).getAttribute('aria-pressed')).toBe('false');
   });
 
   it('makes the poster in the size chosen, saved to go up before the photos', async () => {
@@ -72,8 +74,9 @@ describe('the flyer', () => {
 
     await userEvent.click(within(dialog).getByRole('button', { name: /Poster$/ }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Story' }));
-    expect(within(dialog).getByText('Made at 1080 × 1920, for a story.')).toBeTruthy();
-    expect(within(dialog).queryByRole('checkbox', { name: /Add a satellite map page/ })).toBeNull();
+    // The size in pixels, at the top right (by request, 9 Dec).
+    expect(dialog.querySelector('.flyer__note')!.textContent).toBe('1080 × 1920');
+    expect(within(dialog).queryByRole('button', { name: 'Add a map page' })).toBeNull();
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save the poster' }));
     await waitFor(() => expect(platform.imageSaves).toHaveLength(1), { timeout: 5000 });
@@ -101,7 +104,7 @@ describe('the flyer', () => {
     expect(within(deals).getAllByRole('button').map((b) => b.textContent)).toEqual(['Now available', 'Monthly plan', 'Yearly plan']);
     expect(within(deals).getByRole('button', { name: 'Monthly plan' }).getAttribute('aria-pressed')).toBe('true');
     expect(within(dialog).queryByRole('group', { name: 'Sale or lease' })).toBeNull();
-    expect(within(dialog).queryByRole('checkbox', { name: /Add a satellite map page/ })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: 'Add a map page' })).toBeNull();
     expect(dialog.textContent).toContain('₱2,500 a month');
     expect(dialog.textContent).not.toMatch(/For lease|For sale|viewing/);
   });
@@ -112,7 +115,7 @@ describe('the flyer', () => {
     renderApp({ platform, user: manager, path: PATH });
     const dialog = await openFlyer();
 
-    await userEvent.click(within(dialog).getByRole('checkbox', { name: /Add a satellite map page/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add a map page' }));
     expect((await within(dialog).findAllByText(sentence, {}, { timeout: 5000 })).length).toBeGreaterThan(0);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save all 2 pages' }));
     expect(await within(dialog).findByText('The map page has no map. Turn it off, or try again.')).toBeTruthy();
@@ -121,12 +124,16 @@ describe('the flyer', () => {
 });
 
 describe('the flyer on the listing', () => {
-  it('sits above the photos, with a small picture of what it makes', async () => {
+  it('is the photos card’s last row, with a small picture of what it makes', async () => {
     renderApp({ platform: fakeServer({ property: propertyReply({}) }), user: manager, path: PATH });
-    await screen.findByRole('button', { name: 'Make a flyer' }, { timeout: 5000 });
+    const make = await screen.findByRole('button', { name: 'Make a flyer' }, { timeout: 5000 });
+    await waitFor(() => expect(make.hasAttribute('disabled')).toBe(false), { timeout: 5000 });
     const offer = document.querySelector('.flyer-offer') as HTMLElement;
     const photos = document.querySelector('.photos') as HTMLElement;
-    expect(offer.compareDocumentPosition(photos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Made from these photos: in their card, after them (by request, 9 Dec).
+    expect(photos.contains(offer)).toBe(true);
+    expect(photos.querySelector('.photos__grid')!.compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(offer.textContent).toContain('From these photos');
     expect(offer.querySelector('.flyer-preview')!.getAttribute('aria-hidden')).toBe('true');
   });
 });

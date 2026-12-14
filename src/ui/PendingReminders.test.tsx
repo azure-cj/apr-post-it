@@ -2,8 +2,8 @@
 /**
  * Pending reminders (PI-E16): posts still waiting for the group admin's
  * approval are shown oldest first in My queue (PI-87), a Windows notification
- * says so once a day after the days set (PI-88), and the admin sees how long
- * each intern's oldest has waited.
+ * says so once a day after the days set (PI-88). (The Agents table's "waiting"
+ * column went with Needs a look, by request, 7 Dec.)
  */
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -99,14 +99,5 @@ describe('the Windows reminder', () => {
     const reminders = await screen.findByRole('group', { name: 'Remind me after' });
     await userEvent.click(within(reminders).getByRole('radio', { name: '7 days' }));
     await waitFor(async () => expect(JSON.parse((await platform.readLocal('postit.settings'))!)).toMatchObject({ pendingReminderDays: 7 }));
-  });
-});
-
-describe('the Interns screen', () => {
-  it("shows how many of each intern's posts are waiting, and the oldest", async () => {
-    const platform = fakeServer({ posts: POSTS });
-    renderApp({ platform, user: manager, path: '/interns' });
-    const row = (await screen.findByRole('button', { name: new RegExp(intern.name) })).closest('tr')!;
-    expect(within(row).getByText('2 waiting · oldest 5 days')).toBeTruthy();
   });
 });

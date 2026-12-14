@@ -47,7 +47,7 @@ describe('the reminder to post', () => {
     await waitFor(() => expect(platform.notified).toHaveLength(1));
     expect(platform.notified[0]).toEqual({
       title: "You haven't posted today",
-      body: '2 listings left in your queue, due Fri 13 Nov. Open My queue for the next one.',
+      body: '2 listings left in your queue, due Fri Nov 13. Open My queue for the next one.',
     });
     expect(await platform.readLocal(POST_REMINDED_KEY)).toBe(`${WED}|${intern.name}`);
   });
