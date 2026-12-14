@@ -73,10 +73,10 @@ export function PhotoPicker({ property, photos, onDownload, onClose, onCopy }: P
       <p className="picker__property">{property}</p>
       <div className="picker__bar">
         <p className="meta" aria-live="polite">
-          <strong className="tabular">{chosen.length}</strong> of {count(photos.length, 'photo', 'photos')} ticked, full size from Drive.
+          <strong className="tabular">{chosen.length}</strong> of {count(photos.length, 'photo', 'photos')} selected, full size from Drive.
         </p>
         <Button size="small" variant="quiet" onClick={() => setTicked(all ? new Set() : new Set(photos.map((p) => p.id)))}>
-          {all ? 'Untick all' : 'Tick all'}
+          {all ? 'Deselect all' : 'Select all'}
         </Button>
       </div>
       {onCopy ? (

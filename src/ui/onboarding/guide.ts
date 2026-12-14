@@ -32,17 +32,17 @@ export const GUIDE: readonly GuideTopic[] = [
       'Open the listing: press Open on Next up in My queue, or click it in Properties.',
       'Press Copy above the posting text. The owner details and the commission are already left out.',
       'On Facebook, make a new post from the FB account shown under Log the post, and paste the text.',
-      'Press Open photos, tick the ones you want, and press Download. Add them to the post.',
+      'Click the photos you want, press Copy and paste each into the post with Ctrl+V.',
       "Post it. Then copy the post's link from its date, paste it in Post link, and press Posted.",
     ],
   },
   {
     id: 'cta',
     group: 'Posting',
-    title: 'End the post with a call to action',
+    title: 'End the post with a closing line',
     keywords: 'viewing schedule cta last line',
     steps: [
-      'Tick End with a call to action, under Copy.',
+      'Select Add a closing line, under the text.',
       'Copy then adds one line at the end, asking people to schedule a viewing.',
       'It is words only: no new number or name goes into the post.',
     ],
@@ -77,7 +77,7 @@ export const GUIDE: readonly GuideTopic[] = [
     steps: [
       'Open Marketing in the sidebar, then Property showcase.',
       'Pick the kind at the top: Warehouse, Office space, Commercial space, Condo / house and lot or Virtual office.',
-      "Pick the listing and the photo for the posters. Tick the box to add where, how big and sale or lease to the text; the listing's name never goes in.",
+      "Pick the listing and the photo for the posters. Select the box to add where, how big and sale or lease to the text; the listing's name never goes in.",
       'Press Copy, then pick a poster on the right, press Copy image, and paste both into the same post.',
     ],
   },
@@ -125,7 +125,7 @@ export const GUIDE: readonly GuideTopic[] = [
     steps: [
       'Press Open in Drive, open the document, then press Ctrl+A and Ctrl+C.',
       'Click the paste box, press Ctrl+V, then press Use this text.',
-      'Look over the marked lines, tick I checked it, then press Copy. Owner lines stay out.',
+      'Look over the marked lines, select I checked it, then press Copy. Owner lines stay out.',
     ],
   },
 
@@ -136,8 +136,8 @@ export const GUIDE: readonly GuideTopic[] = [
     title: 'Download the photos',
     keywords: 'photos pictures images save folder',
     steps: [
-      'On the listing, press Open photos (Alt+P).',
-      'Tick the ones you want, then press Download.',
+      'On the listing, click the photos you want under Photos.',
+      'Press Copy (Alt+P) and paste with Ctrl+V; press it again for the next. Save keeps them all in a folder.',
       'They go to Downloads\\APG Post-It, in a folder named after the listing. Open folder shows them.',
       'Copy on a photo copies just that one, to paste straight into Facebook.',
     ],
@@ -151,7 +151,7 @@ export const GUIDE: readonly GuideTopic[] = [
       'On the listing, press Make a flyer above the photos (Alt+F).',
       'Pick a look: Framed, Big photo or Light.',
       'Click photos to add them or take them out. The numbers are the order they are posted in.',
-      'Tick the facts and highlights to show. Add a satellite map page rings the area, never the exact spot.',
+      'Select the facts and highlights to show. Add a map page rings the area, never the exact spot.',
       'Copy image pastes a page into Facebook. Save puts every page in the photos folder.',
     ],
   },
@@ -162,7 +162,7 @@ export const GUIDE: readonly GuideTopic[] = [
     keywords: 'poster marketing ad headline story square feed price badge',
     steps: [
       'Press Make a flyer, then pick the Poster look.',
-      'Choose Feed, Square or Story. Tick Price badge to show the price on it.',
+      'Choose Feed, Square or Story. Select Price badge to show the price on it.',
       'Click a photo to use it. The contacts come from the document.',
       'Press Save the poster: it is saved first in the photos folder. Post it first, then the photos.',
     ],
@@ -234,7 +234,7 @@ export const GUIDE: readonly GuideTopic[] = [
     keywords: 'assign fill queues week deadline',
     steps: [
       'Open Assign and press Fill queues.',
-      'Choose the week, the deadline and how many a week. Untick anyone to leave out.',
+      'Choose the week, the deadline and how many a week. Deselect anyone to leave out.',
       'Press Preview, check it, then press Save all.',
     ],
   },
@@ -265,13 +265,13 @@ export const GUIDE: readonly GuideTopic[] = [
   {
     id: 'check',
     group: 'For admins',
-    title: 'Check who posted, and spot check',
+    title: 'Check who posted, and requeue what was missed',
     adminOnly: true,
-    keywords: 'agents spot check verify who posted facebook link',
+    keywords: 'agents who posted facebook link missed requeue next queue',
     steps: [
       "Tracker shows today; Records, then Agents, shows each agent's week, and who is behind.",
       'In Records → Agents, Who posted? finds a listing name or a Facebook link.',
-      'Click an agent, then under Spot check open each post and press Verified, Not found or Wrong listing.',
+      "On Records, Missed → See missed lists what wasn't shared by a queue's deadline. Requeue puts those listings in the agent's next queue on Assign, which saves it.",
     ],
   },
   {
@@ -325,7 +325,7 @@ export const GUIDE: readonly GuideTopic[] = [
     keywords: 'records report totals summary chart',
     steps: [
       'Open Records and pick a period, like This month.',
-      'Read the totals, the chart, and By agent or By category.',
+      'Read the totals, the chart, and See all for each agent and category.',
       'Copy summary copies the totals to paste in a chat or a report.',
     ],
   },
@@ -339,7 +339,7 @@ export const GUIDE: readonly GuideTopic[] = [
     steps: [
       'Read the line under Copy: it says why.',
       "Can't be posted until …: the listing is incomplete. Tell your admin what it says.",
-      'No separator: look over the marked lines, then tick I checked it.',
+      'No separator: look over the marked lines, then select I checked it.',
       "A failed check, like an owner's number or the commission in the text, blocks Copy. Tell your admin.",
       'A sold listing cannot be copied.',
     ],
@@ -416,11 +416,11 @@ export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
     { route: '/queue', target: 'queue-next', title: '1. Open the listing', body: 'Next up is the one to post now. Press Open, or pick any listing in Properties.', optional: true },
     { route: L, target: 'listing-text', title: '2. Copy the caption', body: 'Press Copy. The owner details and the commission are already left out.' },
     { target: 'listing-log', title: '3. Post from this account', body: 'On Facebook, make a new post from the FB account shown here, and paste the caption.' },
-    { target: 'listing-photos', title: '4. Add the photos', body: 'Press Open photos, tick the ones you want, and press Download. Add them to the post.', optional: true },
+    { target: 'listing-photos', title: '4. Add the photos', body: 'Click the photos you want, press Copy and paste each into the post with Ctrl+V.', optional: true },
     { target: 'listing-log', title: '5. Log the link', body: "Post it. Copy the post's link from its date, paste it in Post link, and press Posted." },
   ],
   cta: [
-    { route: L, target: 'listing-cta', title: 'Tick End with a call to action', body: 'Copy then adds one line asking people to schedule a viewing.' },
+    { route: L, target: 'listing-cta', title: 'Select Add a closing line', body: 'Copy then adds one line asking people to schedule a viewing.' },
     { target: 'listing-copy', title: 'Then press Copy', body: 'It is words only: no new number or name goes into the post.' },
   ],
   pending: [
@@ -434,7 +434,7 @@ export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
   ],
   showcase: [
     { route: '/marketing/showcase', target: 'sc-source', title: 'Pick a listing and a photo', body: 'Pick the kind at the top, then a listing of that kind and one of its photos. Its name never goes in the post.' },
-    { target: 'mk-text', title: 'Copy the posting text', body: 'Story, Short or List. Where, how big and sale or lease are added when ticked. Press Copy.' },
+    { target: 'mk-text', title: 'Copy the posting text', body: 'Story, Short or List. Where, how big and sale or lease are added when selected. Press Copy.' },
     { target: 'mk-design', title: 'Then the poster', body: 'Pick a poster, press Copy image, and paste it into the same post.' },
   ],
   'virtual-office': [
@@ -453,21 +453,21 @@ export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
   paste: [
     { route: L, target: 'paste-drive', title: '1. Open the document', body: 'No text on this listing? Press Open in Drive, open the document, then press Ctrl+A and Ctrl+C.', optional: true },
     { target: 'paste-box', title: '2. Paste it here', body: 'Click the box and press Ctrl+V. Owner lines are marked and left out.', optional: true },
-    { target: 'paste-use', title: '3. Use this text', body: 'Press Use this text, look over the marked lines, tick I checked it, then press Copy.', optional: true },
+    { target: 'paste-use', title: '3. Use this text', body: 'Press Use this text, look over the marked lines, select I checked it, then press Copy.', optional: true },
     { title: 'Then Copy as usual', body: 'A listing that already has its text skips these steps: just press Copy.' },
   ],
   download: [
-    { route: L, target: 'listing-photos', title: 'Press Open photos', body: 'Or press Alt+P. Tick the ones you want, then press Download.' },
+    { route: L, target: 'listing-photos', title: 'Click the photos, then Copy', body: 'Copy (Alt+P) puts the next one on the clipboard. Save keeps them all in a folder.' },
     { target: 'listing-photos', title: 'Where they go', body: 'Downloads\\APG Post-It, in a folder named after the listing. Open folder shows them. Copy on a photo copies just that one.' },
   ],
   flyer: [
     { route: L, target: 'listing-flyer', title: 'Press Make a flyer', body: 'Or press Alt+F. Pick a look: Framed, Big photo or Light.', optional: true },
-    { target: 'listing-flyer', title: 'Choose and make it', body: 'Click photos to add them. Tick the facts to show. Copy image pastes a page; Save keeps every page.', optional: true },
+    { target: 'listing-flyer', title: 'Choose and make it', body: 'Click photos to add them. Select the facts to show. Copy image pastes a page; Save keeps every page.', optional: true },
     { title: 'Where to find it', body: 'Make a flyer shows on a listing with photos, once Copy is ready, in the desktop app.' },
   ],
   poster: [
     { route: L, target: 'listing-flyer', title: 'Press Make a flyer', body: 'Then pick the Poster look: a big headline over one photo, with your contacts.', optional: true },
-    { target: 'listing-flyer', title: 'Size, price, photo', body: 'Choose Feed, Square or Story. Tick Price badge if you like. Click a photo to use it.', optional: true },
+    { target: 'listing-flyer', title: 'Size, price, photo', body: 'Choose Feed, Square or Story. Select Price badge if you like. Click a photo to use it.', optional: true },
     { target: 'listing-flyer', title: 'Post it first', body: 'Press Save the poster: it goes first in the photos folder. Post it first, then the photos.', optional: true },
     { title: 'Where to find it', body: 'Make a flyer shows on a listing with photos, once Copy is ready, in the desktop app.' },
   ],
@@ -478,7 +478,7 @@ export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
   ],
   find: [
     { route: '/find', target: 'find-search', title: 'Search', body: 'Type a name, a city or a building. Press / to jump here.' },
-    { target: 'find-chips', title: 'Narrow it down', body: 'Pick a category, or use Show only: For sale, For lease, Ready to post, Never posted, Has photos.' },
+    { target: 'find-chips', title: 'Narrow it down', body: 'Open Type to pick a category, or select Show only: For sale, For lease, Ready to post, Never posted, Has photos.' },
     { target: 'find-results', title: 'Open one', body: 'Click a listing to open it.' },
   ],
   reminders: [
@@ -494,8 +494,8 @@ export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
     { title: 'Only your own', body: 'You can see the whole team, but change only your own details. Ask an admin for anything else.' },
   ],
   fill: [
-    { route: '/assign', target: 'assign-fill', title: 'Press Fill queues', body: 'It gives every agent a week of listings at once.' },
-    { target: 'assign-fill', title: 'Preview, then Save all', body: 'Choose the week, the deadline and how many a week. Untick anyone to leave out. Preview, then Save all.' },
+    { route: '/assign', target: 'assign-fill', title: 'Press Select', body: 'A box shows at the top right of each card: select the agents to fill. Once one is selected, Select all ticks the rest, then press Fill queues.' },
+    { target: 'assign-fill', title: 'Check, then confirm', body: 'Set the posts each, 20 to 30, and whether to keep existing queues. Check the preview, then press Fill.' },
   ],
   'edit-queue': [
     { route: '/assign', target: 'assign-people', title: 'Click the person', body: 'Their queue opens beside the listing library.' },
@@ -507,7 +507,7 @@ export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
   check: [
     { route: '/tracker', target: 'tracker-posts', title: 'Today on Tracker', body: 'Every post logged today, and who posted it.', optional: true },
     { route: '/interns', target: 'interns-who', title: 'Who posted?', body: 'Paste a listing name or a Facebook link to see who posted it.', optional: true },
-    { target: 'interns-list', title: 'Spot check', body: 'Click an agent. Under Spot check, open each post and press Verified, Not found or Wrong listing.', optional: true },
+    { route: '/records', target: 'records-tiles', title: 'Missed', body: "See missed lists what wasn't shared by a deadline. Requeue puts it in the agent's next queue on Assign.", optional: true },
   ],
   refused: [
     { route: '/interns', target: 'interns-controls', title: 'Refused posts', body: 'Posts the server refused for the cooldown are listed at the top of Records → Agents, when there are any.' },
@@ -525,11 +525,11 @@ export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
     { route: '/settings?tab=rules', target: 'settings-panel', title: 'The rules', body: 'Change Due for repost or Listings per week (20 to 30), then press Save.' },
   ],
   records: [
-    { route: '/records', target: 'records-period', title: 'Pick a period', body: 'This month, Last 30 days, or Custom dates. Copy summary copies the totals.' },
-    { target: 'records-tiles', title: 'Read the totals', body: 'Then the chart and By agent or By category below.', optional: true },
+    { route: '/records', target: 'records-period', title: 'Pick a period', body: 'This week or This month, then the arrows for the one before. CSV saves the numbers by agent.' },
+    { target: 'records-tiles', title: 'Read the totals', body: 'Then the chart, and See all for each agent and category.', optional: true },
   ],
   'copy-off': [
-    { route: L, target: 'listing-text', title: 'Read the line under Copy', body: 'It says why Copy is off. No separator: look over the marked lines, then tick I checked it.' },
+    { route: L, target: 'listing-text', title: 'Read the line under Copy', body: 'It says why Copy is off. No separator: look over the marked lines, then select I checked it.' },
     { target: 'listing-checks', title: 'Blocked?', body: "A failed check, like an owner's number in the text, blocks Copy. A sold listing can't be copied. Tell your admin." },
   ],
   link: [

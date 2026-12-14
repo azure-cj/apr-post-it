@@ -8,8 +8,8 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-4);
-  min-height: 44px;
-  padding: 0 var(--space-10);
+  min-height: var(--control-h);
+  padding: 0 var(--space-8);
   border: var(--border-width) solid transparent;
   border-radius: var(--radius-input);
   background: transparent;
@@ -58,19 +58,25 @@
 
 /* ---- variants ----------------------------------------------------------- */
 
-/* The one gold button on a screen. */
+/* The one gold filled button on a screen. */
 .button--primary {
   --button-wash: var(--inset-edge);
   background: var(--gold-gradient);
   color: var(--on-gold);
+  box-shadow: inset 0 1px 0 var(--gold-thumb-line);
 }
 
+/* Every other action: a gold outline. */
 .button--ghost {
+  --button-wash: var(--gold-soft);
   border-color: var(--button-edge);
+  color: var(--text);
 }
 
+/* Or quiet gold text. */
 .button--quiet {
-  color: var(--text-label);
+  --button-wash: var(--gold-soft);
+  color: var(--gold);
 }
 
 .button--link {
@@ -79,12 +85,12 @@
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
-  color: var(--info-text);
+  color: var(--link);
   font-family: var(--body-font);
   font-weight: 400;
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
-  text-decoration-color: var(--info-edge);
+  text-decoration-color: var(--link-line);
   text-underline-offset: 3px;
 }
 
@@ -99,8 +105,8 @@
 /* ---- sizes -------------------------------------------------------------- */
 
 .button--small {
-  min-height: 36px;
-  padding: 0 var(--space-7);
+  min-height: var(--control-h-small);
+  padding: 0 var(--space-6);
   font-size: var(--text-meta);
   line-height: var(--lh-meta);
 }
@@ -116,11 +122,11 @@
   cursor: progress;
 }
 
-/* Unavailable: dimmer text and a fainter edge, so it can't be mistaken for
-   a live button beside one. */
+/* Unavailable: dimmed, and it doesn't react to the pointer. */
 .button:disabled {
   cursor: not-allowed;
   color: var(--placeholder);
+  opacity: 0.7;
 }
 
 .button:disabled::before {
@@ -131,6 +137,7 @@
 .button--primary:disabled {
   background: var(--neutral-bg);
   border-color: var(--border-soft);
+  box-shadow: none;
 }
 
 .button--ghost:disabled {
@@ -143,10 +150,11 @@
 
 /* ---- the next step ------------------------------------------------------ */
 
-/* A gold ring that pulses three times, then stays as a soft glow. With
-   animation effects off, just the glow. */
+/* A gold ring that pulses three times, then settles to a thin gold edge, so
+   it never looks like keyboard focus. With animation effects off, just the
+   edge. */
 .button--nudge {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 35%, transparent);
+  box-shadow: 0 0 0 1px var(--gold-edge);
   animation: button-nudge 1.4s var(--ease-out) 3;
 }
 
@@ -158,6 +166,6 @@
     box-shadow: 0 0 0 10px color-mix(in srgb, var(--gold) 0%, transparent);
   }
   100% {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 35%, transparent);
+    box-shadow: 0 0 0 1px var(--gold-edge);
   }
 }

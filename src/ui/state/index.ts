@@ -22,6 +22,8 @@ export {
   type Session,
 } from './AppState';
 export { manilaDate, manilaTime } from './clock';
+export { useRegisterRefresh, useScreenRefresh } from './refresh';
+export { useZoom, ZOOM_LEVELS, type Zoom } from './zoom';
 export {
   useAssignments,
   useDirectoryList,

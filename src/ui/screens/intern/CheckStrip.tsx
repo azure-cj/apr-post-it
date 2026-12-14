@@ -73,11 +73,11 @@ export function CheckStrip({ checks, waiting, note }: CheckStripProps) {
         {checks.map((check, index) => (
           <li key={`${index}-${check.name}`} className={`check-strip__item check-strip__item--${check.status}`}>
             <Icon name={icon[check.status]} size={18} className="check-strip__icon" />
+            {/* One phrase a check (by request, 9 Dec): its name when it passed, what's wrong when not. */}
             <span className="check-strip__name">
-              {check.name}
+              {check.status === 'pass' || !check.detail ? check.name : check.detail}
               <span className="visually-hidden">: {statusWord[check.status]}.</span>
             </span>
-            {check.detail ? <span className="check-strip__detail">{check.detail}</span> : null}
           </li>
         ))}
       </ul>

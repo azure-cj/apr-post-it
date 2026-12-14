@@ -7,6 +7,7 @@ export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from '.
 export { Card, type CardProps } from './Card';
 export { CheckList, type CheckListProps } from './CheckList';
 export { Chip, type ChipProps } from './Chip';
+export { CloseButton, type CloseButtonProps } from './CloseButton';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { Icon, type IconName, type IconProps } from './Icon';
 export { MenuButton, type MenuButtonProps } from './MenuButton';
@@ -55,4 +56,4 @@ export {
   type SidebarProps,
   type SidebarUser,
 } from './Sidebar';
-export { TitleBar, WindowControls, type TitleBarProps, type WindowControlsProps } from './TitleBar';
+export { NavControls, TitleBar, WindowControls, ZoomControl, type NavControlsProps, type TitleBarProps, type WindowControlsProps, type ZoomControlProps } from './TitleBar';

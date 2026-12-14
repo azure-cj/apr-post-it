@@ -1,0 +1,199 @@
+/* Copy on a Properties row, and the panel that drops down under it (by request, 9 Dec). */
+
+.quick {
+  position: relative;
+  flex: none;
+  padding-inline-end: var(--space-8);
+}
+
+.button.quick__button {
+  min-width: 88px;
+}
+
+.quick__panel {
+  position: absolute;
+  top: calc(100% + var(--space-3));
+  right: var(--space-8);
+  z-index: 30;
+  display: grid;
+  gap: var(--space-6);
+  width: min(440px, calc(100vw - 2 * var(--space-24)));
+  padding: var(--space-8);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-card);
+  background: var(--card-bg) padding-box, var(--card-edge) border-box;
+  box-shadow: var(--panel-shadow), 0 24px 48px -16px rgba(0, 0, 0, 0.6);
+  transform-origin: top right;
+  animation: quick-drop var(--dur-enter) var(--ease-out) both;
+}
+
+/* Near the bottom of the window it opens upward instead. */
+.quick__panel--up {
+  top: auto;
+  bottom: calc(100% + var(--space-3));
+  transform-origin: bottom right;
+  animation-name: quick-rise;
+}
+
+@keyframes quick-drop {
+  from { opacity: 0; transform: translateY(calc(var(--rise) * -1)) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes quick-rise {
+  from { opacity: 0; transform: translateY(var(--rise)) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.quick__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+.quick__line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  margin: 0;
+  color: var(--text-label);
+}
+
+.quick__line > svg { flex: none; margin-top: 2px; }
+.quick__line--ok { color: var(--gold); font-weight: 600; }
+.quick__line--warn > svg { color: var(--warn-text); }
+.quick__line--bad { color: var(--danger-text); }
+
+.quick__close {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-input);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.quick__close:hover { color: var(--text); }
+
+.quick__section {
+  display: grid;
+  gap: var(--space-5);
+  padding-top: var(--space-6);
+  border-top: var(--border-width) solid var(--border-soft);
+}
+
+.quick__row,
+.quick__flyer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+.quick__label {
+  color: var(--text-label);
+  font-weight: 600;
+}
+
+.quick__label .tabular { color: var(--text-muted); font-weight: 400; }
+
+.quick__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.quick__all {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font: inherit;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.quick__all:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.quick__thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.quick__thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: var(--radius-input);
+  background: var(--input-bg);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+
+.quick__thumb .photos__img { width: 100%; height: 100%; object-fit: cover; }
+.quick__thumb:hover { border-color: var(--border); }
+.quick__thumb--on { border-color: var(--gold); }
+
+/* The order it is copied in, or a tick once copied. */
+.quick__badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--gold);
+  color: #17140d;
+  font-size: var(--text-caption);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.quick__more { color: var(--gold); font-size: var(--text-caption); font-weight: 600; }
+
+/* Log the post, as on the listing's page but flat inside the panel. */
+.quick__log .log-step {
+  padding: var(--space-6) 0 0;
+  border: 0;
+  border-top: var(--border-width) solid var(--border-soft);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.quick__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+.quick__open {
+  color: var(--gold);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quick__panel { animation: none; }
+}

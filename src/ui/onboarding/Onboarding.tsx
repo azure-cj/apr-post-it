@@ -47,7 +47,7 @@ const HELP_TOURS: readonly (HelpTour & { readonly admin?: boolean; readonly agen
   { id: 'find', label: 'Properties', about: 'Search and narrow down every listing.' },
   { id: 'tracker', label: 'Tracker', about: "The day's posts, and documents to fix.", admin: true },
   { id: 'assign', label: 'Assign', about: "Fill queues, or change one person's queue.", admin: true },
-  { id: 'interns', label: 'Agents', about: 'The week, Who posted?, and spot checks.', admin: true },
+  { id: 'interns', label: 'Agents', about: 'The week, and Who posted?', admin: true },
   { id: 'records', label: 'Records', about: 'Totals for any period.', admin: true },
   { id: 'settings', label: 'Settings', about: 'The team, the rules, reminders and the theme.', admin: true },
   { id: 'settings', label: 'Settings', about: 'Reminders and the theme.', agent: true },

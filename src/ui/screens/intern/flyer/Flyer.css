@@ -5,6 +5,21 @@
   max-height: calc(100% - var(--space-8) * 2);
 }
 
+/* No title on screen (by request, 9 Dec): the preview says what it is. Kept for screen readers. */
+.flyer .confirm__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* With the title out of the flow, the body and the buttons are the only rows. */
+.confirm.flyer[open] {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
 .flyer__body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
@@ -25,8 +40,15 @@
   background: var(--input-bg);
 }
 
+.flyer__top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: flex-end;
+  gap: var(--space-6);
+}
+
 .flyer__note {
-  align-self: flex-start;
   margin: 0;
 }
 
@@ -53,7 +75,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
 .flyer__pg {
@@ -75,13 +97,13 @@
   position: absolute;
   right: 2px;
   bottom: 2px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
   border-radius: var(--radius-pill);
   background: rgba(0, 0, 0, 0.78);
   color: #fff;
-  font: 700 10px/16px var(--heading-font);
+  font: 700 var(--text-caption)/20px var(--heading-font);
   text-align: center;
 }
 
@@ -116,27 +138,31 @@
 }
 
 /* Each step is its own box, numbered in the order to go through them. */
+/* Each step a plain section, a hairline between them (by request, 9 Dec): no box in a box. */
 .flyer__grp {
-  padding: var(--space-6);
-  border: var(--border-width) solid var(--border-soft);
-  border-radius: var(--radius-row);
-  background: var(--inset);
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-8) var(--space-2);
+}
+
+.flyer__grp:first-child {
+  padding-top: 0;
 }
 
 .flyer__grp + .flyer__grp {
-  margin-top: var(--space-5);
+  border-top: var(--border-width) solid var(--border-soft);
 }
 
 .flyer__step {
   flex: none;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
+  border: var(--border-width) solid var(--border);
   border-radius: var(--radius-pill);
-  background: var(--neutral-soft);
-  color: var(--text);
-  font: var(--weight-heading) var(--text-caption) / 1 var(--heading-font);
+  color: var(--text-label);
+  font: var(--weight-label) var(--text-caption) / 1 var(--heading-font);
 }
 
 /* Optional: a pill, so a step that can be skipped is seen to be. */
@@ -169,14 +195,14 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  margin: 0 0 var(--space-2);
+  margin: 0;
   font: var(--weight-heading) var(--text-body) / 1.3 var(--heading-font);
   color: var(--text);
 }
 
 .flyer__grp h3 small {
   margin-left: auto;
-  font: 400 var(--text-meta) / 1.3 var(--body-font);
+  font: 400 var(--text-caption) / 1.3 var(--body-font);
   color: var(--text-muted);
 }
 
@@ -261,11 +287,10 @@
 }
 
 .flyer__plan {
-  margin: var(--space-4) 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-input);
-  background: var(--neutral-bg);
-  font-size: var(--text-meta);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
 }
 
 .flyer__picks {
@@ -314,13 +339,13 @@
   position: absolute;
   left: 3px;
   top: 3px;
-  min-width: 17px;
-  height: 17px;
-  padding: 0 4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
   border-radius: var(--radius-pill);
   background: rgba(0, 0, 0, 0.75);
   color: #fff;
-  font: 800 10.5px/17px var(--heading-font);
+  font: 700 var(--text-caption)/20px var(--heading-font);
   text-align: center;
 }
 
@@ -333,14 +358,14 @@
   position: absolute;
   right: 3px;
   top: 3px;
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.75);
   color: #f2d377;
-  font-size: 11px;
+  font-size: var(--text-caption);
   line-height: 1;
   cursor: pointer;
   opacity: 0;
@@ -382,7 +407,7 @@
 
 .flyer__facts {
   display: grid;
-  gap: 2px;
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -431,17 +456,87 @@
 .flyer__k {
   display: block;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: var(--text-caption);
 }
 
 .flyer__sub {
   margin: var(--space-3) 0 2px var(--space-3);
-  font: 600 12.5px/1.3 var(--heading-font);
+  font: 600 var(--text-caption) / 1.3 var(--heading-font);
   color: var(--text-muted);
 }
 
 .flyer__safe {
   margin: 0 auto 0 0;
+}
+
+/* A thing to show, picked by selecting it (by request, 9 Dec): gold edge and wash when it's on. */
+.flyer__opt {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-4) var(--space-6);
+  border: var(--border-width) solid var(--border-soft);
+  border-radius: var(--radius-input);
+  background: var(--input-bg);
+  color: var(--text-label);
+  font: inherit;
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+  text-align: start;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.flyer__opt:hover {
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.flyer__opt.is-on {
+  border-color: var(--gold-edge);
+  background: var(--gold-soft);
+  color: var(--text);
+}
+
+.flyer__opt.is-on .flyer__v,
+.flyer__opt--short.is-on {
+  color: var(--gold);
+}
+
+.flyer__opt.is-off {
+  opacity: 0.55;
+}
+
+.flyer__opt--short {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  min-height: 38px;
+  padding-block: 0;
+  white-space: nowrap;
+}
+
+.flyer__place {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.flyer__place .flyer__in {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The choices still scroll, with the wheel or the keys, but no bar shows (by request, 9 Dec). */
+.flyer__panel,
+.flyer__stage,
+.flyer .m-dialog__body {
+  scrollbar-width: none;
+}
+
+.flyer__panel::-webkit-scrollbar,
+.flyer__stage::-webkit-scrollbar,
+.flyer .m-dialog__body::-webkit-scrollbar {
+  display: none;
 }
 
 /* The pages at full size, made into pictures: off screen, never seen. */
@@ -451,6 +546,31 @@
   top: 0;
   display: grid;
   gap: 20px;
+}
+
+/* Wide: the dialog never scrolls as a whole; the page and the choices each fit, the choices scroll
+   on their own (by request, 9 Dec: one scroll bar, nothing cut off). */
+@media (min-width: 1001px) {
+  .flyer .m-dialog__body {
+    display: flex;
+    overflow: hidden;
+  }
+
+  .flyer__body {
+    flex: 1 1 auto;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .flyer__stage {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .flyer__panel {
+    max-height: none;
+    min-height: 0;
+  }
 }
 
 @media (max-width: 1000px) {

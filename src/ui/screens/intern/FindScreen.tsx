@@ -4,19 +4,19 @@ import { canManage, type Property } from '@/core/types';
 import {
   Button,
   CategoryDot,
-  Chip,
   Icon,
   MenuButton,
   Notice,
-  PAGE_SIZE,
   Pagination,
-  Pill,
   SearchBox,
   Spinner,
   categoryLabel,
   usePaged,
   type CategoryKind,
 } from '../../components';
+
+/** Rows on a page: 9, so the list and its pages fit the window without scrolling (by request, 9 Dec). */
+const FIND_PAGE = 9;
 import {
   NO_FIND_FILTERS,
   manilaDate,
@@ -31,12 +31,10 @@ import {
   usePrefetch,
   useUser,
   type FindFilters,
-  type FindSort,
   type FromList,
 } from '../../state';
 import { placeWords } from '../manager/assignListing';
 import {
-  SORT_LABEL,
   dealWords,
   effectiveSort,
   filterCount,
@@ -46,7 +44,9 @@ import {
   sortNote,
   type ListingFacts,
 } from './findListing';
-import { count, shortDate } from './format';
+import { count, dayMonth, shortDate } from './format';
+import { Segmented } from '../manager/Segmented';
+import { QuickCopy } from './QuickCopy';
 import './FindScreen.css';
 
 const FROM_FIND: FromList = { section: 'find' };
@@ -68,8 +68,8 @@ const FIND_AHEAD_DELAY_MS = 600;
 
 /**
  * Find a listing among all of them, for interns and admins alike. The search
- * runs on every keystroke over the list in memory; the category chips and
- * the Filter menu narrow it, the Sort menu orders it, and it shows ten a
+ * runs on every keystroke over the list in memory; the Type menu (categories and
+ * Show only) narrows it, the Sort menu orders it, and it shows ten a
  * page. Each row says the one thing that matters before posting (Ready, In
  * cooldown until …, Sold, No separator, No document) and who has it. What
  * was shown is kept while a listing is open, and coming back lands on it.
@@ -105,7 +105,7 @@ export function FindScreen() {
   }, [list, posts.data, assignments.data, settings, today, user.name, manager]);
   const hasCreated = useMemo(() => (list ?? []).some((p) => Boolean(p.created)), [list]);
 
-  // The chips keep their places while you type: ordered by the whole list, counted by what is shown.
+  // The types keep their places while you type: ordered by the whole list, counted by what is shown.
   const kinds = useMemo(() => {
     const all = new Map<CategoryKind, number>();
     const labels = new Map<CategoryKind, string>();
@@ -133,14 +133,22 @@ export function FindScreen() {
       counts.set(f.kind, (counts.get(f.kind) ?? 0) + 1);
     }
     const inCategory = find.category ? filtered.filter((f) => f.kind === find.category) : filtered;
-    const sort = effectiveSort(find.sort, words, hasCreated);
-    return { all: filtered.length, counts, rows: sortFacts(inCategory, sort, words), sort };
+    // A-Z or Newest, searching or not (by request, 9 Dec): no Best match.
+    const sort = effectiveSort(find.sort === 'newest' ? 'newest' : 'name', words, hasCreated);
+    // Each "Show only" filter's count, on its own: how many of the words' listings in this type it keeps.
+    const filterCounts = new Map<keyof FindFilters, number>();
+    for (const p of matched) {
+      const f = facts.get(p.id);
+      if (!f || (find.category && f.kind !== find.category)) continue;
+      for (const { key } of FILTERS) if (passes(f, { ...NO_FIND_FILTERS, [key]: true })) filterCounts.set(key, (filterCounts.get(key) ?? 0) + 1);
+    }
+    return { all: filtered.length, counts, filterCounts, rows: sortFacts(inCategory, sort, words), sort };
   };
   // resultsFor reads exactly these.
   const results = useMemo(() => resultsFor(query), [list, directory, facts, query, find.filters, find.category, find.sort, hasCreated]);
 
   const resetKey = [query.trim(), find.category, filterKey(find.filters), find.sort].join('|');
-  const paged = usePaged(results.rows, PAGE_SIZE, resetKey, {
+  const paged = usePaged(results.rows, FIND_PAGE, resetKey, {
     page: find.page,
     onPageChange: (page) => setFind({ page }),
   });
@@ -259,7 +267,6 @@ export function FindScreen() {
     fetchedAt === null ? '' : manilaDate(fetchedAt) === today ? manilaTime(fetchedAt) : `${shortDate(manilaDate(fetchedAt))}, ${manilaTime(fetchedAt)}`;
 
   const sort = results.sort;
-  const sortChoices: readonly FindSort[] = [...(query.trim() ? (['best'] as const) : []), 'name', ...(hasCreated ? (['newest'] as const) : []), 'posted'];
   const filtersOn = filterCount(find.filters);
   const showCategory = find.category === '';
 
@@ -295,71 +302,80 @@ export function FindScreen() {
             </kbd>
           </div>
           <div className="find__tools">
-            <MenuButton label="Sort" text={SORT_LABEL[sort]} leading={<SortIcon />} className="find__sort">
+            <div data-tour="find-chips" className="find__type-slot">
+            <MenuButton
+              label="Type"
+              text={find.category === '' ? undefined : kinds.find((k) => k.kind === find.category)?.label}
+              leading={find.category === '' ? undefined : <CategoryDot kind={find.category as CategoryKind} />}
+              count={filtersOn}
+              className={`find__type${find.category === '' && filtersOn === 0 ? '' : ' find__type--on'}`}
+            >
               {(close) => (
-                <fieldset className="menu__group">
-                  <legend className="visually-hidden">Sort</legend>
-                  {sortChoices.map((choice) => (
-                    <label key={choice} className="menu__check">
-                      <input
-                        type="radio"
-                        name="find-sort"
-                        checked={sort === choice}
-                        onChange={() => change({ sort: choice })}
-                        // A pointer's pick closes the menu; the arrow keys only move the choice, so it stays open.
-                        onClick={(event) => {
-                          if (event.detail > 0) close();
-                        }}
-                      />
-                      <span>{SORT_LABEL[choice]}</span>
-                    </label>
-                  ))}
-                </fieldset>
+                <>
+                  <div className="find__type-list" role="group" aria-label="Type">
+                    {([{ kind: '' as const, label: 'All' }, ...kinds] as const).map(({ kind, label }) => {
+                      const n = kind === '' ? results.all : (results.counts.get(kind) ?? 0);
+                      const on = find.category === kind;
+                      return (
+                        <button
+                          key={kind || 'all'}
+                          type="button"
+                          className={`menu__item find__type-item${on ? ' find__type-item--on' : ''}${n === 0 ? ' find__type-item--none' : ''}`}
+                          aria-pressed={on}
+                          onClick={() => {
+                            change({ category: kind });
+                            close();
+                          }}
+                        >
+                          <span className="find__type-dot" aria-hidden="true">
+                            {kind === '' ? null : <CategoryDot kind={kind} />}
+                          </span>
+                          <span className="find__type-name">{label}</span>
+                          <span className="find__type-n tabular">{list ? n : ''}</span>
+                          <span className="find__type-check" aria-hidden="true">
+                            {on ? <Icon name="check" size={16} /> : null}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <fieldset className="menu__group find__show">
+                    <legend className="find__show-head">Show only</legend>
+                    {FILTERS.map(({ key, label }) => (
+                      <label key={key} className="menu__check find__show-item">
+                        <input
+                          type="checkbox"
+                          checked={find.filters[key]}
+                          onChange={(event) => change({ filters: { ...find.filters, [key]: event.target.checked } })}
+                        />
+                        <span className="find__type-name">{label}</span>
+                        <span className="find__type-n tabular">{list ? (results.filterCounts.get(key) ?? 0) : ''}</span>
+                      </label>
+                    ))}
+                    {filtersOn > 0 ? (
+                      <button type="button" className="menu__item find__show-clear" onClick={() => change({ filters: NO_FIND_FILTERS })}>
+                        Clear filters
+                      </button>
+                    ) : null}
+                  </fieldset>
+                </>
               )}
             </MenuButton>
+            </div>
+            {hasCreated ? (
+              // The order, as one small switch (by request, 9 Dec): A-Z or newest added.
+              <Segmented<'name' | 'newest'>
+                label="Order"
+                className="find__order"
+                options={['name', 'newest']}
+                value={sort === 'newest' ? 'newest' : 'name'}
+                labelOf={(o) => (o === 'newest' ? 'Newest' : 'A–Z')}
+                onChange={(o) => change({ sort: o })}
+              />
+            ) : null}
           </div>
         </div>
       </header>
-
-      <div className="find__bar">
-        <div data-tour="find-chips" className="find__chips" role="group" aria-label="Category">
-          <Chip selected={find.category === ''} count={list ? results.all : undefined} onSelectedChange={() => change({ category: '' })}>
-            All
-          </Chip>
-          {kinds.map(({ kind, label }) => (
-            <Chip
-              key={kind}
-              selected={find.category === kind}
-              leading={<CategoryDot kind={kind} />}
-              count={results.counts.get(kind) ?? 0}
-              onSelectedChange={(on) => change({ category: on ? kind : '' })}
-            >
-              {label}
-            </Chip>
-          ))}
-        </div>
-        <div className="find__filters" role="group" aria-label="Show only">
-          <span className="find__filters-label" aria-hidden="true">
-            Show only
-          </span>
-          {FILTERS.map(({ key, label }, i) => (
-            <Chip
-              key={key}
-              // Sale or lease, then what a listing is ready for: a gap sets the two apart.
-              className={i === 2 ? 'find__filters-next' : undefined}
-              selected={find.filters[key]}
-              onSelectedChange={(on) => change({ filters: { ...find.filters, [key]: on } })}
-            >
-              {label}
-            </Chip>
-          ))}
-          {filtersOn > 0 ? (
-            <Button variant="link" size="small" onClick={() => change({ filters: NO_FIND_FILTERS })}>
-              Clear
-            </Button>
-          ) : null}
-        </div>
-      </div>
 
       <p className="visually-hidden" role="status">
         {announcement}
@@ -412,6 +428,7 @@ export function FindScreen() {
                   facts={f}
                   showCategory={showCategory}
                   note={sortNote(f, sort, today)}
+                  today={today}
                   onOpen={() => setFind({ opened: f.property.id })}
                 />
               ))}
@@ -428,23 +445,26 @@ function filterKey(filters: FindFilters): string {
   return (Object.keys(NO_FIND_FILTERS) as (keyof FindFilters)[]).map((k) => (filters[k] ? '1' : '0')).join('');
 }
 
-/** One listing: name; category, place, deal; its status and who has it; its photos. The whole row opens it. */
+/** One listing: name; category, place, deal; when it was added. The whole row opens it. */
 function ResultRow({
   facts,
   showCategory,
   note,
+  today,
   onOpen,
 }: {
   readonly facts: ListingFacts;
   readonly showCategory: boolean;
   readonly note: string;
+  readonly today: string;
   readonly onOpen: () => void;
 }) {
-  const { property: p, status, known, holder } = facts;
+  // The list is the name and when it was added (by request, 9 Dec): its status, who has it
+  // and its photos are on the listing's own page.
+  const { property: p } = facts;
   const place = placeWords(p);
   const deal = dealWords(facts.deal);
-  // "Ready" waits for the posts: until then the cooldown is unknown.
-  const pill = known || status.kind !== 'ready';
+  const extra = note;
   return (
     <li className="find-row">
       <Link className="find-row__link" to={paths.property(p.id)} state={FROM_FIND} data-id={p.id} onClick={onOpen}>
@@ -457,23 +477,23 @@ function ResultRow({
             </span>
             {place ? <span className="find-row__part">{place}</span> : null}
             {deal ? <span className="find-row__part">{deal}</span> : null}
-            {note ? <span className="find-row__part find-row__note">{note}</span> : null}
+            {extra ? <span className="find-row__part find-row__note">{extra}</span> : null}
           </span>
         </span>
-        <span className="find-row__state">
-          {pill ? (
-            <Pill tone={status.tone} dot>
-              {status.text}
-            </Pill>
-          ) : null}
-          {holder ? <span className="find-row__holder">{holder}</span> : null}
-        </span>
-        <span className={p.photoCount === 0 ? 'find-row__photos find-row__photos--none' : 'find-row__photos'}>
-          {p.photoCount === 0 ? 'No photos' : count(p.photoCount, 'photo', 'photos')}
+        {/* When it was added (by request, 9 Dec). */}
+        <span className={p.created ? 'find-row__added' : 'find-row__added find-row__added--none'}>
+          {p.created ? `Added ${addedOn(p.created, today)}` : 'Added –'}
         </span>
       </Link>
+      {/* Copy the text, then the rest of the post, without opening it (by request, 9 Dec). */}
+      <QuickCopy property={p} from={FROM_FIND} />
     </li>
   );
+}
+
+/** "Jan 5", with the year when it isn't this one: "Jan 5, 2025". */
+function addedOn(date: string, today: string): string {
+  return date.slice(0, 4) === today.slice(0, 4) ? dayMonth(date) : `${dayMonth(date)}, ${date.slice(0, 4)}`;
 }
 
 /** "Updated 10:42 · Refresh", small, in the header: the list's age is a footnote, not news. */
@@ -534,16 +554,13 @@ function Skeleton() {
         Loading the listings…
       </p>
       <ul className="find-list find-list--loading" aria-hidden="true">
-        {Array.from({ length: PAGE_SIZE }, (_, i) => (
+        {Array.from({ length: FIND_PAGE }, (_, i) => (
           <li key={i} className="find-row find-row--skeleton">
             <span className="find-row__main">
               <span className="skeleton skeleton--name" style={{ inlineSize: `${46 + ((i * 17) % 30)}%` }} />
               <span className="skeleton skeleton--meta" style={{ inlineSize: `${30 + ((i * 11) % 22)}%` }} />
             </span>
-            <span className="find-row__state">
-              <span className="skeleton skeleton--pill" />
-            </span>
-            <span className="find-row__photos">
+            <span className="find-row__added">
               <span className="skeleton skeleton--photos" />
             </span>
           </li>
@@ -553,14 +570,6 @@ function Skeleton() {
   );
 }
 
-/** Two arrows, up and down: "sort". Decorative; the button's words name it. */
-function SortIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <path d="M8 5v14M4.5 8.5 8 5l3.5 3.5M16 19V5M12.5 15.5 16 19l3.5-3.5" />
-    </svg>
-  );
-}
 
 /** The value once it has stopped changing for a moment: for a live region, so a screen reader hears the result, not every keystroke. */
 function useSettled(value: string, ms = 600): string {
@@ -571,4 +580,3 @@ function useSettled(value: string, ms = 600): string {
   }, [value, ms]);
   return settled;
 }
-

@@ -70,11 +70,19 @@ const withClaude = (words: Words) => {
 /** A function's refusal, as Firebase's SDK throws it. */
 const refused = (code: string, message: string) => Object.assign(new Error(message), { code: `functions/${code}` });
 
-/** The option shown in a page's dropdown: "Role", "Post". */
+/** The option shown in a page's dropdown: "Post", "Caption". Its label is hidden, but still names it. */
 const chosen = (label: string) => {
   const select = screen.getByRole('combobox', { name: label }) as HTMLSelectElement;
   return select.selectedOptions[0]?.textContent;
 };
+
+/** Hiring's role tiles, under the posting text: a button for each role, titled with the role's name. */
+const roleTiles = () => within(screen.getByRole('region', { name: 'Role' })).getAllByRole('button');
+const roleTile = (title: string) => within(screen.getByRole('region', { name: 'Role' })).getByTitle(title);
+const chosenRole = () => roleTiles().find((b) => b.getAttribute('aria-pressed') === 'true')?.title;
+
+/** Make it new: its buttons only (a design is called "Quote" too). */
+const mix = () => within(screen.getByRole('region', { name: 'Make it new' }));
 
 describe('Marketing', () => {
   it('is one sidebar item with three places to make posts', async () => {
@@ -97,12 +105,13 @@ describe('Hiring', () => {
   it("shows an agent each role's post as it ships, with no Edit", async () => {
     renderApp({ platform: fakeServer(), path: paths.hiring });
     expect(await screen.findByRole('heading', { name: 'Hiring', level: 1 })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Edit the post' })).toBeNull();
-    expect(chosen('Role')).toBe('Marketing Interns');
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(chosenRole()).toBe('Marketing Interns');
     expect(text().startsWith('LAUNCH YOUR MARKETING CAREER WITH US!')).toBe(true);
     expect(text()).toContain('Send your resume to hrjheane@gmail.com');
 
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Role' }), 'IT Interns');
+    await userEvent.click(roleTile('IT Interns'));
+    expect(chosenRole()).toBe('IT Interns');
     expect(text().startsWith('LEVEL UP YOUR TECH CAREER WITH US!')).toBe(true);
     // IT's own posters, and the one with all three roles.
     const designs = within(screen.getByRole('group', { name: 'Choose a design' })).getAllByRole('button');
@@ -118,20 +127,25 @@ describe('Hiring', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Copy' }));
     await waitFor(() => expect(platform.copied).toEqual([said]));
     expect(await screen.findByText('Copied. Paste it into your post, then copy the picture.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Copied' })).toBeTruthy();
 
-    await userEvent.click(screen.getByRole('checkbox', { name: 'End with hashtags' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Add hashtags' }));
     expect(text()).toContain('#WeAreHiring #Internship #MarketingIntern');
+    // The hashtags show in gold; the text to copy is the same.
+    expect(document.querySelector('.mk-text__body .mk-tag')?.textContent).toMatch(/^#/);
+    // A changed text has not been copied yet.
     expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy();
   });
 
   it('lets an admin edit a role once: the text and the posters follow, and this PC keeps it', async () => {
     renderApp({ platform: fakeServer(), user: manager, path: paths.hiring });
-    await userEvent.click(await screen.findByRole('button', { name: 'Edit the post' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    expect(screen.getByRole('button', { name: 'Done' }).getAttribute('aria-expanded')).toBe('true');
     const editor = screen.getByRole('region', { name: 'Edit the post' });
     fireEvent.change(within(editor).getByLabelText('Role on the posters'), { target: { value: 'Design Interns' } });
     fireEvent.change(within(editor).getByLabelText('Headline'), { target: { value: 'Design with us!' } });
     expect(text().startsWith('DESIGN WITH US!')).toBe(true);
-    expect(screen.getByRole('option', { name: 'Design Interns' })).toBeTruthy();
+    expect(roleTile('Design Interns').getAttribute('aria-pressed')).toBe('true');
     expect(stage().textContent).toMatch(/Design/);
     expect(JSON.parse(localStorage.getItem('postit.hiring')!).roles.marketing.title).toBe('Design Interns');
 
@@ -142,7 +156,8 @@ describe('Hiring', () => {
   it("never shows an agent what an admin changed on this PC", async () => {
     localStorage.setItem('postit.hiring', JSON.stringify({ roles: { marketing: { title: 'Changed', headline: 'Changed' } } }));
     renderApp({ platform: fakeServer(), path: paths.hiring });
-    expect(await screen.findByRole('option', { name: 'Marketing Interns' })).toBeTruthy();
+    await screen.findByRole('heading', { name: 'Hiring', level: 1 });
+    expect(roleTile('Marketing Interns')).toBeTruthy();
     expect(text().startsWith('LAUNCH YOUR MARKETING CAREER WITH US!')).toBe(true);
   });
 
@@ -152,7 +167,7 @@ describe('Hiring', () => {
     await screen.findByRole('heading', { name: 'Hiring', level: 1 });
     await userEvent.click(screen.getByRole('button', { name: 'Copy image' }));
     await waitFor(() => expect(platform.copiedImages).toHaveLength(1));
-    await userEvent.click(screen.getByRole('button', { name: 'Save PNG' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(platform.imageSaves).toHaveLength(1));
     expect(platform.imageSaves[0]!.property).toBe('Hiring');
     expect(platform.imageSaves[0]!.images[0]!.name).toMatch(/^Hiring – Marketing Interns – .+\.png$/);
@@ -168,7 +183,8 @@ describe('Company', () => {
     renderApp({ platform, path: paths.company });
     expect(await screen.findByRole('heading', { name: 'Company', level: 1 })).toBeTruthy();
     expect(text().startsWith('Every listing is someone’s next address. 🏡')).toBe(true);
-    await userEvent.click(screen.getByRole('button', { name: 'Short' }));
+    expect(chosen('Caption')).toBe('Story');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Caption' }), 'Short');
     expect(text()).toContain('Yours could be one message away.');
     await userEvent.click(screen.getByRole('button', { name: 'Copy' }));
     await waitFor(() => expect(platform.copied).toEqual([text()]));
@@ -183,42 +199,42 @@ describe('Company', () => {
     const chosen = () => dots().findIndex((d) => d.getAttribute('aria-pressed') === 'true');
     const count = () => document.querySelector('.mk-nav__count')!.textContent;
     expect(chosen()).toBe(0);
-    expect(count()).toBe('1 of 4');
+    expect(count()).toBe('1 / 4');
     const name = (i: number) => dots()[i]!.getAttribute('aria-label')!;
 
     await userEvent.click(screen.getByRole('button', { name: 'Next design' }));
     expect(chosen()).toBe(1);
     expect(document.querySelector('.mk-bar b')!.textContent).toBe(name(1));
     await userEvent.keyboard('{ArrowRight}');
-    expect(count()).toBe('3 of 4');
+    expect(count()).toBe('3 / 4');
     await userEvent.keyboard('{ArrowLeft}');
     expect(chosen()).toBe(1);
     await userEvent.click(dots()[0]!);
     // It goes round: before the first is the last.
     await userEvent.click(screen.getByRole('button', { name: 'Previous design' }));
-    expect(count()).toBe('4 of 4');
+    expect(count()).toBe('4 / 4');
 
     // The post dropdown keeps its own arrow keys.
     screen.getByRole('combobox', { name: 'Post' }).focus();
     await userEvent.keyboard('{ArrowRight}');
-    expect(count()).toBe('4 of 4');
+    expect(count()).toBe('4 / 4');
   });
 
   it('keeps the carousel to the size picked, on a design of that size', async () => {
     renderApp({ platform: fakeServer(), path: paths.company });
     await screen.findByRole('heading', { name: 'Company', level: 1 });
-    await userEvent.click(within(screen.getByRole('group', { name: 'Show' })).getByRole('button', { name: 'Story' }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Show' }), 'Story');
     const dots = within(screen.getByRole('group', { name: 'Choose a design' })).getAllByRole('button');
     expect(dots.length).toBeLessThan(4);
     expect(dots[0]!.getAttribute('aria-pressed')).toBe('true');
-    expect(document.querySelector('.mk-bar')!.textContent).toContain('Story');
+    expect(document.querySelector('.mk-bar p')!.textContent).toContain('Story');
   });
 
   it("asks Claude for a new quote that isn't in use, and the posters and captions take it; Undo puts it back", async () => {
     const { firebase, platform } = withClaude(async () => QUOTE);
     renderApp({ platform, path: paths.company });
     await screen.findByRole('heading', { name: 'Company', level: 1 });
-    await userEvent.click(screen.getByRole('button', { name: 'New quote' }));
+    await userEvent.click(mix().getByRole('button', { name: 'Quote' }));
     expect(await screen.findByText('New quote. The posters and captions use it now.')).toBeTruthy();
     expect(firebase.sent[0]!.kind).toBe('quote');
     expect(firebase.sent[0]!.avoid).toContain('Every listing is someone’s next address.');
@@ -226,9 +242,9 @@ describe('Company', () => {
     expect(stage().textContent).toContain('fresh start');
     expect(chosen('Post')).toBe('Fresh start');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await userEvent.click(mix().getByRole('button', { name: 'Undo' }));
     expect(text().startsWith('Every listing is someone’s next address. 🏡')).toBe(true);
-    expect((screen.getByRole('button', { name: 'Undo' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((mix().getByRole('button', { name: 'Undo' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("asks Claude for a new caption in the style shown, for the post's quote", async () => {
@@ -236,8 +252,8 @@ describe('Company', () => {
     const { firebase, platform } = withClaude(async () => ({ text: written }));
     renderApp({ platform, path: paths.company });
     await screen.findByRole('heading', { name: 'Company', level: 1 });
-    await userEvent.click(screen.getByRole('button', { name: 'Short' }));
-    await userEvent.click(screen.getByRole('button', { name: 'New caption' }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Caption' }), 'Short');
+    await userEvent.click(mix().getByRole('button', { name: 'Caption' }));
     expect(await screen.findByText('New Short caption.')).toBeTruthy();
     expect(firebase.sent).toEqual([{ kind: 'caption', style: 'short', headline: 'Every listing is someone’s next address.', sub: 'Post it like it matters. To someone, it does.', emoji: '🏡' }]);
     expect(text()).toBe(written);
@@ -250,7 +266,7 @@ describe('Company', () => {
     renderApp({ platform, path: paths.company });
     await screen.findByRole('heading', { name: 'Company', level: 1 });
     const before = text();
-    await userEvent.click(screen.getByRole('button', { name: 'New quote' }));
+    await userEvent.click(mix().getByRole('button', { name: 'Quote' }));
     expect(await screen.findByText("This month's Claude budget is used up. These words are from the list instead.")).toBeTruthy();
     expect(text()).not.toBe(before);
     expect(text().startsWith('Every listing is someone’s next address.')).toBe(false);
@@ -260,14 +276,14 @@ describe('Company', () => {
     const { platform } = withClaude(async () => QUOTE);
     const first = renderApp({ platform, path: paths.company });
     await screen.findByRole('heading', { name: 'Company', level: 1 });
-    expect(screen.queryByRole('button', { name: 'Edit the post' })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'New photo' }));
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    await userEvent.click(mix().getByRole('button', { name: 'Photo' }));
     const photo = JSON.parse(localStorage.getItem('postit.company')!).posts[0].photo as string;
     expect(photo).not.toBe('coworking-wide');
     first.unmount();
 
     renderApp({ platform: fakeServer(), user: manager, path: paths.company });
-    await userEvent.click(await screen.findByRole('button', { name: 'Edit the post' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     const editor = screen.getByRole('region', { name: 'Edit the post' });
     expect(within(editor).getByRole('button', { name: photo.replace(/-/g, ' ') }).getAttribute('aria-pressed')).toBe('true');
     fireEvent.change(within(editor).getByLabelText('Line under it'), { target: { value: 'A new line.' } });

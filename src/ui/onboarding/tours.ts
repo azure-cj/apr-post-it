@@ -99,7 +99,7 @@ const WELCOME_ADMIN: Tour = {
     {
       target: 'nav-records',
       title: 'Records',
-      body: "Every post over any period. Under Agents: each agent's week, anything that needs you, and spot checks.",
+      body: "Every post over any period. Missed lists what wasn't shared, with Requeue. Under Agents: each agent's week and anything that needs you.",
     },
     {
       target: 'nav-queue',
@@ -129,12 +129,12 @@ const LISTING: Tour = {
     {
       target: 'listing-text',
       title: 'Copy the caption',
-      body: 'Owner details and commission are already left out. Press Copy, then paste into Facebook. Tick End with a call to action to add a viewing line.',
+      body: 'Owner details and commission are already left out. Press Copy, then paste into Facebook. Select Add a closing line to add a viewing line.',
     },
     {
       target: 'listing-photos',
       title: 'Photos, flyer and poster',
-      body: 'Press Open photos and add them to your post. Make a flyer turns them into a flyer or a poster, posted first.',
+      body: 'Click the photos, then press Copy and paste each into your post. Make a flyer turns them into a flyer or a poster, posted first.',
       optional: true,
     },
     {
@@ -180,7 +180,7 @@ const PASTE: Tour = {
     {
       target: 'paste-use',
       title: 'Use this text',
-      body: 'Press Use this text. Look over the marked lines, tick I checked it, then press Copy.',
+      body: 'Press Use this text. Look over the marked lines, select I checked it, then press Copy.',
     },
   ],
 };
@@ -223,7 +223,7 @@ const FIND: Tour = {
     {
       target: 'find-chips',
       title: 'Narrow it down',
-      body: 'Pick a category, or use Show only below it.',
+      body: 'Open Type to pick a category, or select Show only.',
     },
     {
       target: 'find-results',
@@ -275,7 +275,7 @@ const ASSIGN: Tour = {
       route: '/assign',
       target: 'assign-fill',
       title: 'Fill queues',
-      body: 'Give everyone a week of listings at once: pick the week and deadline, press Preview, then Save all. Highlighted listings go first.',
+      body: 'Press Select, then select the box at the top right of each agent to fill, or select one and then Select all. Press Fill queues, set the posts each (20 to 30) and whether to keep existing queues, then confirm. Highlighted listings go first.',
     },
     {
       target: 'assign-people',
@@ -285,8 +285,8 @@ const ASSIGN: Tour = {
     },
     {
       target: 'assign-save',
-      title: 'Save queue',
-      body: 'Nothing changes for the agent until you press Save queue.',
+      title: 'Saved on its own',
+      body: 'Each change saves itself a moment later. The check beside Queue means it is saved.',
       optional: true,
     },
   ],
@@ -311,7 +311,7 @@ const INTERNS: Tour = {
     {
       target: 'interns-list',
       title: 'Each agent',
-      body: 'Click an agent for their queue and waiting posts. Spot check there: open each post, then press Verified, Not found or Wrong listing.',
+      body: "Who is posting, and how far through their queue they are.",
       optional: true,
     },
   ],
@@ -330,7 +330,7 @@ const RECORDS: Tour = {
     {
       target: 'records-tiles',
       title: 'Totals, chart and breakdown',
-      body: 'Each total is compared with the period before. Below: posts over time, then By agent or By category.',
+      body: 'Each total is compared with the period before. Below: posts over time, then See all for each agent and category.',
       optional: true,
     },
   ],
@@ -451,7 +451,7 @@ const ADMIN_TASKS: readonly Task[] = [
       route: '/assign',
       target: 'assign-fill',
       title: 'Fill queues',
-      body: 'Press Fill queues to give every agent a week of listings at once. Check the preview, then save.',
+      body: 'Press Select, select the agents to fill (or one, then Select all) and press Fill queues. Check the preview, then confirm.',
     },
   },
   {
@@ -459,12 +459,6 @@ const ADMIN_TASKS: readonly Task[] = [
     label: 'Highlight a listing',
     why: 'It tops every queue until you take it off.',
     hint: { route: '/find', target: 'nav-find', title: 'Highlight a listing', body: 'Find the listing, open it, and press Highlight on its page.' },
-  },
-  {
-    id: 'spot-check',
-    label: 'Spot check a post',
-    why: "Make sure what's logged is really on Facebook.",
-    hint: { route: '/interns', target: 'interns-spot', title: 'Spot check', body: 'Open a post on Facebook, then say what you found.' },
   },
 ];
 

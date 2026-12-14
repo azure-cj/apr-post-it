@@ -15,12 +15,12 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Chip, Notice, categoryKind } from '../../../components';
+import { Button, Icon, Notice, categoryKind } from '../../../components';
 import type { Photo, Property, PropertyDetail } from '@/core/types';
 import { paths, sentenceOf, useApp, useDirectoryList, useNotify, usePrefetch } from '../../../state';
 import { dealOf, dealWords } from '../../intern/findListing';
 import { photoUrl } from '../shared';
-import { BackToMarketing, PhotoPicker, PickMenu, Posters, PostingText, Sparkle, useFill, type Art } from '../parts';
+import { BackToMarketing, PhotoPicker, PickMenu, Posters, PostingText, SmallSelect, Sparkle, useFill, type Art } from '../parts';
 import { COMPANY_DESIGNS, plain } from '../company/designs';
 import { withQuote } from '../company/ideas';
 import { CAPTION_STYLES, COMPANY_EMAIL, type CaptionStyle, type CompanyPost } from '../company/posts';
@@ -321,65 +321,67 @@ export function ShowcaseScreen() {
     <div className="page mk">
       <BackToMarketing />
       <header className="page-header mk__header">
-        <div className="mk__title">
-          <h1 className="page-header__title" tabIndex={-1}>
-            Property showcase
-          </h1>
-          <p className="page-header__description">A post for each kind of property, made from a real listing. Copy the text, then the picture.</p>
-        </div>
+        <h1 className="page-header__title" tabIndex={-1}>
+          Property showcase
+        </h1>
+        <span className="mk__tools">
+          <PickMenu label="Kind" active={kind} onPick={(k) => setKind(k as ShowcaseKind)} choices={SHOWCASE_TYPES.map((t) => ({ key: t.kind, label: t.label }))} />
+        </span>
       </header>
-
-      <PickMenu label="Kind of property" active={kind} onPick={(k) => setKind(k as ShowcaseKind)} choices={SHOWCASE_TYPES.map((t) => ({ key: t.kind, label: t.label }))} />
 
       <div className="mk__body" ref={body}>
         <div className="mk__main">
           {virtual ? (
             <section className="card card--tight mk-source" aria-labelledby="sc-source-title" data-tour="sc-source">
-              <h2 id="sc-source-title" className="section-title">
+              <h2 id="sc-source-title" className="visually-hidden">
                 The office
               </h2>
               <PhotoPicker value={post.photo} onChange={(id) => change('virtual', (p) => ({ ...p, photo: id }))} />
-              <p className="mk-muted">
-                The plans, prices and the twelve ready-made designs are on the offer's own page.{' '}
-                <Link to={paths.virtualOffice}>Open the Virtual office offer</Link>
-              </p>
+              <Link className="mk-link" to={paths.virtualOffice} title="Plans, prices and its twelve ready-made designs">
+                Open the Virtual office offer
+              </Link>
             </section>
           ) : (
             <section className="card card--tight mk-source" aria-labelledby="sc-source-title" data-tour="sc-source">
-              <h2 id="sc-source-title" className="section-title">
-                From a listing
+              <h2 id="sc-source-title" className="visually-hidden">
+                Listing
               </h2>
               {list === null ? (
                 <p className="mk-muted" role="status">
                   Reading the listings…
                 </p>
               ) : listings.length === 0 ? (
-                <p className="mk-muted">No {type.label.toLowerCase()} listing has photos yet. The posters use an office photo for now.</p>
+                <p className="mk-muted">No {type.label.toLowerCase()} listing with photos yet. An office photo stands in.</p>
               ) : (
                 <>
-                  <label className="field">
-                    <span className="field__label">Listing</span>
-                    <select className="field__input mk-select" value={listing?.id ?? ''} onChange={(e) => chooseListing(e.target.value)}>
+                  {/* The hint is a tooltip now (by request, 9 Dec: less text). */}
+                  <div className="mk-source__pick">
+                    <select
+                      className="field__input mk-select"
+                      aria-label="Listing"
+                      title={`${listings.length} with photos. Its name never goes in the post.`}
+                      value={listing?.id ?? ''}
+                      onChange={(e) => chooseListing(e.target.value)}
+                    >
                       {listings.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.name}
                         </option>
                       ))}
                     </select>
-                    <span className="field__hint">
-                      {warehouse
-                        ? `Picked at random from ${listings.length === 1 ? 'the one' : `${listings.length}`}${listings.some((p) => areaOf(p.size) !== null) ? ' big' : ''} ${listings.length === 1 ? 'warehouse' : 'warehouses'} with photos.`
-                        : `${listings.length === 1 ? 'The one' : `${listings.length}`} ${type.label.toLowerCase()} ${listings.length === 1 ? 'listing' : 'listings'} with photos.`}{' '}
-                      Its name never goes in the post.
-                    </span>
-                  </label>
-                  {warehouse && listings.length > 1 ? (
-                    <Button size="small" onClick={() => anotherWarehouse(listing?.id)}>
-                      Another warehouse
-                    </Button>
-                  ) : null}
+                    {warehouse && listings.length > 1 ? (
+                      <Button size="small" icon={<Icon name="refresh" size={16} />} title="Another warehouse, picked at random" onClick={() => anotherWarehouse(listing?.id)}>
+                        Another
+                      </Button>
+                    ) : null}
+                    {listing ? (
+                      <Link className="mk-source__open" to={paths.property(listing.id)} aria-label="Open the listing" title="Open the listing">
+                        <Icon name="link" size={16} />
+                      </Link>
+                    ) : null}
+                  </div>
                   <fieldset className="mk-choice">
-                    <legend className="field__label">Photo</legend>
+                    <legend className="visually-hidden">Photo</legend>
                     {detail.status === 'failed' ? (
                       <Notice tone="warn" title="No photos">
                         {detail.error}
@@ -404,15 +406,10 @@ export function ShowcaseScreen() {
                       </div>
                     )}
                   </fieldset>
-                  <label className="mk-check">
+                  <label className="mk-check" title="Where, how big, and sale or lease">
                     <input type="checkbox" checked={data.details} onChange={(e) => setData((d) => ({ ...d, details: e.target.checked }))} />
-                    Add where, how big and sale or lease to the text
+                    Add the details
                   </label>
-                  {listing ? (
-                    <Link className="mk-link" to={paths.property(listing.id)}>
-                      Open the listing
-                    </Link>
-                  ) : null}
                 </>
               )}
             </section>
@@ -422,48 +419,42 @@ export function ShowcaseScreen() {
             text={text}
             ready={`${styleInfo.hint} Ready to copy.`}
             tour="mk-text"
-            above={
-              <div className="mk-styles" role="group" aria-label="Caption">
-                {CAPTION_STYLES.map((c) => (
-                  <Chip key={c.key} selected={style === c.key} onSelectedChange={() => setStyle(c.key)}>
-                    {c.label}
-                  </Chip>
-                ))}
-              </div>
-            }
+            tools={<SmallSelect label="Caption" value={style} options={CAPTION_STYLES} onChange={setStyle} />}
           />
 
           <section className="card card--tight mk-mix" aria-labelledby="sc-mix-title" data-tour="mk-mix">
-            <div className="mk-text__head">
-              <h2 id="sc-mix-title" className="section-title">
-                Make it new
-              </h2>
-              <Button variant="link" disabled={!before[kind] || writing !== null} onClick={undo}>
+            <h2 id="sc-mix-title" className="visually-hidden">
+              Make it new
+            </h2>
+            {/* No title, just the buttons in an even grid: new parts on top, Undo and Shuffle all under them (by request, 9 Dec). */}
+            <div className="mk-mix__grid mk-mix__grid--2">
+              <Button
+                size="small"
+                icon={<Sparkle />}
+                title={`A new quote. Now: ${plain(post.headline)}`}
+                busy={writing === 'quote'}
+                disabled={writing !== null && writing !== 'quote'}
+                onClick={() => void quoteSwap()}
+              >
+                {writing === 'quote' ? 'Writing…' : 'Quote'}
+              </Button>
+              <Button
+                size="small"
+                icon={<Sparkle />}
+                title={`A new ${styleInfo.label.toLowerCase()} caption. Now: ${firstLine}`}
+                busy={writing === 'caption'}
+                disabled={writing !== null && writing !== 'caption'}
+                onClick={() => void captionSwap()}
+              >
+                {writing === 'caption' ? 'Writing…' : 'Caption'}
+              </Button>
+              <Button size="small" className="mk-mix__undo" icon={<Icon name="undo" size={16} />} disabled={!before[kind] || writing !== null} onClick={undo}>
                 Undo
               </Button>
-            </div>
-            <p className="mk-muted">Claude writes new words for a {type.label.toLowerCase()} post. The listing's details stay as they are.</p>
-            <div className="mk-mix__row">
-              <div className="mk-mix__what">
-                <span>Quote</span>
-                <b>{plain(post.headline)}</b>
-              </div>
-              <Button size="small" icon={<Sparkle />} busy={writing === 'quote'} disabled={writing !== null && writing !== 'quote'} onClick={() => void quoteSwap()}>
-                {writing === 'quote' ? 'Writing…' : 'New quote'}
+              <Button size="small" className="mk-mix__shuffle" icon={<Sparkle />} busy={writing === 'all'} disabled={writing !== null && writing !== 'all'} onClick={() => void shuffle()}>
+                {writing === 'all' ? 'Writing…' : 'Shuffle all'}
               </Button>
             </div>
-            <div className="mk-mix__row">
-              <div className="mk-mix__what">
-                <span>Caption, {styleInfo.label}</span>
-                <b>{firstLine}</b>
-              </div>
-              <Button size="small" icon={<Sparkle />} busy={writing === 'caption'} disabled={writing !== null && writing !== 'caption'} onClick={() => void captionSwap()}>
-                {writing === 'caption' ? 'Writing…' : 'New caption'}
-              </Button>
-            </div>
-            <Button variant="primary" icon={<Sparkle />} busy={writing === 'all'} disabled={writing !== null && writing !== 'all'} onClick={() => void shuffle()}>
-              {writing === 'all' ? 'Writing…' : 'Shuffle all'}
-            </Button>
           </section>
         </div>
 

@@ -8,6 +8,7 @@
   background:
     var(--card-bg) padding-box,
     var(--card-edge) border-box;
+  box-shadow: var(--panel-shadow);
   color: var(--text);
 }
 
@@ -32,6 +33,7 @@
 .card__title {
   font-size: var(--text-title);
   line-height: var(--lh-title);
+  font-weight: var(--weight-heading);
 }
 
 .card__description {

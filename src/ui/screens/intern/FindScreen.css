@@ -3,10 +3,11 @@
    page. Each row lines up with the next: the name and where it is on the
    left, its status, then its photos, in columns, so a page reads at a glance. */
 .find {
-  --find-max: 1080px;
-  --find-name: 30rem;
-  --find-state: 17rem;
-  --find-photos: 6.5rem;
+  /* The page's full width, the name taking what's left (by request, 9 Dec). */
+  --find-max: none;
+  --find-name: 1fr;
+  --find-state: 11rem;
+  --find-photos: 8.5rem;
 }
 
 .find .page-header,
@@ -15,13 +16,32 @@
   max-width: var(--find-max);
 }
 
-.find__header {
-  gap: var(--space-6);
-  margin-bottom: var(--space-8);
+/* The gold hairline sits under the title, as on the other pages (by request, 9 Dec);
+   the search and its tools come after it. */
+.find .find__header {
+  gap: var(--space-10);
+  margin-bottom: var(--space-10);
+  padding-bottom: 0;
+}
+
+.find .find__header::after {
+  content: none;
 }
 
 .find__title-row {
+  position: relative;
   justify-content: space-between;
+  padding-bottom: var(--space-7);
+}
+
+.find__title-row::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: var(--hairline);
 }
 
 /* ---- the list's age: a footnote ------------------------------------------ */
@@ -102,42 +122,106 @@
   opacity: 0;
 }
 
-/* ---- categories ------------------------------------------------------------ */
-
-.find__bar {
-  margin-bottom: var(--space-6);
+/* -- Type: the categories and Show only in one menu, as on Assign (by request, 9 Dec) -- */
+.find__type-slot {
+  display: inline-flex;
 }
 
-/* The categories, then the filters, each a row of chips in the open. More than fit one line wrap; nothing scrolls sideways. */
-.find__bar {
+.find__type .menu__button::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-inline-start: var(--space-4);
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.find__type .menu__button[aria-expanded="true"]::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+.find__type--on .menu__button {
+  border-color: var(--gold-edge);
+  background: var(--gold-thumb);
+  color: var(--gold);
+}
+
+.find__type .menu__count {
+  margin-inline-start: var(--space-3);
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.find__type .menu__panel {
+  min-width: 280px;
+}
+
+.find__type-list {
   display: grid;
-  gap: var(--space-4);
 }
 
-.find__chips,
-.find__filters {
-  display: flex;
-  flex-wrap: wrap;
+.find__type-item {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto 16px;
   align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
+  gap: var(--space-5);
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text-label);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
 }
 
-.find__chips > .chip,
-.find__filters > .chip {
-  flex: none;
+.find__type-item--on {
+  color: var(--gold);
 }
 
-.find__filters-label {
-  margin-inline-end: var(--space-1);
+.find__type-item--none {
   color: var(--text-muted);
-  font-size: var(--text-meta);
-  line-height: var(--lh-meta);
 }
 
-/* Sale or lease, then readiness: the second set stands a little apart. */
-.find__filters-next {
-  margin-inline-start: var(--space-6);
+.find__type-dot,
+.find__type-check {
+  display: inline-grid;
+  place-items: center;
+}
+
+.find__type-check {
+  color: var(--gold);
+}
+
+.find__type-n {
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+}
+
+.find__show {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--border-soft);
+}
+
+.find__show-head {
+  padding: var(--space-3) var(--space-5) var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+}
+
+.find__show-item {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-5);
+  color: var(--text-label);
+}
+
+.find__show-clear {
+  color: var(--gold);
+  font-size: var(--text-caption);
 }
 
 .find__tools {
@@ -147,8 +231,24 @@
   gap: var(--space-4);
 }
 
-.find__sort .menu__panel {
-  min-width: 180px;
+/* The order switch, as tall as the search beside it. */
+.find__order .segmented__legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.find__order .segmented__track {
+  height: 52px;
+  padding: var(--space-3);
+}
+
+.find__order .segmented__option {
+  padding: 0 var(--space-8);
+  white-space: nowrap;
 }
 
 /* ---- the results ---------------------------------------------------------- */
@@ -167,6 +267,18 @@
   background:
     var(--card-bg) padding-box,
     var(--card-edge) border-box;
+  box-shadow: var(--panel-shadow);
+}
+
+/* The row opens the listing; Copy sits at its right edge (by request, 9 Dec). */
+.find-row:not(.find-row--skeleton) {
+  display: flex;
+  align-items: center;
+}
+
+.find-row:not(.find-row--skeleton) > .find-row__link {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .find-row + .find-row {
@@ -177,11 +289,12 @@
 .find-row--skeleton {
   display: grid;
   /* The name column stops at a reading width, so the status sits near what it describes. */
-  grid-template-columns: minmax(0, var(--find-name)) var(--find-state) minmax(var(--find-photos), 1fr);
+  grid-template-columns: minmax(0, var(--find-name)) var(--find-photos);
   align-items: center;
   gap: var(--space-2) var(--space-10);
-  min-height: 60px;
-  padding: var(--space-4) var(--space-8);
+  /* 58, so nine rows and the pages fit the window (by request, 9 Dec). */
+  min-height: 58px;
+  padding: var(--space-3) var(--space-8);
 }
 
 .find-row__link {
@@ -258,22 +371,30 @@
   color: var(--text-label);
 }
 
+/* The status, then who has it, each in its own column so "With …" lines up row to row (by request, 9 Dec). */
 .find-row__state {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(10.5rem, max-content) minmax(0, 1fr);
   align-items: center;
   gap: var(--space-2) var(--space-4);
   min-width: 0;
 }
 
+.find-row__state > :only-child {
+  grid-column: 1 / -1;
+}
+
 .find-row__holder {
+  grid-column: 2;
+  overflow: hidden;
   color: var(--info-text);
   font-size: var(--text-caption);
   line-height: var(--lh-caption);
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-.find-row__photos {
+.find-row__added {
   color: var(--text-label);
   font-size: var(--text-caption);
   line-height: var(--lh-caption);
@@ -282,7 +403,7 @@
   white-space: nowrap;
 }
 
-.find-row__photos--none {
+.find-row__added--none {
   color: var(--text-muted);
 }
 
@@ -303,6 +424,7 @@
   background:
     var(--card-bg) padding-box,
     var(--card-edge) border-box;
+  box-shadow: var(--panel-shadow);
   color: var(--text-label);
 }
 
@@ -364,7 +486,7 @@
 /* Compact: the status column narrows. */
 @container shell (width < 1100px) {
   .find {
-    --find-state: 15rem;
+    --find-state: 10.5rem;
   }
 }
 

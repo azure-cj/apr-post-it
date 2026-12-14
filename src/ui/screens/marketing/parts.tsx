@@ -6,7 +6,7 @@
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { toBlob } from 'html-to-image';
-import { Button, Chip } from '../../components';
+import { Button, Icon } from '../../components';
 import { BackLink } from '../intern/shared';
 import { paths } from '../../state/routes';
 import { sentenceOf, useApp, useNotify } from '../../state';
@@ -94,7 +94,7 @@ export function PickMenu({ label, choices, active, onPick }: { label: string; ch
   const icon = choices.find((c) => c.key === active)?.icon;
   return (
     <div className="mk-pick">
-      <label className="mk-pick__label" htmlFor={id}>
+      <label className="mk-pick__label visually-hidden" htmlFor={id}>
         {label}
       </label>
       <span className="mk-pick__box">
@@ -108,6 +108,29 @@ export function PickMenu({ label, choices, active, onPick }: { label: string; ch
         </select>
       </span>
     </div>
+  );
+}
+
+/** A small dropdown in place of a row of pills (by request, 9 Dec): Story / Short / List, All sizes / Feed… */
+export function SmallSelect<K extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: K;
+  options: readonly { key: K; label: string }[];
+  onChange: (key: K) => void;
+}) {
+  return (
+    <select className="field__input mk-small-select" aria-label={label} title={label} value={value} onChange={(e) => onChange(e.target.value as K)}>
+      {options.map((o) => (
+        <option key={o.key} value={o.key}>
+          {o.label}
+        </option>
+      ))}
+    </select>
   );
 }
 
@@ -150,7 +173,22 @@ export function PhotoPicker({ value, onChange }: { value: string; onChange: (id:
  * the empty lines stay in the text, hidden, and the paragraphs take a short gap
  * instead.
  */
-export function PostingText({ text, ready, above, below, tour }: { text: string; ready: string; above?: ReactNode; below?: ReactNode; tour?: string }) {
+export function PostingText({
+  text,
+  tools,
+  above,
+  below,
+  tour,
+}: {
+  text: string;
+  /** Kept for the callers; the line it filled is gone (by request, 9 Dec: less text). */
+  ready?: string;
+  /** Beside Copy in the head: the caption's style. */
+  tools?: ReactNode;
+  above?: ReactNode;
+  below?: ReactNode;
+  tour?: string;
+}) {
   const app = useApp();
   const notify = useNotify();
   const titleId = useId();
@@ -169,23 +207,32 @@ export function PostingText({ text, ready, above, below, tour }: { text: string;
   return (
     <section className="mk-text" aria-labelledby={titleId} data-tour={tour}>
       <div className="mk-text__head">
-        <h2 id={titleId} className="section-title">
+        <h2 id={titleId} className="visually-hidden">
           Posting text
         </h2>
-        <Button variant={copied ? 'ghost' : 'primary'} className="mk-text__copy" nudge={!copied} onClick={() => void copy()}>
-          {copied ? 'Copy again' : 'Copy'}
-        </Button>
+        <span className="mk-text__tools">
+          {tools}
+          <Button size="small" className="mk-text__copy" icon={<Icon name={copied ? 'check' : 'copy'} size={16} />} onClick={() => void copy()}>
+            {copied ? 'Copied' : 'Copy'}
+          </Button>
+        </span>
       </div>
       {above}
-      <p className="mk-text__status" role="status">
-        {copied ? 'Copied. Paste it into your post, then copy the picture.' : ready}
+      <p className="visually-hidden" role="status">
+        {copied ? 'Copied. Paste it into your post, then copy the picture.' : ''}
       </p>
       <div className="mk-text__body" tabIndex={0} role="group" aria-label="The posting text">
-        {text.split(/(\n{2,})/).map((part, i) => (i % 2 ? <span key={i} hidden>{part}</span> : <p key={i}>{part}</p>))}
+        {text.split(/(\n{2,})/).map((part, i) => (i % 2 ? <span key={i} hidden>{part}</span> : <p key={i}>{withTags(part)}</p>))}
       </div>
       {below}
     </section>
   );
+}
+
+/** Hashtags in gold, as they stand out on Facebook (by request, 9 Dec). The text itself is unchanged. */
+function withTags(line: string): ReactNode {
+  const parts = line.split(/(#[\p{L}\p{N}_]+)/u);
+  return parts.length === 1 ? line : parts.map((p, i) => (i % 2 ? <span key={i} className="mk-tag">{p}</span> : p));
 }
 
 /** A poster to pick: drawn at its real size, named, and badged when it's not the usual kind. */
@@ -199,7 +246,7 @@ export interface Art {
 
 type Filter = 'all' | Size;
 const FILTERS: readonly { key: Filter; label: string }[] = [
-  { key: 'all', label: 'All' },
+  { key: 'all', label: 'All sizes' },
   { key: 'feed', label: 'Feed' },
   { key: 'square', label: 'Square' },
   { key: 'story', label: 'Story' },
@@ -329,18 +376,19 @@ export function Posters({
           {design.badge ? <span className="mk-badge">{design.badge}</span> : null}
           {wait ? <span className="mk-muted" role="status">{wait}</span> : null}
         </p>
-        <div className="mk-filter" role="group" aria-label="Show">
-          {FILTERS.map((f) => (
-            <Chip key={f.key} selected={filter === f.key} onSelectedChange={() => pickFilter(f.key)}>
-              {f.label}
-            </Chip>
-          ))}
-        </div>
         <span className="mk-actions">
-          <Button size="small" busy={busy === 'save'} disabled={busy === 'copy' || Boolean(wait)} onClick={() => void savePng()}>
-            {busy === 'save' ? 'Saving…' : 'Save PNG'}
+          <SmallSelect label="Show" value={filter} options={FILTERS} onChange={pickFilter} />
+          <Button
+            size="small"
+            icon={<Icon name="download" size={16} />}
+            title="Save it as a PNG in Downloads"
+            busy={busy === 'save'}
+            disabled={busy === 'copy' || Boolean(wait)}
+            onClick={() => void savePng()}
+          >
+            {busy === 'save' ? 'Saving…' : 'Save'}
           </Button>
-          <Button variant="primary" size="small" busy={busy === 'copy'} disabled={busy === 'save' || Boolean(wait)} onClick={() => void copyPng()}>
+          <Button variant="primary" size="small" icon={<Icon name="copy" size={16} />} busy={busy === 'copy'} disabled={busy === 'save' || Boolean(wait)} onClick={() => void copyPng()}>
             {busy === 'copy' ? 'Copying…' : 'Copy image'}
           </Button>
         </span>
@@ -351,14 +399,20 @@ export function Posters({
             {design.draw()}
           </ScaledArt>
         </div>
-      </div>
-      <div className="mk-nav">
-        <button type="button" className="mk-nav__arrow" aria-label="Previous design" title="Previous design (←)" disabled={shown.length < 2} onClick={() => step(-1)}>
+        {/* On the poster's sides, as a gallery has them (by request, 9 Dec). */}
+        <button type="button" className="mk-nav__arrow mk-nav__arrow--prev" aria-label="Previous design" title="Previous design (←)" disabled={shown.length < 2} onClick={() => step(-1)}>
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
-        <div className="mk-nav__middle">
+        <button type="button" className="mk-nav__arrow mk-nav__arrow--next" aria-label="Next design" title="Next design (→)" disabled={shown.length < 2} onClick={() => step(1)}>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      </div>
+      <div className="mk-nav">
+        <div className="mk-nav__pill">
           <div className="mk-dots" role="group" aria-label="Choose a design">
             {shown.map((a, i) => (
               <button
@@ -373,14 +427,9 @@ export function Posters({
             ))}
           </div>
           <span className="mk-nav__count" aria-live="polite">
-            {at < 0 ? '' : `${at + 1} of ${shown.length}`}
+            {at < 0 ? '' : `${at + 1} / ${shown.length}`}
           </span>
         </div>
-        <button type="button" className="mk-nav__arrow" aria-label="Next design" title="Next design (→)" disabled={shown.length < 2} onClick={() => step(1)}>
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-            <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
       </div>
     </section>
   );

@@ -1,4 +1,4 @@
-import { forwardRef, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
+import { forwardRef, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { CategoryDot, Icon, Pill, categoryKind } from '../../components';
 import type { AssignRules, QueueEntry } from '@/core/summary';
 import { PostingWarning, blockSentence } from './AssignParts';
@@ -20,25 +20,21 @@ export interface QueueRowProps {
   readonly dropMark: 'before' | 'after' | null;
   readonly onMove: (by: number, role: string) => void;
   readonly onRemove: () => void;
-  readonly onDragOver: (event: DragEvent<HTMLLIElement>) => void;
-  readonly onDrop: (event: DragEvent<HTMLLIElement>) => void;
-  readonly handle: {
-    readonly draggable: boolean;
-    readonly onDragStart: (event: DragEvent<HTMLSpanElement>) => void;
-    readonly onDragEnd: () => void;
-  };
+  /** Pressed anywhere on the row but its ✕: the start of a drag to reorder. */
+  readonly onGrab: (event: PointerEvent<HTMLLIElement>) => void;
 }
 
-/** One listing still to be shared: it can be dragged, moved with Alt+Up/Down, or removed. */
+/**
+ * One listing still to be shared: drag it to reorder (the up/down arrows are gone, by request,
+ * 4 Dec), or Alt+Up/Down from its Remove button; or remove it.
+ */
 export const QueueRow = forwardRef<HTMLLIElement, QueueRowProps>(function QueueRow(
-  { entry, index, count, rules, preview, refusal, dragging, dropMark, onMove, onRemove, onDragOver, onDrop, handle },
+  { entry, index, count, rules, preview, refusal, dragging, dropMark, onMove, onRemove, onGrab },
   ref,
 ) {
   // A listing that has since become unpostable this week: say so.
   const check = entry.property && rules ? rules.check(entry.property) : null;
   const warning = check && !check.canAdd ? blockSentence(check, rules?.intern ?? null) : null;
-  const first = index === 0;
-  const last = index === count - 1;
 
   const onKeyDown = (event: KeyboardEvent<HTMLLIElement>) => {
     if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
@@ -60,10 +56,10 @@ export const QueueRow = forwardRef<HTMLLIElement, QueueRowProps>(function QueueR
         .filter(Boolean)
         .join(' ')}
       onKeyDown={onKeyDown}
-      onDragOver={onDragOver}
-      onDrop={onDrop}
+      // The whole row is picked up to reorder (by request, 4 Dec); the grip just shows it can be.
+      onPointerDown={onGrab}
     >
-      <span className="queue-row__handle" title="Drag to reorder" aria-hidden="true" {...handle}>
+      <span className="queue-row__handle" title="Drag to reorder" aria-hidden="true">
         <ManagerIcon name="grip" size={18} />
       </span>
       <div className="queue-row__body">
@@ -90,41 +86,12 @@ export const QueueRow = forwardRef<HTMLLIElement, QueueRowProps>(function QueueR
         ) : null}
         {entry.property ? <PostingWarning property={entry.property} className="assign-warning" /> : null}
       </div>
-      <div className="queue-row__move">
-        <button
-          type="button"
-          className="queue-row__arrow"
-          data-role="up"
-          aria-label={`Move ${entry.propertyName} up`}
-          aria-keyshortcuts="Alt+ArrowUp"
-          aria-disabled={first || undefined}
-          title="Move up (Alt+Up)"
-          onClick={() => {
-            if (!first) onMove(-1, 'up');
-          }}
-        >
-          <ManagerIcon name="chevronUp" size={18} />
-        </button>
-        <button
-          type="button"
-          className="queue-row__arrow"
-          data-role="down"
-          aria-label={`Move ${entry.propertyName} down`}
-          aria-keyshortcuts="Alt+ArrowDown"
-          aria-disabled={last || undefined}
-          title="Move down (Alt+Down)"
-          onClick={() => {
-            if (!last) onMove(1, 'down');
-          }}
-        >
-          <ManagerIcon name="chevronDown" size={18} />
-        </button>
-      </div>
       <button
         type="button"
         className="queue-row__remove"
         data-role="remove"
-        aria-label={`Remove ${entry.propertyName}`}
+        aria-label={`Remove ${entry.propertyName}, ${index + 1} of ${count}`}
+        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
         title="Remove"
         onClick={onRemove}
       >
@@ -165,8 +132,10 @@ export function DoneRow({ entry, link, onOpenLink }: DoneRowProps) {
           rel="noreferrer"
           onClick={open}
           aria-label={`Open the post of ${entry.propertyName}`}
+          title="Open post"
         >
-          Open post
+          {/* A link icon in place of the words (by request, 7 Dec). */}
+          <Icon name="link" size={18} />
         </a>
       ) : null}
     </li>

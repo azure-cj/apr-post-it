@@ -1,6 +1,6 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { RecordsViews, type RecordsView } from './RecordsViews';
-import { Button, Notice, Spinner } from '../../components';
+import { Button, Icon, Notice, Spinner } from '../../components';
 import {
   byCategory,
   byIntern,
@@ -14,18 +14,23 @@ import {
   periodLabel,
   periodTotals,
   queueWeeks,
-  recordsSummary,
   spanLabel,
   type Change,
   type ChartBucket,
   type Period,
   type Span,
 } from '@/core/records';
-import { addDays, shortDate } from '@/core/summary';
+import { addDays, samePerson, shortDate } from '@/core/summary';
 import type { Assignment, PostLogEntry } from '@/core/types';
 import { RecordsBreakdown, type BreakdownTab } from './RecordsBreakdown';
+import { RecordsLeaderboard } from './RecordsLeaderboard';
+import { RecordsMissed } from './RecordsMissed';
+import { dayMonth } from './assignListing';
+import { TrackerDialog } from './TrackerScreen';
 import { ChartLegend, RecordsChart } from './RecordsChart';
-import { RecordsPeriod } from './RecordsPeriod';
+import { RecordsPeriodPresets, RecordsPeriodStepper } from './RecordsPeriod';
+import { recordsCsv, recordsCsvName } from './recordsCsv';
+import { queuedPosts } from './queuedPosts';
 import './InternsParts.css';
 import './InternsScreen.css';
 import './RecordsScreen.css';
@@ -51,8 +56,10 @@ export interface RecordsScreenProps {
   readonly internsHref?: ((week: string) => string) | undefined;
   /** Follows that link through the app's router. */
   readonly onOpenIntern?: ((name: string, week: string) => void) | undefined;
-  /** Hands over the period as plain text, to paste into a chat or an email. Without it, no Copy summary. */
-  readonly onCopySummary?: ((text: string) => void) | undefined;
+  /** Saves the period's records as a CSV in Downloads\APG Post-It\Records (by request, 7 Dec, in place of Copy summary). Without it, no button. */
+  readonly onDownloadCsv?: ((fileName: string, csv: string) => void) | undefined;
+  /** Opens an agent's next queue on Assign with a past queue's missed listings added (its key: that queue's Monday). Without it, no Requeue. */
+  readonly onRequeue?: ((intern: string, week: string) => void) | undefined;
 }
 
 const NO_ASSIGNMENTS: readonly Assignment[] = [];
@@ -61,7 +68,7 @@ const NO_NAMES: readonly string[] = [];
 /**
  * The record book: a period's numbers against the one before, posts per day,
  * and the same by agent and by category. An agent opens their week on
- * Agents. Copy summary hands the period over in words, to paste where it is asked for.
+ * Agents. CSV downloads the period's numbers by agent, for a spreadsheet.
  */
 export function RecordsScreen({
   posts,
@@ -74,15 +81,23 @@ export function RecordsScreen({
   error,
   internsHref,
   onOpenIntern,
-  onCopySummary,
+  onDownloadCsv,
   onSwitchView,
+  onRequeue,
 }: RecordsScreenProps) {
   const [tab, setTab] = useState<BreakdownTab>('intern');
+  // The full breakdown, over the page, from the leaderboard (by request, 7 Dec).
+  const [allOpen, setAllOpen] = useState(false);
+  // What was missed, listing by listing, with Requeue (by request, 7 Dec).
+  const [missedOpen, setMissedOpen] = useState(false);
   const chartTitle = useId();
 
   const span: Span = useMemo(() => ({ from: period.from, to: period.to }), [period.from, period.to]);
   const elapsed = elapsedSpan(period, today);
   const before = comparisonSpan(period, today);
+
+  // Every post counts; beside it, how many were of listings from the poster's own queues (by request, 7 Dec).
+  const fromQueue = useMemo(() => queuedPosts(posts, assignments), [posts, assignments]);
 
   const report = useMemo(() => {
     const buckets = chartBuckets(posts, period, today);
@@ -96,6 +111,7 @@ export function RecordsScreen({
       buckets,
       now,
       prev,
+      weeks,
       missed,
       prevMissed,
       interns: byIntern(posts, weeks, span, trendBuckets, interns),
@@ -109,6 +125,10 @@ export function RecordsScreen({
   const internWeek = mondayOf(period.to < today ? period.to : today < period.from ? period.from : today);
 
   const waiting = loading && posts.length === 0;
+  // Of the period's posts, those of listings from the poster's own queues: the whole, and by agent for the CSV.
+  const queuedNow = periodTotals(fromQueue, span).posts;
+  const queuedBy = (name: string) =>
+    fromQueue.filter((p) => p.date >= span.from && p.date <= span.to && samePerson(p.postedBy, name)).length;
   const versus = comparisonLabel(period, today);
   const { now, prev, missed, prevMissed } = report;
   const nextFriday = firstFridayFrom(elapsed ? (today > period.from ? today : period.from) : period.from);
@@ -124,28 +144,30 @@ export function RecordsScreen({
         <h1 className="page-header__title" tabIndex={-1}>
           Records
         </h1>
-        <RecordsPeriod period={period} today={today} onChange={onPeriodChange} />
-        {onCopySummary ? (
-          <Button
-            size="small"
-            className="records__export"
-            disabled={elapsed === null}
-            onClick={() =>
-              onCopySummary(
-                recordsSummary({
-                  label: elapsed ? spanLabel(elapsed.from, elapsed.to) : periodLabel(period),
-                  totals: now,
-                  missed,
-                  interns: report.interns,
-                }),
-              )
-            }
-          >
-            Copy summary
-          </Button>
-        ) : null}
-        <RecordsViews view="posts" onSwitch={onSwitchView} />
+        {/* Laid out as drawn in Figma (by request, 7 Dec): the presets and CSV on the title's row,
+            the stepper beside Posts | Agents, what it is compared with on a line of its own. */}
+        <div className="records__actions">
+          <RecordsPeriodPresets period={period} today={today} onChange={onPeriodChange} />
+          {onDownloadCsv ? (
+            <Button
+              size="small"
+              className="records__export"
+              icon={<Icon name="download" size={18} />}
+              disabled={elapsed === null || waiting}
+              onClick={() => onDownloadCsv(recordsCsvName(periodLabel(period), span), recordsCsv(report.interns, queuedBy))}
+            >
+              CSV
+            </Button>
+          ) : null}
+        </div>
       </header>
+
+      {/* Under the gold line, as drawn in Figma (by request, 7 Dec): the tabs and the stepper. */}
+      <RecordsViews view="posts" onSwitch={onSwitchView}>
+        <RecordsPeriodStepper period={period} today={today} onChange={onPeriodChange} />
+      </RecordsViews>
+
+      {versus && !waiting ? <p className="records__versus">Compared with {versus}</p> : null}
 
       {error ? (
         <Notice tone="danger" live className="records__notice">
@@ -161,7 +183,11 @@ export function RecordsScreen({
       ) : (
         <>
           <dl data-tour="records-tiles" className="records-tiles">
-            <Tile label="Posts" value={now.posts} change={prev ? compareToPrevious(now.posts, prev.posts) : null} versus={versus} />
+            <Tile
+              label="Posts"
+              value={now.posts}
+              detail={now.posts > 0 ? `${queuedNow} from queue` : undefined}
+              change={prev ? compareToPrevious(now.posts, prev.posts) : null} versus={versus} />
             <Tile label="Pending" value={now.pending} change={prev ? compareToPrevious(now.pending, prev.pending) : null} versus={versus} goodWhen="neither" />
             {missed.weeksOver > 0 ? (
               <Tile
@@ -170,19 +196,19 @@ export function RecordsScreen({
                 change={prevMissed && prevMissed.weeksOver > 0 ? compareToPrevious(missed.total, prevMissed.total) : null}
                 versus={versus}
                 goodWhen="down"
-                note={versus ? `No week ended in ${versus}` : undefined}
+                // Nothing to compare (no deadline in the period before): the corner stays empty (by request, 7 Dec).
+                action={
+                  missed.total > 0 ? (
+                    <Button variant="link" className="records-tile__see" onClick={() => setMissedOpen(true)}>
+                      See all
+                    </Button>
+                  ) : undefined
+                }
               />
             ) : (
-              <Tile label="Missed" value={null} note={nextFriday && nextFriday <= period.to ? `After ${shortDate(nextFriday)}` : 'No week ended'} />
+              <Tile label="Missed" value={null} note={nextFriday && nextFriday <= period.to ? dayMonth(nextFriday) : undefined} />
             )}
             <Tile label="Active agents" value={now.interns} change={prev ? compareToPrevious(now.interns, prev.interns) : null} versus={versus} />
-            <Tile
-              label="Busiest day"
-              value={now.busiest?.count ?? null}
-              detail={now.busiest ? shortDate(now.busiest.date) : undefined}
-              change={prev && now.busiest ? compareToPrevious(now.busiest.count, prev.busiest?.count ?? 0) : null}
-              versus={versus}
-            />
           </dl>
 
           <div className="records__overview">
@@ -193,20 +219,36 @@ export function RecordsScreen({
                 </h2>
                 <ChartLegend />
               </div>
-              <RecordsChart buckets={report.buckets} summary={summary} />
+              {/* Keyed by the period, so the bars grow again for each new one. */}
+              <RecordsChart key={`${period.from}-${period.to}`} buckets={report.buckets} summary={summary} today={today} />
             </section>
 
-            <RecordsBreakdown
-              tab={tab}
-              onTabChange={setTab}
-              interns={report.interns}
-              categories={report.categories}
-              internHref={internsHref ? () => internsHref(internWeek) : undefined}
-              onIntern={onOpenIntern ? (name) => onOpenIntern(name, internWeek) : undefined}
-            />
+            <RecordsLeaderboard key={`${period.from}-${period.to}`} rows={report.interns} onOpen={() => setAllOpen(true)} />
           </div>
         </>
       )}
+
+      {allOpen ? (
+        <TrackerDialog title={`Breakdown, ${periodLabel(period)}`} wide className="records-all" onClose={() => setAllOpen(false)}>
+          <RecordsBreakdown
+            tab={tab}
+            onTabChange={setTab}
+            interns={report.interns}
+            categories={report.categories}
+            internHref={internsHref ? () => internsHref(internWeek) : undefined}
+            onIntern={onOpenIntern ? (name) => onOpenIntern(name, internWeek) : undefined}
+          />
+        </TrackerDialog>
+      ) : null}
+
+      {missedOpen ? (
+        <TrackerDialog title={`Missed, ${periodLabel(period)}`} className="records-missed" onClose={() => setMissedOpen(false)}>
+          <p className="tracker-dialog__lead">
+            Not posted by the deadline. Requeue puts them in next week's queue.
+          </p>
+          <RecordsMissed weeks={report.weeks} assignments={assignments} posts={posts} onRequeue={onRequeue} />
+        </TrackerDialog>
+      ) : null}
     </div>
   );
 }
@@ -250,13 +292,15 @@ interface TileProps {
   readonly goodWhen?: 'up' | 'down' | 'neither' | undefined;
   /** In place of the change, when there is none. */
   readonly note?: string | undefined;
+  /** Beside the number, on its right: Missed's See missed. */
+  readonly action?: ReactNode;
 }
 
 /**
  * A number, what it counts, and how it moved: an arrow, the amount and what
  * it is compared with, in words as well as colour.
  */
-function Tile({ label, value, detail, change, versus, goodWhen = 'up', note }: TileProps) {
+function Tile({ label, value, detail, change, versus, goodWhen = 'up', note, action }: TileProps) {
   const tone =
     !change || change.direction === 'same' || goodWhen === 'neither' ? 'same' : change.direction === goodWhen ? 'good' : 'bad';
   const amount = change ? Math.abs(change.change).toLocaleString('en-PH') : '';
@@ -266,16 +310,17 @@ function Tile({ label, value, detail, change, versus, goodWhen = 'up', note }: T
       <dd className={`records-tile__value${value === 0 || value === null ? ' records-tile__value--zero' : ''}`}>
         {value === null ? '–' : value.toLocaleString('en-PH')}
         {detail ? <span className="records-tile__detail"> {detail}</span> : null}
+        {action}
       </dd>
-      <dd className={`records-tile__change records-tile__change--${tone}`}>
+      <dd className={`records-tile__change records-tile__change--${tone}${change && change.direction !== 'same' ? ' records-tile__change--moved' : ''}`}>
         {change && change.direction === 'same' ? (
-          <span className="records-tile__versus">Same as {versus}</span>
+          <span className="records-tile__versus">Same</span>
         ) : change ? (
           <>
             <span aria-hidden="true">{change.direction === 'up' ? '↑' : '↓'}</span>
             <span className="visually-hidden">{change.direction === 'up' ? 'Up' : 'Down'}</span>
             <span className="tabular"> {amount}</span>
-            <span className="records-tile__versus"> vs {versus}</span>
+            <span className="visually-hidden"> vs {versus}</span>
           </>
         ) : (
           <span className="records-tile__versus">{note ?? ' '}</span>

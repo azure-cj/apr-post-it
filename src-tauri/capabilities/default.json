@@ -11,6 +11,7 @@
     "allow-photo-data",
     "allow-copy-image",
     "allow-save-images",
+    "allow-save-records",
     "allow-read-key",
     "allow-write-key",
 

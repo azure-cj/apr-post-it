@@ -15,7 +15,7 @@
   flex-direction: column;
   align-self: stretch;
   min-width: 0;
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom, 1));
   container-type: inline-size;
   container-name: shell;
 }
@@ -78,16 +78,51 @@
   }
 }
 
+/* Every screen's header the same way: on the page itself (no box), the
+   title on the left and its controls on the right in one row, closed by one
+   fading gold hairline. */
 .page-header {
+  position: relative;
   display: grid;
   gap: var(--space-3);
-  margin-bottom: var(--space-12);
+  margin-bottom: var(--space-10);
+  padding-bottom: var(--space-7);
+}
+
+.page-header::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: var(--hairline);
+}
+
+.page-header:has(> .page-header__title) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6) var(--space-12);
+}
+
+.page-header > .page-header__title {
+  margin-right: auto;
+}
+
+/* A screen's one-line description stays under its title, not beside it. */
+.page-header > .page-header__description {
+  flex: 0 0 100%;
+  max-width: none;
+  order: 3;
+  margin-top: calc(var(--space-6) * -1);
 }
 
 .page-header__row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-4) var(--space-6);
 }
 
@@ -152,6 +187,7 @@
   background:
     var(--card-bg) padding-box,
     var(--card-edge) border-box;
+  box-shadow: var(--panel-shadow);
   color: var(--text);
   animation: rise-in var(--dur-enter) var(--ease-out) both;
 }
@@ -180,4 +216,43 @@
   justify-content: flex-end;
   gap: var(--space-6);
   margin-top: var(--space-4);
+}
+
+/* Switching pages slides like a scroll (by request, 4 Dec): down the sidebar the
+   new page rises from below, up it, it drops from above. tokens.css zeroes
+   --dur-enter when Windows' "Animation effects" is off, so then it's instant. */
+@keyframes page-in-from-below {
+  from {
+    opacity: 0;
+    transform: translateY(36px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes page-in-from-above {
+  from {
+    opacity: 0;
+    transform: translateY(-36px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.shell__main.page-in--down > * {
+  animation: page-in-from-below calc(var(--dur-enter) * 1.6) var(--ease-out) both;
+}
+
+.shell__main.page-in--up > * {
+  animation: page-in-from-above calc(var(--dur-enter) * 1.6) var(--ease-out) both;
+}
+
+/* Clipped only while sliding, so the window never gains a scroll bar for it. */
+.shell__main.page-in--down,
+.shell__main.page-in--up {
+  overflow: clip;
 }

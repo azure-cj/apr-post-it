@@ -10,10 +10,6 @@
   gap: var(--space-8) var(--space-12);
 }
 
-/* Under Records' views, the week and Refresh start the line. */
-.interns__header .records-views + .interns__controls {
-  margin-inline-end: auto;
-}
 
 .interns__controls {
   display: flex;
@@ -195,21 +191,6 @@
   white-space: nowrap;
 }
 
-/* Needs a look: only the exceptions, and the column only while there is one. */
-.week-table__flags {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-}
-
-.week-table__flag {
-  color: var(--warn-text);
-  font-size: var(--text-caption);
-  line-height: var(--lh-caption);
-  white-space: nowrap;
-}
-
 .week-table tbody th,
 .week-table td {
   padding: var(--space-5) var(--space-8) var(--space-5) 0;
@@ -317,7 +298,7 @@
   top: calc(32px + var(--space-8));
   display: grid;
   gap: var(--space-10);
-  max-height: calc(100vh - 32px - var(--space-14) - var(--space-8));
+  max-height: calc(calc(100vh / var(--zoom, 1)) - 32px - var(--space-14) - var(--space-8));
   overflow-y: auto;
   padding: var(--space-8);
   border: var(--border-width) solid transparent;
@@ -325,6 +306,7 @@
   background:
     var(--card-bg) padding-box,
     var(--card-edge) border-box;
+  box-shadow: var(--panel-shadow);
   overscroll-behavior: contain;
   animation: panel-in var(--dur-enter) var(--ease-out);
 }
@@ -352,16 +334,6 @@
 
 .intern-panel__name:focus {
   outline: none;
-}
-
-.intern-panel__close {
-  width: 36px;
-  padding: 0;
-  gap: 0;
-}
-
-.intern-panel__close .button__icon {
-  margin: 0;
 }
 
 .intern-panel__week {
@@ -712,4 +684,17 @@
   align-items: center;
   gap: var(--space-8);
   flex: none;
+}
+
+/* Room between Posts | Agents and the search below (by request, 7 Dec). */
+.page.interns > .records-views {
+  margin-bottom: var(--space-8);
+}
+
+/* Who, a row: no longer a button, as the panel it opened is gone (by request, 7 Dec). */
+.week-table__who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  white-space: nowrap;
 }

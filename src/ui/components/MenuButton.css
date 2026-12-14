@@ -37,9 +37,11 @@
   display: grid;
   min-width: 220px;
   padding: var(--space-3);
-  border: var(--border-width) solid var(--border-strong);
-  border-radius: var(--radius-row);
-  background: var(--tip-bg);
+  /* No border (by request, 9 Dec): a dark panel with a soft shadow, as the dropdowns. */
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.3);
   animation: rise-in var(--dur-enter) var(--ease-out) both;
 }
 

@@ -44,7 +44,9 @@ export const LogStep = forwardRef<HTMLInputElement, {
   readonly section: NavKey;
   /** On Post now (1.1.10): the next listing opens as Post now too. */
   readonly postNow?: boolean;
-}>(function LogStep({ property, blocked, primary, section, postNow = false }, linkRef) {
+  /** Saved from somewhere that should stay put (a Properties row): called instead of moving on. */
+  readonly onSaved?: (() => void) | undefined;
+}>(function LogStep({ property, blocked, primary, section, postNow = false, onSaved }, linkRef) {
   const app = useApp();
   const user = useUser();
   const notify = useNotify();
@@ -54,6 +56,7 @@ export const LogStep = forwardRef<HTMLInputElement, {
   const list = useDirectoryList();
   const titleId = useId();
   const selectId = useId();
+  const formId = useId();
 
   const accounts = user.fbAccounts;
   // The account you used last is usually the one you are using now.
@@ -120,6 +123,7 @@ export const LogStep = forwardRef<HTMLInputElement, {
       type: property.category,
     };
     const moveOn = () => {
+      if (onSaved) return onSaved();
       if (next) navigate(postNow ? paths.postNow(next.id) : paths.property(next.id), { state: FROM_QUEUE });
       else navigate(section === 'queue' || !canManage(user) ? paths.queue : paths.find);
     };
@@ -156,9 +160,20 @@ export const LogStep = forwardRef<HTMLInputElement, {
 
   return (
     <section className="log-step" aria-labelledby={titleId} data-tour="listing-log">
-      <h2 id={titleId} className="section-title">
-        Log the post
-      </h2>
+      {/* The title with its two buttons on the right, like the posting text above it (by request, 9 Dec). */}
+      <div className="log-step__head">
+        <h2 id={titleId} className="section-title">
+          Log the post
+        </h2>
+        <div className="log-step__actions">
+          <Button size="small" disabled={!ready} busy={saving === 'Pending'} onClick={() => void save('Pending')}>
+            {saving === 'Pending' ? 'Saving…' : 'Pending approval'}
+          </Button>
+          <Button type="submit" form={formId} size="small" variant={primary ? 'primary' : 'ghost'} disabled={!ready} nudge={ready} busy={saving === 'Posted'}>
+            {saving === 'Posted' ? 'Saving…' : 'Posted'}
+          </Button>
+        </div>
+      </div>
 
       {outcome?.kind === 'cooldown' ? (
         <Notice tone="danger" live title="Not saved: still in its cooldown">
@@ -179,7 +194,7 @@ export const LogStep = forwardRef<HTMLInputElement, {
         </Notice>
       ) : null}
 
-      <form className="log-step__form" onSubmit={submit} noValidate aria-busy={saving !== null || undefined}>
+      <form id={formId} className="log-step__form" onSubmit={submit} noValidate aria-busy={saving !== null || undefined}>
         <fieldset className="log-step__fields" disabled={blocked || property === null}>
           {accounts.length > 0 ? (
             <div className="field">
@@ -230,20 +245,11 @@ export const LogStep = forwardRef<HTMLInputElement, {
             value={postLink}
             readOnly={saving !== null}
             error={linkProblem ?? undefined}
-            hint={linkProblem ? undefined : 'Copy it from the post’s date on Facebook.'}
             aria-keyshortcuts="Alt+L"
             onChange={(event) => setPostLink(event.target.value)}
           />
         </fieldset>
 
-        <div className="log-step__actions">
-          <Button type="submit" variant={primary ? 'primary' : 'ghost'} disabled={!ready} nudge={ready} busy={saving === 'Posted'}>
-            {saving === 'Posted' ? 'Saving…' : 'Posted'}
-          </Button>
-          <Button disabled={!ready} busy={saving === 'Pending'} onClick={() => void save('Pending')}>
-            {saving === 'Pending' ? 'Saving…' : 'Pending approval'}
-          </Button>
-        </div>
       </form>
     </section>
   );

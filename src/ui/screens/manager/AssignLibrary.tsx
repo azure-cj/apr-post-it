@@ -1,5 +1,6 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { Button, CategoryDot, Chip, Icon, PAGE_SIZE, Pagination, SearchBox, categoryLabel, usePaged, type CategoryKind } from '../../components';
+import { createPortal } from 'react-dom';
+import { Button, CategoryDot, Chip, Icon, MenuButton, PAGE_SIZE, Pagination, SearchBox, categoryLabel, usePaged, type CategoryKind } from '../../components';
 import { WEEKLY_CAP } from '@/core/goal';
 import { plural } from '@/core/summary';
 import type { Property } from '@/core/types';
@@ -7,6 +8,23 @@ import { byPriority, lastPostedWords, placeWords, type ListingState } from './as
 
 /** Rows a page. */
 export const RESULT_LIMIT = PAGE_SIZE;
+/** Faint dashed rows under the listings, filling what room the panel has left (by request, 4 Dec). */
+const LIB_SLOTS = 8;
+
+/** Placeholder rows, dashed and fading, so a short list doesn't leave a bare panel. */
+export function EmptySlots({ count, kind }: { readonly count: number; readonly kind: 'queue' | 'lib' }) {
+  if (count <= 0) return null;
+  return (
+    <ul className={`empty-slots empty-slots--${kind}`} aria-hidden="true">
+      {Array.from({ length: count }, (_, i) => (
+        <li key={i} className="empty-slots__slot">
+          <span className="empty-slots__a" />
+          <span className="empty-slots__b" />
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export type CategoryTab = 'all' | CategoryKind;
 
@@ -19,6 +37,11 @@ export interface LibraryPanelProps {
   readonly today: string;
   /** Which listings match a search, by the directory's own rule. */
   readonly search: (query: string) => ReadonlySet<string> | null;
+  /** The search's words, when the box is kept outside (the page's header). */
+  readonly query?: string | undefined;
+  readonly onQuery?: ((query: string) => void) | undefined;
+  /** Where to put the Type menu (beside the card's title); without it, it sits above the list. */
+  readonly menuSlot?: HTMLElement | null | undefined;
   readonly onAdd: (property: Property) => void;
   /** The queue holds 30: nothing more may go in (1.1.10). */
   readonly full?: boolean | undefined;
@@ -51,6 +74,9 @@ export function LibraryPanel({
   keyOf,
   today,
   search,
+  query: outerQuery,
+  onQuery,
+  menuSlot,
   onAdd,
   full = false,
   tab,
@@ -58,10 +84,11 @@ export function LibraryPanel({
   page,
   onPageChange,
 }: LibraryPanelProps) {
-  const [query, setQuery] = useState('');
+  const [ownQuery, setOwnQuery] = useState('');
+  const query = outerQuery ?? ownQuery;
+  const setQuery = onQuery ?? setOwnQuery;
   const [fresh, setFresh] = useState(false);
   const [due, setDue] = useState(false);
-  const [showOff, setShowOff] = useState(false);
   const listRef = useRef<HTMLUListElement | null>(null);
 
   const counts = useMemo(() => {
@@ -97,11 +124,10 @@ export function LibraryPanel({
     }
     return { fresh: nFresh, due: nDue, off: nOff };
   }, [states, tab, inQueue, keyOf]);
-  const filtersOn = fresh || due || showOff;
+  const filtersOn = fresh || due;
   const clearFilters = () => {
     setFresh(false);
     setDue(false);
-    setShowOff(false);
   };
 
   const matched = useMemo(() => search(query), [search, query]);
@@ -110,17 +136,18 @@ export function LibraryPanel({
     const off = (s: ListingState) => Boolean(s.unavailable) && !inQueue.has(keyOf(s.property));
     const out = states.filter((s) => {
       if (tab !== 'all' && s.kind !== tab) return false;
-      if (off(s) && !showOff) return false;
+      // Unavailable ones show only for a search, greyed with why (by request, 4 Dec): no filter for them.
+      if (off(s) && !matched) return false;
       if ((fresh || due) && !((fresh && s.fresh) || (due && s.due))) return false;
       if (matched && !matched.has(s.property.id || s.property.name)) return false;
       return true;
     });
     // In posting priority, the order quick fill takes them in; what can't go in sits where it would be.
     return out.sort(byPriority);
-  }, [states, tab, showOff, fresh, due, matched, inQueue, keyOf]);
+  }, [states, tab, fresh, due, matched, inQueue, keyOf]);
 
   // A new tab, search or filter starts at its first page.
-  const resetKey = [tab, query.trim(), fresh, due, showOff].join('|');
+  const resetKey = [tab, query.trim(), fresh, due].join('|');
   const paged = usePaged(rows, RESULT_LIMIT, resetKey, page !== undefined && onPageChange ? { page, onPageChange } : undefined);
   const shown = paged.items;
   const scope = tabLabel(tab, states);
@@ -142,58 +169,93 @@ export function LibraryPanel({
     }
   };
 
+  /**
+   * Type (by request, 4 Dec): one button beside the title. It opens the categories, each with
+   * its dot and count (picking one closes it), and under them the "Show only" filters as
+   * checkboxes. The button shows the category picked; ticking a filter leaves it as it is.
+   */
+  const typeMenu = (
+    <MenuButton
+      label="Type"
+      text={tab === 'all' ? undefined : tabLabel(tab, states)}
+      leading={tab === 'all' ? undefined : <CategoryDot kind={tab} />}
+      className={`lib__type${tab === 'all' ? '' : ' lib__type--on'}`}
+    >
+      {(close) => (
+        <>
+          <div className="lib__type-list" role="group" aria-label="Type">
+            {(['all', ...counts.kinds] as const).map((kind) => {
+              const n = kind === 'all' ? counts.all : (counts.map.get(kind) ?? 0);
+              const on = tab === kind;
+              return (
+                <button
+                  key={kind}
+                  type="button"
+                  className={`menu__item lib__type-item${on ? ' lib__type-item--on' : ''}${n === 0 ? ' lib__type-item--none' : ''}`}
+                  aria-pressed={on}
+                  onClick={() => {
+                    onTab(kind);
+                    close();
+                  }}
+                >
+                  <span className="lib__type-dot" aria-hidden="true">
+                    {kind === 'all' ? null : <CategoryDot kind={kind} />}
+                  </span>
+                  <span className="lib__type-name">{tabLabel(kind, states)}</span>
+                  <span className="lib__type-n tabular">{n}</span>
+                  <span className="lib__type-check" aria-hidden="true">
+                    {on ? <Icon name="check" size={16} /> : null}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <fieldset className="menu__group lib__show">
+            <legend className="lib__show-head">Show only</legend>
+            {(
+              [
+                ['Never posted', fresh, setFresh, filterCounts.fresh],
+                ['Due for repost', due, setDue, filterCounts.due],
+              ] as const
+            ).map(([words, on, set, n]) => (
+              <label key={words} className="menu__check lib__show-item">
+                <input type="checkbox" checked={on} onChange={(event) => set(event.target.checked)} />
+                <span className="lib__type-name">{words}</span>
+                <span className="lib__type-n tabular">{n}</span>
+              </label>
+            ))}
+            {filtersOn ? (
+              <button type="button" className="menu__item lib__show-clear" onClick={clearFilters}>
+                Clear filters
+              </button>
+            ) : null}
+          </fieldset>
+        </>
+      )}
+    </MenuButton>
+  );
+
   return (
     <div className="lib">
-      <div className="lib__tabs" role="group" aria-label="Category">
-        <Chip selected={tab === 'all'} count={counts.all} onSelectedChange={() => onTab('all')}>
-          All
-        </Chip>
-        {counts.kinds.map((kind) => (
-          <Chip
-            key={kind}
-            selected={tab === kind}
-            leading={<CategoryDot kind={kind} />}
-            count={counts.map.get(kind) ?? 0}
-            onSelectedChange={() => onTab(kind)}
-          >
-            {tabLabel(kind, states)}
-          </Chip>
-        ))}
-      </div>
 
-      <div className="lib__find">
-        <SearchBox
-          label="Search listings"
-          placeholder="Search name, city or building"
-          value={query}
-          onValueChange={setQuery}
-        />
-      </div>
+      {outerQuery === undefined ? (
+        <div className="lib__find">
+          <SearchBox
+            label="Search listings"
+            placeholder="Search name, city or building"
+            value={query}
+            onValueChange={setQuery}
+          />
+        </div>
+      ) : null}
 
-      <div className="lib__filters" role="group" aria-label="Show only">
-        <span className="lib__filters-label" aria-hidden="true">
-          Show only
-        </span>
-        <Chip selected={fresh} count={filterCounts.fresh} onSelectedChange={setFresh}>
-          Never posted
-        </Chip>
-        <Chip selected={due} count={filterCounts.due} onSelectedChange={setDue}>
-          Due for repost
-        </Chip>
-        <Chip selected={showOff} count={filterCounts.off} onSelectedChange={setShowOff}>
-          Unavailable
-        </Chip>
-        {filtersOn ? (
-          <Button variant="link" size="small" onClick={clearFilters}>
-            Clear
-          </Button>
-        ) : null}
-      </div>
+      {menuSlot ? createPortal(typeMenu, menuSlot) : menuSlot === undefined ? <div className="lib__bar">{typeMenu}</div> : null}
 
       <p className="visually-hidden" role="status">
         {plural(rows.length, 'listing', 'listings')}
       </p>
 
+      <div className="lib__scroll">
       {rows.length === 0 ? (
         <p className="assign__quiet lib__none">
           {query.trim() !== ''
@@ -217,6 +279,9 @@ export function LibraryPanel({
           ))}
         </ul>
       )}
+
+      <EmptySlots count={LIB_SLOTS} kind="lib" />
+      </div>
 
       {rows.length > RESULT_LIMIT ? (
         <Pagination {...paged.pagination} className="lib__pages" />
@@ -251,7 +316,7 @@ function LibraryRow({ state, added, today, showCategory, full, onAdd }: LibraryR
         </span>
       ) : null}
       {place ? <span>{place}</span> : null}
-      {unavailable ? (
+      {unavailable?.holder ? null : unavailable ? (
         <span className="lib-row__reason">{unavailable.reason}</span>
       ) : (
         <span className={state.fresh ? 'lib-row__fresh' : state.due ? 'lib-row__due' : undefined}>
@@ -269,6 +334,14 @@ function LibraryRow({ state, added, today, showCategory, full, onAdd }: LibraryR
           <span className="lib-row__name">
             <span className="visually-hidden">Can't add: </span>
             {property.name}
+            {/* Held by another agent: their name after the listing's (by request, 4 Dec), no dates. */}
+            {unavailable.holder ? (
+              <span className="lib-row__holder">
+                <span aria-hidden="true"> – </span>
+                <span className="visually-hidden">, with </span>
+                {unavailable.holder}
+              </span>
+            ) : null}
           </span>
           {meta}
         </span>
@@ -331,7 +404,8 @@ export function QuickFill({ count, scope, onFill, disabled }: QuickFillProps) {
         aria-label={full ? `Queue full, ${FILL_MAX}` : scope === 'All' ? `Add ${count}` : `Add ${count} from ${scope}`}
         onClick={() => onFill(count)}
       >
-        {full ? `Full · ${FILL_MAX}` : `Add ${count}`}
+        {/* Just "Add" (by request, 4 Dec): the Queue's "n / 30" already says how much room is left. */}
+        {full ? 'Full' : 'Add'}
       </Button>
     </div>
   );

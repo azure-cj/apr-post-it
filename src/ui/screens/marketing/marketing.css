@@ -1,32 +1,106 @@
 /* Marketing's screens, on Post-It's own tokens, laid out as Virtual office is. The posters' own CSS is hiring/posters.css and company/company.css. */
 
-/* ---- Marketing: three large choices */
-.mk-hub__cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-12); max-width: 1180px; margin: 0; padding: 0; list-style: none; }
-.mk-hub__cards > li { display: grid; }
-.mk-card {
-  display: grid; grid-template-rows: 220px auto; overflow: hidden;
-  border: var(--border-width) solid var(--border-soft); border-radius: var(--radius-card);
-  background: var(--surface-raised); color: inherit; text-decoration: none;
-  transition: border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+/* ---- Marketing: three large choices that fill the page (redesigned 9 Dec, by request) ----
+   The page is the window's height; the three cards share it, each a fan of its posters over
+   one line (its name, what it holds, Open). They rise in one after another and the fan opens. */
+.shell__content:has(> .shell__main > .page.mk-hub) { height: calc(100vh / var(--zoom, 1)); }
+.shell__main:has(> .page.mk-hub) { flex: 1 1 0; min-height: 0; }
+.page.mk-hub { display: flex; flex-direction: column; height: 100%; max-width: none; }
+.mk-hub__cards {
+  flex: 1 1 auto; min-height: 0;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr) auto; row-gap: 0;
+  column-gap: var(--space-14); margin: 0; padding: var(--space-4) var(--space-6) var(--space-10); list-style: none;
 }
-.mk-card:hover { border-color: var(--gold); transform: translateY(-2px); }
-.mk-card:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-.mk-card__pic { position: relative; display: block; overflow: hidden; background: radial-gradient(120% 120% at 30% 0%, #2a2214, #0e0e0e 70%); }
+/* The cards share their rows, so all three pictures end, and all three names start, on one line. */
+.mk-hub__cards > li {
+  display: grid; grid-row: span 3; grid-template-rows: subgrid; min-height: 0;
+  animation: rise-in var(--dur-enter) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * var(--stagger) * 2);
+}
+.mk-card {
+  display: grid; grid-row: span 3; grid-template-rows: subgrid; overflow: hidden; min-height: 0;
+  border: var(--border-width) solid transparent; border-radius: var(--radius-card);
+  background: var(--card-bg) padding-box, var(--card-edge) border-box;
+  box-shadow: var(--panel-shadow);
+  color: inherit; text-decoration: none;
+  transition: transform var(--dur-scroll) var(--ease-out), box-shadow var(--dur-scroll) var(--ease-out);
+}
+.mk-card:hover { transform: translateY(calc(var(--rise) * -0.5)); box-shadow: var(--panel-shadow), 0 0 0 1px var(--gold-edge); }
+.mk-card:active { transform: translateY(0); transition-duration: var(--dur-press); }
+.mk-card:focus-visible { outline: var(--focus-ring); outline-offset: 3px; }
+.mk-card__pic {
+  position: relative; display: block; overflow: hidden; min-height: 0;
+  /* No band of its own: the card's colour runs from the header down into the posters' glow. */
+  background: radial-gradient(60% 55% at 50% 50%, rgba(225, 196, 119, 0.1), transparent 70%);
+  border-bottom: var(--border-width) solid var(--border-soft);
+}
 .mk-card__pic--photo { background-size: cover; background-position: center; }
 .mk-card__pic--photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(0, 0, 0, 0.55)); }
-.mk-card__tag { position: absolute; z-index: 2; right: 12px; bottom: 12px; padding: 3px 10px; border-radius: var(--radius-pill); background: rgba(0, 0, 0, 0.65); color: #f6e7a9; font-size: 12px; font-weight: 600; }
-.mk-card__fan { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
-.mk-fan { position: absolute; overflow: hidden; border-radius: 6px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5); }
-.mk-fan--0 { transform: translateX(-120px) rotate(-8deg); }
-.mk-fan--1 { z-index: 1; transform: translateY(10px); }
-.mk-fan--2 { transform: translateX(120px) rotate(8deg); }
-.mk-card__text { display: grid; gap: var(--space-3); padding: var(--space-8) var(--space-10) var(--space-10); }
-.mk-card__title { font-family: var(--heading-font); font-size: 22px; font-weight: 700; }
-.mk-card__about { color: var(--text-muted); }
-.mk-card__go { margin-top: var(--space-3); color: var(--gold); font-weight: 600; }
+/* The posters sit high in the picture, a short way under the header. */
+.mk-card__fan { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; padding-top: var(--space-20); }
+/* A soft gold floor under the posters, so the space below them reads as a stage. */
+.mk-card__pic::before {
+  content: ''; position: absolute; left: 10%; right: 10%; bottom: 6%; height: 22%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(225, 196, 119, 0.16), transparent 70%);
+  pointer-events: none;
+}
+.mk-fan {
+  position: absolute; overflow: hidden; border-radius: 6px; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
+  transition: transform calc(var(--dur-scroll) * 2) var(--ease-out), opacity calc(var(--dur-scroll) * 2) var(--ease-out);
+}
+.mk-fan--0 { --fan: translateX(calc(var(--fan-x, 120px) * -1)) rotate(-7deg) scale(0.9); opacity: 0.85; }
+.mk-fan--1 { --fan: translateY(4px); z-index: 1; }
+.mk-fan--2 { --fan: translateX(var(--fan-x, 120px)) rotate(7deg) scale(0.9); opacity: 0.85; }
+.mk-fan { transform: var(--fan); }
+/* The fan rises in as its card arrives, then turns now and then: each poster glides to its next spot. */
+.mk-card__fan { animation: mk-fan-in calc(var(--dur-scroll) * 2) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger) * 2 + var(--dur-enter)); }
+@keyframes mk-fan-in {
+  from { opacity: 0; transform: translateY(calc(var(--rise) * 2)) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+/* On hover the fan spreads a little and the front poster comes forward. */
+.mk-card:hover .mk-fan--0 { transform: translateX(calc(var(--fan-x, 120px) * -1.1)) rotate(-9deg) scale(0.9); opacity: 1; }
+.mk-card:hover .mk-fan--1 { transform: translateY(-2px) scale(1.02); }
+.mk-card:hover .mk-fan--2 { transform: translateX(calc(var(--fan-x, 120px) * 1.1)) rotate(9deg) scale(0.9); opacity: 1; }
+/* One line: the name and what it holds, then Open. What each holds is the card's tooltip. */
+/* Name, what it holds and Open on one line; one short line about it; small chips. */
+/* The header: name, what it holds, Open. Below the posters: one line about it, then small chips. */
+.mk-card__head { display: flex; align-items: baseline; gap: var(--space-4); min-width: 0; padding: var(--space-7) var(--space-10); }
+.mk-card__text { display: grid; align-content: start; gap: var(--space-2); padding: var(--space-9) var(--space-10) var(--space-10); }
+.mk-card__title { font-family: var(--heading-font); font-size: var(--text-title); line-height: var(--lh-title); font-weight: 700; color: var(--text); white-space: nowrap; }
+.mk-card__count { min-width: 0; overflow: hidden; color: var(--text-muted); font-size: var(--text-caption); line-height: var(--lh-caption); white-space: nowrap; text-overflow: ellipsis; }
+.mk-card__go {
+  flex: none; display: inline-flex; align-items: center; align-self: center; gap: var(--space-2); margin-left: auto; color: var(--gold); font-weight: 600;
+}
+.mk-card__about { overflow: hidden; color: var(--text-label); font-size: var(--text-body); line-height: var(--lh-body); white-space: nowrap; text-overflow: ellipsis; }
+/* What it holds: a small gold line above the description, on the same left edge. */
+.mk-card__items { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); min-width: 0; color: var(--gold); font-size: var(--text-caption); line-height: var(--lh-caption); font-weight: 600; }
+.mk-card__item { white-space: nowrap; }
+.mk-card__item + .mk-card__item::before { content: '·'; margin-right: var(--space-3); color: var(--text-muted); font-weight: 400; }
+.mk-card__go svg { transition: transform var(--dur-move) var(--ease-out); }
+.mk-card:hover .mk-card__go svg { transform: translateX(4px); }
+@container shell (width < 900px) {
+  .shell__content:has(> .shell__main > .page.mk-hub) { height: auto; }
+  .page.mk-hub { height: auto; }
+  .mk-hub__cards { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; row-gap: var(--space-12); }
+  .mk-hub__cards > li { grid-row: auto; grid-template-rows: none; }
+  .mk-card { grid-row: auto; grid-template-rows: auto 260px auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk-hub__cards > li, .mk-card__fan { animation: none; }
+  .mk-card, .mk-fan, .mk-card__go svg { transition: none; }
+}
 
 /* ---- the showcase's listing and photo */
 .mk-source { display: grid; gap: var(--space-6); flex: none; }
+.mk-source__pick { display: flex; align-items: center; gap: var(--space-4); min-width: 0; }
+.mk-source__pick .mk-select { flex: 1 1 auto; min-width: 0; height: 32px; padding-block: 0; font-size: var(--text-caption); }
+/* Open the listing: an icon button at the end of the row. */
+.mk-source__open {
+  display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--radius-input);
+  background: var(--neutral-bg); color: var(--gold); transition: background-color var(--dur-fast) var(--ease-out);
+}
+.mk-source__open:hover { background: var(--gold-soft); }
 .mk-select { width: 100%; }
 .mk-source .mk-muted a, .mk-link { color: var(--info-text); font-size: var(--text-meta); text-decoration: underline; text-underline-offset: 3px; justify-self: start; }
 
@@ -36,10 +110,13 @@
 /* ---- a Hiring or Company page: one screen, the words on the left, the poster as big as fits on the right */
 .page.mk { max-width: none; padding-bottom: 0; }
 .page-header.mk__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-6) var(--space-10); margin-bottom: var(--space-6); }
-/* The title and its one line side by side, to leave the height to the poster. */
-.mk__title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-6); min-width: 0; }
-.mk__body { display: grid; grid-template-columns: minmax(320px, 380px) minmax(0, 1fr); gap: var(--space-10); min-height: 0; margin-top: var(--space-6); }
-.mk__main { display: flex; flex-direction: column; gap: var(--space-8); min-width: 0; min-height: 0; overflow-y: auto; padding-bottom: var(--space-8); scrollbar-width: thin; scrollbar-color: var(--border-soft) transparent; }
+/* The header as on every page (by request, 9 Dec): the title, then the page's choice and Edit on the right. */
+.mk__tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-8); }
+.mk__tools .field__input.mk-pick__select { height: 32px; min-width: 220px; padding-block: 0; font-size: var(--text-body); }
+/* Both columns start and end on the same line; the posting text takes the room left on the left. */
+.mk__body { display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); align-items: stretch; gap: var(--space-12); min-height: 0; margin-top: var(--space-2); }
+.mk__main { display: flex; flex-direction: column; gap: var(--space-8); min-width: 0; min-height: 0; overflow-y: auto; padding-bottom: var(--space-4); scrollbar-width: none; }
+.mk__main::-webkit-scrollbar { display: none; }
 
 /* ---- the page's one choice: a label, then a dropdown wide enough for the longest name */
 .mk-pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); min-width: 0; }
@@ -50,23 +127,28 @@
 
 /* ---- the posting text: a listing's, with its one gold Copy */
 .mk-text {
-  display: grid; gap: var(--space-5); min-width: 0; flex: none; padding: var(--space-8);
+  display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; flex: 1 1 auto; min-height: 240px; padding: var(--space-8);
   border: var(--border-width) solid transparent; border-radius: var(--radius-card);
   background: var(--card-bg) padding-box, var(--card-edge) border-box;
 }
 .mk-text__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-6) var(--space-10); }
-.mk-text__copy { min-width: 132px; }
-.mk-text__status { margin: 0; color: var(--ok-text); font-size: var(--text-meta); }
+.mk-text__tools { display: flex; flex: 1 1 auto; align-items: center; gap: var(--space-4); }
+.mk-text__tools .mk-text__copy { margin-inline-start: auto; }
+.mk-text__copy { min-width: 88px; }
+/* A small dropdown in place of a row of pills (by request, 9 Dec). */
+.field__input.mk-small-select { width: auto; height: 32px; padding-block: 0; padding-inline: var(--space-5) var(--space-14); font-size: var(--text-caption); }
 /* Compact: a smaller size, and paragraphs a short gap apart instead of an empty line. */
 .mk-text__body {
+  /* Takes the room left and scrolls inside, so the column always fits the window. */
+  flex: 1 1 0; min-height: 96px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border-soft) transparent;
   padding: var(--space-6) var(--space-7); font-size: var(--text-caption); line-height: var(--lh-caption);
-  border: var(--border-width) solid var(--ok-line); border-radius: var(--radius-row);
+  border: var(--border-width) solid var(--border-soft); border-radius: var(--radius-row);
   background: var(--input-bg); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .mk-text__body p { margin: 0; }
+.mk-tag { color: var(--gold); }
 .mk-text__body p:not(:first-child) { margin-top: var(--space-4); }
 .mk-text__body:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-.mk-styles { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .mk-check { display: flex; align-items: center; gap: var(--space-4); color: var(--text-label); font-size: var(--text-meta); cursor: pointer; }
 .mk-check input { accent-color: var(--gold); }
 
@@ -84,7 +166,15 @@
 .mk-photo[aria-pressed='true'] { border-color: var(--gold); }
 
 /* ---- Make it new */
-.mk-mix { display: grid; gap: var(--space-4); flex: none; }
+.mk-mix { display: grid; gap: var(--space-6); flex: none; }
+/* An even grid of buttons, no title (by request, 9 Dec): the parts on top, Undo and Shuffle all under them. */
+.mk-mix__grid { display: grid; gap: var(--space-4); }
+.mk-mix__grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mk-mix__grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mk-mix__grid .button { width: 100%; padding-inline: var(--space-5); }
+.mk-mix__grid .mk-mix__shuffle { grid-column: 2 / -1; }
+.page.mk .mk-mix__grid .mk-mix__shuffle { color: var(--gold); }
+.mk-mix__grid .mk-mix__thumb { width: 20px; height: 20px; border-radius: var(--radius-pill); }
 .mk-mix__row { display: flex; align-items: center; gap: var(--space-6); padding: var(--space-4) 0; border-top: var(--border-width) solid var(--border-soft); }
 .mk-mix__what { display: grid; flex: 1; min-width: 0; }
 .mk-mix__what span { color: var(--text-muted); font-size: var(--text-meta); }
@@ -100,44 +190,87 @@
 .mk-bar b { font-weight: 600; }
 .mk-badge { padding: 1px 8px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold); }
 .mk-actions { display: flex; gap: var(--space-4); }
-.mk-stage { display: grid; place-items: center; min-height: 0; overflow: hidden; border-radius: var(--radius-card); background: radial-gradient(80% 80% at 50% 45%, color-mix(in srgb, var(--gold) 7%, transparent), transparent 70%); }
+.mk-stage { position: relative; display: grid; place-items: center; min-height: 0; overflow: hidden; border-radius: var(--radius-card); background: radial-gradient(80% 80% at 50% 45%, color-mix(in srgb, var(--gold) 7%, transparent), transparent 70%); }
 .mk-scaled { overflow: hidden; border-radius: var(--radius-chip); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
 .mk-scaled__art { transform-origin: 0 0; }
-.mk-filter { display: flex; gap: 4px; }
-.mk-filter .chip { justify-content: center; min-height: 30px; padding: 0 10px; font-size: 12px; }
-.mk-filter .chip__check { display: none; }
 
 /* the poster slides in from the side it was asked for */
 .mk-slide { display: grid; place-items: center; }
-.mk-slide--next { animation: mk-in-next 220ms cubic-bezier(0.2, 0.7, 0.2, 1); }
-.mk-slide--prev { animation: mk-in-prev 220ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.mk-slide--next { animation: mk-in-next var(--dur-enter) var(--ease-out); }
+.mk-slide--prev { animation: mk-in-prev var(--dur-enter) var(--ease-out); }
 @keyframes mk-in-next { from { opacity: 0; transform: translateX(28px); } }
 @keyframes mk-in-prev { from { opacity: 0; transform: translateX(-28px); } }
 @media (prefers-reduced-motion: reduce) { .mk-slide--next, .mk-slide--prev { animation: none; } }
 
 /* arrows and dots under the poster */
-.mk-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); }
-.mk-nav__arrow {
-  display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0;
-  border: var(--border-width) solid var(--border); border-radius: 50%; background: var(--surface-raised);
-  color: var(--text); cursor: pointer; transition: border-color 120ms, color 120ms;
+.mk-nav { display: flex; align-items: center; justify-content: center; }
+.mk-nav__pill {
+  display: inline-flex; align-items: center; gap: var(--space-4); padding: var(--space-1) var(--space-6) var(--space-1) var(--space-3);
+  border: 0; border-radius: var(--radius-pill);
+  background: var(--neutral-bg); backdrop-filter: blur(8px);
 }
+/* Glass arrows on the poster's sides: quiet until the pointer is over the poster. */
+.mk-nav__arrow {
+  position: absolute; top: 50%; z-index: 2;
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 50%; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  background: color-mix(in srgb, var(--surface) 72%, transparent); backdrop-filter: blur(8px);
+  color: var(--text); cursor: pointer; opacity: 0.55;
+  transform: translateY(-50%);
+  transition: opacity var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.mk-nav__arrow--prev { left: var(--space-6); }
+.mk-nav__arrow--next { right: var(--space-6); }
+.mk-stage:hover .mk-nav__arrow:not(:disabled), .mk-nav__arrow:focus-visible { opacity: 1; }
+.mk-nav__arrow:active:not(:disabled) { transform: translateY(-50%) scale(var(--press-scale)); }
 .mk-nav__arrow:hover:not(:disabled) { border-color: var(--gold-edge); color: var(--gold); }
 .mk-nav__arrow:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-.mk-nav__arrow:disabled { opacity: 0.35; cursor: default; }
-.mk-nav__middle { display: grid; justify-items: center; gap: 2px; min-width: 0; }
+.mk-nav__arrow:disabled { opacity: 0; pointer-events: none; }
 .mk-dots { display: flex; flex-wrap: wrap; justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .mk-nav__arrow { transition: none; } }
 .mk-dot { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; }
-.mk-dot::after { content: ''; width: 8px; height: 8px; border-radius: var(--radius-pill); background: var(--border-strong); transition: width 160ms, background-color 160ms; }
+.mk-dot::after { content: ''; width: 8px; height: 8px; border-radius: var(--radius-pill); background: var(--border-strong); transition: width var(--dur-move) var(--ease-out), background-color var(--dur-move) var(--ease-out); }
 .mk-dot:hover::after { background: var(--gold-edge); }
 .mk-dot[aria-pressed='true']::after { width: 20px; background: var(--gold); }
 .mk-dot:focus-visible { outline: var(--focus-ring); outline-offset: -2px; border-radius: var(--radius-pill); }
-.mk-nav__count { color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.mk-nav__count { color: var(--text-muted); font-size: var(--text-caption); font-variant-numeric: tabular-nums; }
 
 @media (max-width: 959px) {
   .mk__body { grid-template-columns: minmax(0, 1fr); }
   .mk__main { overflow: visible; }
   .mk-preview { order: -1; grid-template-rows: auto; }
   .mk-preview > .mk-stage { height: 60vh; }
-  .mk-filter { flex-wrap: wrap; }
 }
+
+/* ---- Fewer outlines (by request, 9 Dec): on Marketing's pages the secondary buttons and the small
+   dropdowns are soft fills with no border; gold shows on hover, and Copy image stays the one gold fill. */
+.page.mk .button--ghost { border-color: transparent; background: var(--neutral-bg); color: var(--text-label); }
+.page.mk .button--ghost:hover:not(:disabled) { color: var(--text); }
+.page.mk .button--ghost .button__icon { color: var(--gold); }
+.page.mk .button--ghost:disabled .button__icon { color: inherit; }
+
+/* ---- Hiring: the roles as tiles under the posting text (by request, 9 Dec) ----
+   The text keeps its own height and the tiles take the room left, so nothing below looks empty. */
+.mk__main:has(> .mk-roles) > .mk-text { flex: 0 1 auto; min-height: 200px; }
+.mk__main:has(> .mk-roles) > .mk-text .mk-text__body { flex: 0 1 auto; }
+.mk-roles { display: flex; flex: 1 0 auto; min-height: 132px; }
+.mk-roles__grid { display: grid; flex: 1 1 auto; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.mk-role {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3);
+  min-width: 0; padding: var(--space-8) var(--space-4); border: 0; border-radius: var(--radius-card);
+  background: var(--neutral-bg); color: var(--text-label); cursor: pointer; text-align: center;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-press) var(--ease-out);
+}
+.mk-role:hover { background: var(--gold-soft); color: var(--text); }
+.mk-role:active { transform: scale(var(--press-scale)); }
+.mk-role[aria-pressed="true"] {
+  background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--gold) 22%, transparent), transparent 70%), var(--gold-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 45%, transparent);
+  color: var(--text);
+}
+.mk-role__icon { width: 32px; height: 32px; color: var(--text-muted); transition: color var(--dur-fast) var(--ease-out), transform var(--dur-move) var(--ease-out); }
+.mk-role:hover .mk-role__icon { transform: translateY(-2px); }
+.mk-role[aria-pressed="true"] .mk-role__icon { color: var(--gold); }
+.mk-role__name { max-width: 100%; overflow: hidden; font-family: var(--heading-font); font-size: var(--text-title); font-weight: var(--weight-heading); white-space: nowrap; text-overflow: ellipsis; }
+.mk-role__meta { color: var(--text-muted); font-size: var(--text-caption); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .mk-role, .mk-role__icon { transition: none; } }

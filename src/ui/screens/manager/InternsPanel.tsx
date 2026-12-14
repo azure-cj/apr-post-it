@@ -1,5 +1,5 @@
 import { forwardRef, useId, useMemo, type KeyboardEvent } from 'react';
-import { Button, Icon, PAGE_SIZE, Pagination, usePaged } from '../../components';
+import { Button, CloseButton, Icon, PAGE_SIZE, Pagination, usePaged } from '../../components';
 import { isDate, lastPostBy, lastPostOf, samePerson, shortDate, waitedFor, waitingPosts, weekProgress, type TeamWeekRow } from '@/core/summary';
 import { isQueueOver, queueInWeek, rowsOf } from '@/core/queues';
 import { addWeeks, weekLabel, weekOf } from '@/core/week';
@@ -84,9 +84,7 @@ export const InternPanel = forwardRef<HTMLHeadingElement, InternPanelProps>(func
         <h2 id={titleId} ref={headingRef} className="intern-panel__name" tabIndex={-1}>
           {row.name}
         </h2>
-        <Button variant="quiet" size="small" className="intern-panel__close" icon={<Icon name="close" size={18} />} onClick={onClose}>
-          <span className="visually-hidden">Close</span>
-        </Button>
+        <CloseButton className="intern-panel__close" label="Close" onClick={onClose} />
       </div>
 
       <div className="intern-panel__week">

@@ -10,6 +10,7 @@
 //! - `photo_data` / `copy_image` / `save_images`: the flyer's pictures. A photo as
 //!   JPEG bytes the page can draw on a canvas and still save, and the PNG pages it
 //!   makes onto the clipboard or into the listing's photo folder.
+//! - `save_records`: Records' numbers as a CSV, into `Downloads\APG Post-It\Records`.
 //! - `read_key` / `write_key`: the person's key, kept by the OS credential store.
 //! - The plugins, each scoped in `capabilities/default.json`: the clipboard (write
 //!   only), HTTP (Google only), the file system (the app's own folders only),
@@ -23,6 +24,7 @@ mod images;
 mod key;
 mod names;
 mod photos;
+mod records;
 
 use tauri::Manager;
 
@@ -75,6 +77,7 @@ pub fn run() {
             images::photo_data,
             images::copy_image,
             images::save_images,
+            records::save_records,
             key::read_key,
             key::write_key,
         ])

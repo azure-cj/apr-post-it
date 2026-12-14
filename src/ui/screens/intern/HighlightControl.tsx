@@ -1,6 +1,6 @@
-import { useState, type FormEvent, useId } from 'react';
+import { useState, type FormEvent } from 'react';
 import { HIGHLIGHT_NOTE_MAX } from '@/core/highlights';
-import { Button, Notice, TextInput } from '../../components';
+import { Button, MenuButton, Notice } from '../../components';
 import { sentenceOf, useApp, useHighlights, useNotify } from '../../state';
 import { useOnboarding } from '../../onboarding';
 
@@ -24,9 +24,6 @@ export function HighlightControl({ propertyId, property, manager, onRequest = fa
   const { complete } = useOnboarding();
   const highlights = useHighlights({ maxAgeMs: 60_000 });
   const current = (highlights.data ?? []).find((h) => h.propertyId === propertyId) ?? null;
-  const hintId = useId();
-  const [editing, setEditing] = useState(false);
-  const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,85 +46,99 @@ export function HighlightControl({ propertyId, property, manager, onRequest = fa
   // An admin's control waits for the list, so it never offers Highlight on one already highlighted.
   if (highlights.data === null) return null;
 
-  const save = async (on: boolean, text = '') => {
-    if (busy) return;
+  /** Saves, and says whether it worked, so the menu closes only then. */
+  const save = async (on: boolean, text = ''): Promise<boolean> => {
+    if (busy) return false;
     setBusy(true);
     setError(null);
     try {
       await app.tracker.setHighlight({ propertyId, property, on, note: text.trim() });
       if (on) complete('highlight');
       notify(on ? (current ? 'Note saved.' : `Highlighted: ${property}.`) : `No longer highlighted: ${property}.`, 'ok');
-      setEditing(false);
+      return true;
     } catch (err) {
       setError(sentenceOf(err));
+      return false;
     } finally {
       setBusy(false);
     }
   };
 
-  const startEditing = () => {
-    setNote(current?.note ?? '');
-    setError(null);
-    setEditing(true);
-  };
+  // A small dropdown under its button (by request, 9 Dec): the note and the actions open over
+  // the page, so the header never grows. On, the button is gold and says so.
+  return (
+    <div className="highlight-control" data-tour="listing-highlight">
+      <MenuButton
+        label="Highlight"
+        text={current ? 'Highlighted' : 'Highlight'}
+        className={`highlight-menu${current ? ' highlight-menu--on' : ''}`}
+      >
+        {(close) => (
+          <HighlightForm
+            current={current}
+            busy={busy}
+            error={error}
+            onSave={async (text) => {
+              if (await save(true, text)) close();
+            }}
+            onRemove={async () => {
+              if (await save(false)) close();
+            }}
+          />
+        )}
+      </MenuButton>
+    </div>
+  );
+}
 
+/** The dropdown's inside: who highlighted it, the note, and Highlight / Save, or Remove. Starts from the saved note. */
+function HighlightForm({
+  current,
+  busy,
+  error,
+  onSave,
+  onRemove,
+}: {
+  readonly current: { readonly note?: string; readonly by?: string } | null;
+  readonly busy: boolean;
+  readonly error: string | null;
+  readonly onSave: (text: string) => void;
+  readonly onRemove: () => void;
+}) {
+  const [note, setNote] = useState(current?.note ?? '');
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    void save(true, note);
+    onSave(note);
   };
-
   return (
-    <section className={`highlight-control highlight-bar${current ? ' highlight-bar--on' : ''}${editing ? ' highlight-bar--editing' : ''}`} aria-label="Highlight" data-tour="listing-highlight">
-      {editing ? (
-        <form className="highlight-control__form" onSubmit={submit}>
-          <TextInput
-            label="Note for the agents (optional)"
-            value={note}
-            maxLength={HIGHLIGHT_NOTE_MAX}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="Owner wants it out this week"
-            autoFocus
-          />
-          <div className="highlight-control__actions">
-            <Button type="submit" variant="primary" size="small" busy={busy}>
-              {current ? 'Save note' : 'Highlight'}
-            </Button>
-            <Button size="small" variant="quiet" onClick={() => setEditing(false)} disabled={busy}>
-              Cancel
-            </Button>
-          </div>
-        </form>
-      ) : current ? (
-        <>
-          <p className="highlight-control__line">
-            Highlighted{current.by ? ` by ${current.by}` : ''}. {current.note ? `“${current.note}”` : 'No note.'}
-          </p>
-          <div className="highlight-control__actions">
-            <Button size="small" onClick={startEditing} disabled={busy}>
-              Edit note
-            </Button>
-            <Button size="small" variant="quiet" busy={busy} onClick={() => void save(false)}>
-              Remove
-            </Button>
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="highlight-control__actions">
-            <Button size="small" onClick={startEditing} title="Tops every agent's My queue and goes out first in Fill queues." aria-describedby={hintId}>
-              Highlight
-            </Button>
-          </div>
-          <span id={hintId} className="visually-hidden">
-            Tops every agent's My queue and goes out first in Fill queues.
-          </span>
-        </>
-      )}
+    <form className="highlight-menu__form" onSubmit={submit}>
+      <p className="highlight-menu__lead">
+        {current ? `Highlighted${current.by ? ` by ${current.by}` : ''}.` : 'Tops every agent’s queue and goes out first.'}
+      </p>
+      <input
+        className="highlight-menu__input"
+        aria-label="Note for the agents (optional)"
+        placeholder="Note for the agents (optional)"
+        value={note}
+        maxLength={HIGHLIGHT_NOTE_MAX}
+        onChange={(e) => setNote(e.target.value)}
+        autoFocus
+      />
+      <div className="highlight-menu__actions">
+        <Button type="submit" variant="primary" size="small" busy={busy}>
+          {current ? 'Save note' : 'Highlight'}
+        </Button>
+        {current ? (
+          <Button size="small" variant="quiet" onClick={onRemove} disabled={busy}>
+            Remove
+          </Button>
+        ) : null}
+      </div>
       {error ? (
         <Notice tone="danger" live>
           {error}
         </Notice>
       ) : null}
-    </section>
+    </form>
   );
 }

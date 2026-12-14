@@ -21,10 +21,11 @@
 .tracker-stat__value {
   order: -1;
   color: var(--text);
-  font-family: var(--heading-font);
+  font-family: var(--display-font);
   font-size: var(--text-verdict);
   line-height: var(--lh-verdict);
-  font-weight: var(--weight-heading);
+  font-weight: var(--weight-display);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Zero is information too: shown plainly, in the muted colour that still

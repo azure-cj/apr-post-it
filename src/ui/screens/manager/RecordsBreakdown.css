@@ -9,18 +9,23 @@
 }
 
 /* Tabs: words on one line; the picked one gold, with a bar under it. */
+/* A pill tab bar with a glassy gold thumb (the company standard). */
 .breakdown__tabs {
-  display: flex;
+  display: inline-flex;
   gap: var(--space-2);
-  border-bottom: var(--border-width) solid var(--border-soft);
+  width: fit-content;
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--glass-edge);
+  border-radius: var(--radius-pill);
+  background: var(--input-bg);
 }
 
 .breakdown__tab {
   position: relative;
-  min-height: 36px;
-  padding: 0 var(--space-5);
-  border: 0;
-  border-radius: var(--radius-chip) var(--radius-chip) 0 0;
+  min-height: var(--control-h-small);
+  padding: 0 var(--space-7);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-pill);
   background: none;
   color: var(--text-muted);
   font-family: var(--heading-font);
@@ -38,22 +43,15 @@
 
 .breakdown__tab:focus-visible {
   outline: var(--focus-ring);
-  outline-offset: -2px;
+  outline-offset: var(--space-1);
 }
 
 .breakdown__tab--on,
 .breakdown__tab--on:hover {
+  border-color: var(--gold-edge);
+  background: var(--gold-thumb);
+  box-shadow: inset 0 1px 0 var(--gold-thumb-line);
   color: var(--gold);
-}
-
-.breakdown__tab--on::after {
-  content: "";
-  position: absolute;
-  inset-inline: var(--space-5);
-  bottom: -1px;
-  height: 2px;
-  border-radius: var(--radius-pill);
-  background: var(--gold);
 }
 
 /* As tall as the chart beside it; a long team scrolls inside. */
@@ -79,6 +77,11 @@
 }
 
 /* Fixed columns: the name takes what is left and ends in "…" when long. */
+/* The name gets the room it needs before the bar does. */
+.breakdown-table thead th:first-child {
+  width: 42%;
+}
+
 .breakdown-table thead th.breakdown-table__num {
   width: 3.9rem;
 }
@@ -100,7 +103,7 @@
   background:
     linear-gradient(var(--border), var(--border)) bottom / 100% 1px no-repeat,
     var(--card-bg);
-  color: var(--text-muted);
+  color: var(--gold);
   font-family: var(--heading-font);
   font-size: var(--text-caption);
   line-height: var(--lh-caption);
@@ -242,7 +245,7 @@
   height: 10px;
 }
 
-/* One series, one colour: neutral, so it never reads as a status. */
+/* Each category in its own colour (by request, 7 Dec), set on the row. */
 .count-bar__fill {
   min-width: 2px;
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
@@ -301,4 +304,251 @@
 .breakdown-row--idle .breakdown-row__name {
   color: var(--text-muted);
   font-weight: 400;
+}
+
+/* Queue: "2 / 4", or "–" with none (by request, 7 Dec). */
+.breakdown-table thead th.breakdown-table__queue {
+  width: 5.6rem;
+}
+
+.breakdown-table__of {
+  color: var(--text-muted);
+}
+
+/* The tabs, and at the far end the check that shows only who finished their queue (by request,
+   7 Dec). The check is Tracker's (.tracker__done-only, TrackerScreen.css). */
+.breakdown__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+/* The two tabs share one cell; the hidden one keeps its size, so switching never resizes the box.
+   visibility: hidden also keeps it out of reach of the mouse, Tab and screen readers. */
+.breakdown__panel {
+  display: grid;
+}
+
+.breakdown__pane {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.breakdown__pane--off {
+  visibility: hidden;
+}
+
+/* ---- by category: each one's share, as a ring (by request, 7 Dec) ------------------ */
+
+.category-chart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-12);
+  margin: var(--space-8) 0 0;
+  padding: var(--space-8) var(--space-4) 0;
+  border-top: var(--border-width) solid var(--border-soft);
+}
+
+.category-chart__ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 176px;
+  height: 176px;
+}
+
+/* A circle's stroke starts at three o'clock: turned a quarter back, the first slice starts at twelve. */
+.category-chart__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  animation: category-ring-in 700ms var(--ease-out) backwards;
+}
+
+.category-chart__track {
+  fill: none;
+  stroke: var(--inset);
+}
+
+.category-chart__slice {
+  fill: none;
+  stroke: var(--type-unsorted);
+  animation: category-slice-in 320ms var(--ease-out) backwards;
+  animation-delay: calc(120ms + var(--i, 0) * 90ms);
+}
+
+.category-chart__slice--commercial { stroke: var(--type-commercial); }
+.category-chart__slice--condo { stroke: var(--type-condo); }
+.category-chart__slice--office { stroke: var(--type-office); }
+.category-chart__slice--warehouse { stroke: var(--type-warehouse); }
+.category-chart__slice--virtual { stroke: var(--type-virtual); }
+
+.category-chart__total {
+  position: relative;
+  display: grid;
+  justify-items: center;
+}
+
+.category-chart__n {
+  color: var(--text);
+  font-family: var(--heading-font);
+  font-size: var(--text-verdict);
+  line-height: var(--lh-verdict);
+  font-weight: var(--weight-heading);
+}
+
+.category-chart__unit {
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.category-chart__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-4) var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.category-chart__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "dot name share"
+    ".   split split";
+  align-items: center;
+  column-gap: var(--space-4);
+  animation: rise-in 320ms var(--ease-out) backwards;
+  animation-delay: calc(200ms + var(--i, 0) * 60ms);
+}
+
+.category-chart__item > .category-dot { grid-area: dot; }
+
+.category-chart__name {
+  grid-area: name;
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.category-chart__share {
+  grid-area: share;
+  color: var(--text);
+  font-family: var(--heading-font);
+  font-size: var(--text-meta);
+  font-weight: var(--weight-heading);
+}
+
+.category-chart__split {
+  grid-area: split;
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+@keyframes category-ring-in {
+  from {
+    opacity: 0;
+    transform: rotate(-150deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .category-chart__svg,
+  .category-chart__slice,
+  .category-chart__item {
+    animation: none;
+  }
+}
+
+@keyframes category-slice-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* -- By category fills its room (by request, 7 Dec) ---------------------------------------
+   The bars, then the ring and its legend taking every pixel left below them. */
+.breakdown__pane {
+  display: flex;
+  flex-direction: column;
+}
+
+.breakdown__pane > .count-view {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.count-view > .category-chart {
+  flex: 1 1 auto;
+  min-height: 180px;
+  align-items: stretch;
+}
+
+/* The ring as tall as the room, square, and never past 300 px. */
+.count-view .category-chart__ring {
+  width: auto;
+  height: 100%;
+  max-height: 300px;
+  aspect-ratio: 1;
+  align-self: center;
+}
+
+/* The legend spread down the same height. */
+.count-view .category-chart__legend {
+  display: flex;
+  align-items: stretch;
+}
+
+.count-view .category-chart__list {
+  flex: 1;
+  align-content: space-evenly;
+}
+
+/* Slightly see-through slices (by request, 7 Dec): the colours, softened. */
+.category-chart__slice {
+  stroke-opacity: 0.72;
+}
+
+/* The bars fill from the left, one after another, each time the tab is shown. */
+.count-bar__fill {
+  transform-origin: left center;
+  animation: bar-fill 900ms cubic-bezier(0.33, 1, 0.68, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .count-bar__fill {
+    animation: none;
+  }
+}
+
+/* "12 posted · 4 pending" at 12 px, under the 14 px floor, by the owner's request (7 Dec). */
+.category-chart__split {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* By agent's bars fill from the left, a row after the one above, each time the tab is shown
+   or the page turns (by request, 7 Dec). */
+.breakdown-posts__fill {
+  transform-origin: left center;
+  animation: bar-fill 900ms cubic-bezier(0.33, 1, 0.68, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .breakdown-posts__fill {
+    animation: none;
+  }
 }

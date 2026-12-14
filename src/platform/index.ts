@@ -78,6 +78,14 @@ export interface Platform {
    */
   saveImages(property: string, images: readonly { name: string; png: Uint8Array }[]): Promise<string>;
 
+  /**
+   * Save Records' numbers as `<name>.csv` in Downloads\APG Post-It\Records,
+   * replacing a file of that name (the same period saved again is the newest).
+   * `name` is made safe as a photo's is. Returns the file's full path. Through
+   * Rust, because the WebView saves one download and quietly refuses the next.
+   */
+  saveRecords(name: string, csv: string): Promise<string>;
+
   /** POST JSON to the Apps Script web app, through Rust so cross-site limits don't apply. */
   post(url: string, body: unknown): Promise<unknown>;
 

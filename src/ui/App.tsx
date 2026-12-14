@@ -12,7 +12,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { BUILT_IN_SCRIPT_URL } from '@/config';
 import { activeAdmins, activeInterns, addDays, isDate, peopleIn, samePerson, waitingPosts } from '@/core/summary';
 import { periodFromQuery, periodQuery } from '@/core/records';
@@ -56,6 +56,7 @@ import {
   type QueueSave,
   type SettingsScreenProps,
 } from './screens/manager';
+import { weekSwitch } from './screens/manager/weekSwitch';
 import { useTheme } from './state/theme';
 import { Launch } from './startup/Launch';
 import type { Platform } from '@/platform';
@@ -72,10 +73,11 @@ import {
   usePosts,
   useStore,
   useRefusedPosts,
-  useSpotChecks,
   useTeam,
   sentenceOf,
+  useScreenRefresh,
   useUser,
+  useZoom,
   navKeys,
   type FromList,
   type NavKey,
@@ -219,12 +221,75 @@ export function AppShell({ signInNote }: AppProps) {
   const location = useLocation();
   const mainRef = useRef<HTMLElement>(null);
   const lastPath = useRef(location.pathname);
+
+  // ---- back, forward and refresh in the title bar ------------------------------
+  // React Router keeps each entry's place in history.state.idx; the furthest
+  // reached says whether there is anything to go forward to.
+  const historyIdx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+  const navigationType = useNavigationType();
+  const furthest = useRef(historyIdx);
+  const seenKey = useRef(location.key);
+  if (seenKey.current !== location.key) {
+    seenKey.current = location.key;
+    // A new screen opened drops the screens ahead of it; back and forward keep them.
+    if (navigationType === 'PUSH' || historyIdx > furthest.current) furthest.current = historyIdx;
+  }
+  const screenRefresh = useScreenRefresh();
+  const zoom = useZoom();
+  const [remountKey, setRemountKey] = useState(0);
+  const refreshScreen = useCallback(() => {
+    if (screenRefresh) screenRefresh.refresh();
+    else setRemountKey((k) => k + 1);
+  }, [screenRefresh]);
+  useEffect(() => {
+    if (!user) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'F5' || (e.ctrlKey && (e.key === 'r' || e.key === 'R'))) {
+        // The WebView would reload the whole app (and sign in again): read the screen instead.
+        e.preventDefault();
+        refreshScreen();
+      } else if (e.altKey && e.key === 'ArrowLeft') {
+        e.preventDefault();
+        navigate(-1);
+      } else if (e.altKey && e.key === 'ArrowRight') {
+        e.preventDefault();
+        navigate(1);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [user, refreshScreen, navigate]);
   const ownQueue = useOwnQueue(user);
   const queueCount = ownQueue?.left ?? 0;
   const currentKey = navKeyFor(location.pathname, location.state);
   // An admin's My queue stays while they are on it (or a listing opened from it): approving
   // their last waiting post mustn't take it from under them. It goes when they leave.
   const nav = user ? navFor(user, Boolean(ownQueue) || currentKey === 'queue') : [];
+
+  // ---- switching pages slides, like scrolling (by request, 4 Dec) ------------
+  // Down the sidebar, the new page comes up from below; up it, down from above.
+  // Not on opening, nor within a page; Windows' "Animation effects" off makes it instant.
+  const navIndex = nav.findIndex((item) => item.key === currentKey);
+  const lastNav = useRef<{ key: typeof currentKey; index: number } | null>(null);
+  useLayoutEffect(() => {
+    const last = lastNav.current;
+    lastNav.current = { key: currentKey, index: navIndex };
+    const main = mainRef.current;
+    if (!last || !main || last.key === currentKey) return;
+    const dir = navIndex !== -1 && last.index !== -1 && navIndex < last.index ? 'up' : 'down';
+    main.classList.remove('page-in--up', 'page-in--down');
+    void main.offsetWidth; // restart the animation
+    main.classList.add(`page-in--${dir}`);
+    // While it slides, main clips it (no window scroll bar flashing in and out, which
+    // shook the page); after, the class goes so nothing stays clipped.
+    const done = (event: AnimationEvent) => {
+      if (!event.animationName.startsWith('page-in-')) return;
+      main.classList.remove('page-in--up', 'page-in--down');
+      main.removeEventListener('animationend', done);
+    };
+    main.addEventListener('animationend', done);
+    return () => main.removeEventListener('animationend', done);
+  }, [currentKey, navIndex]);
 
   // ---- leaving Assign with unsaved changes asks first -------------------------
   const [assignDirty, setAssignDirty] = useState(false);
@@ -472,7 +537,23 @@ export function AppShell({ signInNote }: AppProps) {
         ) : null}
 
         <div className="shell__content">
-          <TitleBar brandHref={user ? undefined : '#/'} windowControls={windowControls} />
+          <TitleBar
+            brandHref={user ? undefined : '#/'}
+            windowControls={windowControls}
+            nav={
+              user
+                ? {
+                    onBack: () => navigate(-1),
+                    onForward: () => navigate(1),
+                    canBack: historyIdx > 0,
+                    canForward: historyIdx < furthest.current,
+                    onRefresh: refreshScreen,
+                    refreshing: screenRefresh?.busy ?? false,
+                    zoom,
+                  }
+                : null
+            }
+          />
           <UpdateBanner platform={platform} requestLeave={requestLeave} onCheckReady={onCheckReady} />
           {user ? <OutboxBanner who={user.name} /> : null}
           {user ? <PendingNotifier who={user.name} /> : null}
@@ -503,7 +584,7 @@ export function AppShell({ signInNote }: AppProps) {
                 onForgotPassword={app.resetPassword}
               />
             ) : (
-              <Routes>
+              <Routes key={remountKey}>
                 <Route
                   path={paths.signIn}
                   element={
@@ -969,6 +1050,8 @@ function AssignRoute({ onDirtyChange }: { readonly onDirtyChange: (dirty: boolea
   const week = weekOf(isDate(asked) ? asked : today);
   // No intern in the link: the screen asks whose queue first.
   const intern = params.get('intern') || null;
+  // ?requeue= (from Records → Missed): the queue whose missed listings go in the week shown (next week).
+  const requeueFrom = params.get('requeue') || null;
   // ?page=: the library's page, so Back and a reload keep it.
   const libraryPage = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1);
 
@@ -981,6 +1064,8 @@ function AssignRoute({ onDirtyChange }: { readonly onDirtyChange: (dirty: boolea
     if (who) next.set('intern', who);
     else next.delete('intern');
     next.delete('date');
+    // Requeue from Records is done once the screen moves on.
+    next.delete('requeue');
     // The library's page belongs to one intern's week: another starts at the first.
     next.delete('page');
     next.set('week', changes.week ?? week);
@@ -1039,6 +1124,12 @@ function AssignRoute({ onDirtyChange }: { readonly onDirtyChange: (dirty: boolea
         notify(`No longer highlighted: ${h.property || h.propertyId}.`, 'ok');
       }}
       libraryPage={libraryPage}
+      requeueFrom={requeueFrom}
+      onRequeueDone={() => {
+        const next = new URLSearchParams(params);
+        next.delete('requeue');
+        setParams(next, { replace: true });
+      }}
       onLibraryPageChange={(page) => {
         const next = new URLSearchParams(params);
         if (page > 1) next.set('page', String(page));
@@ -1134,7 +1225,6 @@ function InternsRoute() {
   const team = useTeam({ maxAgeMs: 300_000, pollMs: 600_000 });
   const posts = usePosts({ pollMs: 120_000 });
   const assignments = useAssignments({ pollMs: 120_000 });
-  const spotChecks = useSpotChecks({ maxAgeMs: 60_000, pollMs: 600_000 });
   const refused = useRefusedPosts({ maxAgeMs: 60_000, pollMs: 300_000 });
   const notify = useNotify();
   const loadedAt = posts.loadedAt;
@@ -1158,20 +1248,7 @@ function InternsRoute() {
       refreshing={team.loading || posts.loading || assignments.loading}
       error={team.error ?? posts.error ?? assignments.error}
       updatedAt={loadedAt === null ? null : manilaTime(loadedAt)}
-      onOpenQueue={(intern, monday) => navigate(assignPath(intern, monday))}
       onOpenLink={(url) => void app.platform.open(url)}
-      // A server before v16 has no spot checks: the screen goes on without them.
-      spotChecks={spotChecks.error ? null : spotChecks.data}
-      onSpotCheck={async (post, result) => {
-        try {
-          await app.tracker.saveSpotCheck(post, result);
-          complete('spot-check');
-          notify(result === 'Verified' ? 'Saved: Verified.' : `Saved: ${result}.`, result === 'Verified' ? 'ok' : 'warn');
-        } catch (err) {
-          notify(sentenceOf(err), 'danger');
-          throw err;
-        }
-      }}
       // A server before v18 has no refused posts: the screen goes on without them.
       refused={refused.error ? null : refused.data}
       onHandleRefused={async (post) => {
@@ -1213,10 +1290,25 @@ function RecordsRoute() {
       loading={posts.data === null}
       error={posts.error ?? assignments.error}
       onSwitchView={() => navigate(paths.interns)}
-      onCopySummary={(text) => {
-        platform.copyText(text).then(
-          () => notify('Summary copied. Paste it where you need it.', 'ok'),
-          () => notify("Couldn't copy the summary. Try again.", 'warn'),
+      onRequeue={(intern, week) =>
+        navigate(`${assignPath(intern, weekSwitch(intern, assignments.data ?? [], today).nextKey)}&requeue=${encodeURIComponent(week)}`)
+      }
+      onDownloadCsv={(fileName, csv) => {
+        // Saved through Rust, every time: the WebView saves one download and quietly refuses the next.
+        platform.saveRecords(fileName, csv).then(
+          (path) => {
+            const folder = path.slice(0, Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/')));
+            notify(
+              <>
+                Saved {fileName} in Downloads\APG Post-It\Records.{' '}
+                <Button variant="link" onClick={() => void platform.open(folder)}>
+                  Open folder
+                </Button>
+              </>,
+              'ok',
+            );
+          },
+          (err: unknown) => notify(sentenceOf(err), 'danger'),
         );
       }}
     />

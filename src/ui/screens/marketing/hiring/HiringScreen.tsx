@@ -6,10 +6,10 @@
  * Virtual office's offer is, and an agent always sees the posts as they ship.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Button, TextInput } from '../../../components';
+import { Button, Icon, TextInput } from '../../../components';
 import { canManage } from '@/core/types';
 import { useNotify, useUser } from '../../../state';
-import { Area, BackToMarketing, PhotoPicker, PickMenu, Posters, PostingText, useFill, type Art } from '../parts';
+import { Area, BackToMarketing, PhotoPicker, Posters, PostingText, useFill, type Art } from '../parts';
 import { DESIGNS, RoleIcon } from './designs';
 import { caption, ORDER, ROLES, SHARED, type Role, type RoleKey, type Shared } from './roles';
 import '../marketing.css';
@@ -91,25 +91,17 @@ export function HiringScreen() {
     <div className="page mk">
       <BackToMarketing />
       <header className="page-header mk__header">
-        <div className="mk__title">
-          <h1 className="page-header__title" tabIndex={-1}>
-            Hiring
-          </h1>
-          <p className="page-header__description">Pick a role, copy the text, then the picture.{canEdit ? ' Edit once and both follow.' : ''}</p>
-        </div>
-        {canEdit ? (
-          <Button ref={editBtn} aria-expanded={editing} aria-controls="mk-editor" onClick={() => setEditing(!editing)}>
-            {editing ? 'Done' : 'Edit the post'}
-          </Button>
-        ) : null}
+        <h1 className="page-header__title" tabIndex={-1}>
+          Hiring
+        </h1>
+        <span className="mk__tools">
+          {canEdit ? (
+            <Button ref={editBtn} size="small" icon={<Icon name={editing ? 'check' : 'edit'} size={16} />} aria-expanded={editing} aria-controls="mk-editor" onClick={() => setEditing(!editing)}>
+              {editing ? 'Done' : 'Edit'}
+            </Button>
+          ) : null}
+        </span>
       </header>
-
-      <PickMenu
-        label="Role"
-        active={pick}
-        onPick={pickRole}
-        choices={ORDER.map((k) => ({ key: k, label: roles[k].title, icon: <RoleIcon role={k} className="mk-pick__icon" /> }))}
-      />
 
       <div className="mk__body" ref={body}>
         <div className="mk__main">
@@ -161,13 +153,32 @@ export function HiringScreen() {
             text={text}
             ready={`For ${role.title}. Ready to copy.`}
             tour="mk-text"
-            below={
+            tools={
               <label className="mk-check">
                 <input type="checkbox" checked={shared.hashtags} onChange={(e) => setShared('hashtags', e.target.checked)} />
-                End with hashtags
+                Add hashtags
               </label>
             }
           />
+
+          {/* The roles as tiles under the text, in place of the header's dropdown (by request, 9 Dec: the lower part looked empty). */}
+          <section className="card card--tight mk-roles" aria-labelledby="mk-roles-title">
+            <h2 id="mk-roles-title" className="visually-hidden">
+              Role
+            </h2>
+            <div className="mk-roles__grid">
+              {ORDER.map((k) => {
+                const designs = DESIGNS.filter((d) => d.for === k || d.for === 'all').length;
+                return (
+                  <button key={k} type="button" className="mk-role" aria-pressed={pick === k} title={roles[k].title} onClick={() => pickRole(k)}>
+                    <RoleIcon role={k} className="mk-role__icon" />
+                    <span className="mk-role__name">{roles[k].title.replace(/\s*interns?$/i, '')}</span>
+                    <span className="mk-role__meta">{designs} designs</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
         </div>
 
         <Posters arts={arts} chosen={designId} onChoose={setDesignId} folder={HIRING_FOLDER} fileName={`Hiring – ${role.title} – ${design.name}`} tour="mk-design" />

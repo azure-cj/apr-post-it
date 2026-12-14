@@ -40,6 +40,8 @@ afterEach(() => vi.unstubAllGlobals());
 
 const text = () => screen.getByRole('group', { name: 'The posting text' }).textContent!;
 const OFFICE = 'BGC Uptown Office 18F, 240 sqm';
+/** Make it new: its buttons only (a design is called "Quote" too). */
+const mix = () => within(screen.getByRole('region', { name: 'Make it new' }));
 
 /** The listings, with the office's city and size from the checker. */
 const LISTINGS = {
@@ -83,10 +85,10 @@ const withClaude = (words: Words) => {
 /** A function's refusal, as Firebase's SDK throws it. */
 const refused = (code: string, message: string) => Object.assign(new Error(message), { code: `functions/${code}` });
 
-/** Open the showcase on a kind of property. */
+/** Open the showcase on a kind of property (the header's dropdown, its label hidden but still naming it). */
 async function openOn(kind: string) {
   expect(await screen.findByRole('heading', { name: 'Property showcase', level: 1 })).toBeTruthy();
-  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Kind of property' }), kind);
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Kind' }), kind);
 }
 
 describe('Property showcase', () => {
@@ -94,10 +96,10 @@ describe('Property showcase', () => {
     renderApp({ platform: fakeServer({ properties: LISTINGS }), path: paths.marketing });
     await userEvent.click(await screen.findByRole('link', { name: /Property showcase/ }));
     expect(await screen.findByRole('heading', { name: 'Property showcase', level: 1 })).toBeTruthy();
-    const kinds = within(screen.getByRole('combobox', { name: 'Kind of property' })).getAllByRole('option').map((o) => o.textContent);
+    const kinds = within(screen.getByRole('combobox', { name: 'Kind' })).getAllByRole('option').map((o) => o.textContent);
     expect(kinds).toEqual(['Warehouse', 'Office space', 'Commercial space', 'Condo / house and lot', 'Virtual office']);
     // The one warehouse has no photos yet: the posters use an office photo for now.
-    expect(await screen.findByText(/No warehouse listing has photos yet/)).toBeTruthy();
+    expect(await screen.findByText(/No warehouse listing with photos yet\. An office photo stands in\./)).toBeTruthy();
   });
 
   it("fills a kind from its listing: the photos to pick from, and where, how big and lease in the text, never the name", async () => {
@@ -117,7 +119,7 @@ describe('Property showcase', () => {
     await waitFor(() => expect(platform.photosRead.at(-1)).toContain('id=ph2'));
     expect(JSON.parse(localStorage.getItem('postit.showcase')!).photo.office).toBe('ph2');
 
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Add where, how big and sale or lease to the text' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Add the details' }));
     expect(text()).not.toContain('📍');
     expect(screen.getByRole('link', { name: 'Open the listing' }).getAttribute('href')).toBe(paths.property('1BgcUptown'));
   });
@@ -126,7 +128,8 @@ describe('Property showcase', () => {
     const platform = fakeServer({ properties: LISTINGS });
     renderApp({ platform, path: paths.showcase });
     await openOn('Office space');
-    const save = screen.getByRole('button', { name: 'Save PNG' }) as HTMLButtonElement;
+    const save = screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+    expect(save.title).toMatch(/PNG/);
     await waitFor(() => expect(save.disabled).toBe(false));
     expect(platform.photosRead[0]).toContain('id=ph1');
     await userEvent.click(save);
@@ -140,13 +143,13 @@ describe('Property showcase', () => {
     const { firebase, platform } = withClaude(async (d) => (d['kind'] === 'quote' ? quote : { text: 'A corner office for your team. 🏢 Come and see.\n\n#OfficeSpace' }));
     renderApp({ platform, path: paths.showcase });
     await openOn('Office space');
-    await userEvent.click(screen.getByRole('button', { name: 'New quote' }));
+    await userEvent.click(mix().getByRole('button', { name: 'Quote' }));
     expect(await screen.findByText('New quote. The posters and captions use it now.')).toBeTruthy();
     expect(firebase.sent[0]).toMatchObject({ kind: 'quote', about: 'office' });
     expect(firebase.sent[0]!['avoid']).toEqual(['A place where your team works best.']);
     expect(text().startsWith('A corner office for your team. 🏢')).toBe(true);
 
-    await userEvent.click(screen.getByRole('button', { name: 'New caption' }));
+    await userEvent.click(mix().getByRole('button', { name: 'Caption' }));
     expect(await screen.findByText('New Story caption.')).toBeTruthy();
     expect(firebase.sent[1]).toMatchObject({ kind: 'caption', style: 'story', headline: 'A corner office for your team.', about: 'office' });
     // The listing's facts still go in, before the hashtags.
@@ -160,10 +163,10 @@ describe('Property showcase', () => {
     renderApp({ platform, path: paths.showcase });
     await openOn('Commercial space');
     const before = text();
-    await userEvent.click(screen.getByRole('button', { name: 'New quote' }));
+    await userEvent.click(mix().getByRole('button', { name: 'Quote' }));
     expect(await screen.findByText("This month's Claude budget is used up. These words are from the list instead.")).toBeTruthy();
     expect(text()).not.toBe(before);
-    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await userEvent.click(mix().getByRole('button', { name: 'Undo' }));
     expect(text()).toBe(before);
   });
 
@@ -194,13 +197,16 @@ describe('Property showcase', () => {
     const listing = screen.getByRole('combobox', { name: /Listing/ }) as HTMLSelectElement;
     // Only the big ones, biggest first; the 400 sqm one is left out.
     expect([...listing.options].map((o) => o.value)).toEqual(['1Huge', '1Big', '1Mid']);
-    expect(screen.getByText(/Picked at random from 3 big warehouses/)).toBeTruthy();
+    // How many there are to pick from is in the dropdown's tooltip.
+    expect(listing.title).toMatch(/^3 with photos\./);
     const first = listing.value;
     // The photo comes from Drive's 1600 px copy, not the upload.
     await waitFor(() => expect(platform.photosRead.some((u) => u.includes(`id=${first}-`) && u.includes('sz=w1600'))).toBe(true));
     expect(platform.photosRead.some((u) => u.includes('uc?export=download'))).toBe(false);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Another warehouse' }));
+    const another = screen.getByRole('button', { name: 'Another' });
+    expect(another.title).toBe('Another warehouse, picked at random');
+    await userEvent.click(another);
     expect(listing.value).not.toBe(first);
     expect(['1Huge', '1Big', '1Mid']).toContain(listing.value);
   });

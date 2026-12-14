@@ -161,6 +161,14 @@ export function createTauriPlatform(): Platform {
       }
     },
 
+    async saveRecords(name, csv) {
+      try {
+        return await invoke<string>('save_records', { name, csv });
+      } catch (err) {
+        throw fromRust(err, 'Could not save the CSV');
+      }
+    },
+
     async post(url, body) {
       let response: Response;
       try {

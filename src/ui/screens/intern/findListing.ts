@@ -14,7 +14,7 @@ import type { Assignment, PostLogEntry, Property, Settings } from '@/core/types'
 import { currentQueue, rowsOf } from '@/core/queues';
 import { categoryKind, type CategoryKind, type Tone } from '../../components';
 import type { FindFilters, FindSort } from '../../state';
-import { dayMonth, shortDate } from './format';
+import { shortDate } from './format';
 
 /** noSeparator, noDocument and incomplete (1.1.10: any other problem) can't be posted. */
 export type FindStatusKind = 'ready' | 'cooldown' | 'sold' | 'noSeparator' | 'noDocument' | 'incomplete';
@@ -155,14 +155,16 @@ export function passes(facts: ListingFacts, filters: FindFilters): boolean {
 export function effectiveSort(sort: FindSort, query: string, hasCreated: boolean): Exclude<FindSort, 'best'> | 'best' {
   if (sort === 'best') return query.trim() ? 'best' : 'name';
   if (sort === 'newest' && !hasCreated) return 'name';
+  // "Last posted" is no longer offered (by request, 9 Dec): a saved pick of it reads A-Z.
+  if (sort === 'posted') return query.trim() ? 'best' : 'name';
   return sort;
 }
 
 export const SORT_LABEL: Record<FindSort, string> = {
   best: 'Best match',
-  name: 'Name',
-  newest: 'Newest',
-  posted: 'Last posted',
+  name: 'A–Z',
+  newest: 'Recently added',
+  posted: 'Newest',
 };
 
 /**
@@ -199,7 +201,8 @@ export function sortFacts(rows: readonly ListingFacts[], sort: FindSort, query: 
       // Descending by date: '~' sorts after any digit, so an undated row goes last.
       return by((f) => (f.property.created ? invertDate(f.property.created) : '~'));
     case 'posted':
-      return by((f) => f.lastPosted ?? '');
+      // Recently posted on top (by request, 9 Dec); never posted last.
+      return by((f) => (f.lastPosted ? invertDate(f.lastPosted) : '~'));
     default:
       return rows;
   }
@@ -216,6 +219,6 @@ export function sortNote(facts: ListingFacts, sort: FindSort, today: string): st
     if (!facts.known) return '';
     return facts.lastPosted ? `Posted ${ago(Math.max(0, daysBetween(facts.lastPosted, today)))}` : 'Never posted';
   }
-  if (sort === 'newest' && facts.property.created) return `Added ${dayMonth(facts.property.created)}`;
+  // Newest needs no note: every row shows when it was added (9 Dec).
   return '';
 }
