@@ -435,11 +435,11 @@ function PropertyPage({ id, postNow }: { readonly id: string; readonly postNow: 
     const postText = withCta && detail ? withCallToAction(copyText, detail.onRequest === true) : copyText;
     const cta =
       detail && !withheld && copyText.trim() !== '' ? (
-        <label className="post-text__cta meta">
+        // As on the listing page: the box and its label on one line, the words it adds after them.
+        <label className={`post-text__cta${withCta ? ' post-text__cta--on' : ''}`}>
           <input type="checkbox" checked={withCta} onChange={(e) => setWithCta(e.target.checked)} />
-          <span>
-            End with a call to action <small>“{callToAction(copyText, detail.onRequest === true)}”</small>
-          </span>
+          <span className="post-text__cta-label">Add a closing line</span>
+          <span className="post-text__cta-line">“{callToAction(copyText, detail.onRequest === true)}”</span>
         </label>
       ) : null;
     const copied = () => {
