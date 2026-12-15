@@ -1550,10 +1550,16 @@ export function AssignScreen({
           className="assign__queue"
           padding="tight"
           title={
-            // No "Saving…" words (by request, 4 Dec): a check beside the title while all is saved.
+            // No "Saving…" words (by request, 4 Dec): a check beside the title while all is saved,
+            // and a turning circle in its place while it saves (15 Dec). The status line below
+            // says "Saving…" to a screen reader.
             <span className="assign-queue__title">
               Queue
-              {!dirty && !saving && !loading && entries.length > 0 ? (
+              {saving ? (
+                <span className="assign-queue__saving" title="Saving">
+                  <Spinner size="small" />
+                </span>
+              ) : !dirty && !loading && entries.length > 0 ? (
                 <span className="assign-queue__saved" title="Saved">
                   <Icon name="check" size={18} />
                   <span className="visually-hidden">, saved</span>

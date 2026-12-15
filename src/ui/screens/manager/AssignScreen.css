@@ -2618,6 +2618,15 @@ html.is-dragging-row * {
   animation: rise-in var(--dur-enter) var(--ease-out) both;
 }
 
+/* While it saves (15 Dec): the app's small spinner in the check's place, in gold. */
+.assign-queue__saving {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  color: var(--gold);
+}
+
 .assign-queue__actions {
   display: flex;
   align-items: center;

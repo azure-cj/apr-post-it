@@ -716,6 +716,47 @@ describe('Assign, saving on its own', () => {
   });
 });
 
+describe('Assign, saving', () => {
+  it('turns a circle beside the Queue title while the queue saves, then shows the check', async () => {
+    fakeClock();
+    let finish: () => void = () => undefined;
+    const onSave = vi.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
+    render(<Harness onSave={onSave} />);
+    expect(document.querySelector('.assign-queue__saving')).toBeNull();
+    removeButton('Sta. Rosa Lot 22')!.focus();
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp', altKey: true });
+    // Changed, not saving yet: neither.
+    expect(document.querySelector('.assign-queue__saving')).toBeNull();
+    expect(document.querySelector('.assign-queue__saved')).toBeNull();
+
+    await tick(AUTOSAVE_MS);
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('.assign-queue__title .assign-queue__saving .spinner')).toBeTruthy();
+    expect(document.querySelector('.assign-queue__saved')).toBeNull();
+    expect(screen.getByText('Saving…')).toBeTruthy();
+
+    await act(async () => finish());
+    expect(document.querySelector('.assign-queue__saving')).toBeNull();
+    expect(document.querySelector('.assign-queue__saved')).toBeTruthy();
+  });
+
+  it('stops the circle when the save fails', async () => {
+    fakeClock();
+    let fail: (e: Error) => void = () => undefined;
+    const onSave = vi.fn(() => new Promise<void>((_, reject) => { fail = reject; }));
+    render(<Harness onSave={onSave} />);
+    removeButton('Sta. Rosa Lot 22')!.focus();
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp', altKey: true });
+    await tick(AUTOSAVE_MS);
+    expect(document.querySelector('.assign-queue__saving')).toBeTruthy();
+
+    await act(async () => fail(new Error('offline')));
+    expect(document.querySelector('.assign-queue__saving')).toBeNull();
+    expect(document.querySelector('.assign-queue__saved')).toBeNull();
+    expect(screen.getByText("The queue wasn't saved")).toBeTruthy();
+  });
+});
+
 describe('Assign, reordering and leaving', () => {
   it('reorders from the keyboard, Alt+Up and Alt+Down from a row, keeping the focus on its ✕', async () => {
     render(<Harness />);
