@@ -18,6 +18,22 @@ export const noteText = (item: NoteItem): string => (typeof item === 'string' ? 
 
 export const RELEASE_NOTES: readonly ReleaseNotes[] = [
   {
+    version: '1.1.10',
+    items: [
+      "Post now, in My queue: the listing opens as a flyer page. Pick a design, then Copy text and paste it into Facebook, then Copy flyer and paste it into the same post. Log the post on the same page.",
+      'A new look: warm black and gold, new fonts, and a redesigned Tracker, Records, Assign and My queue.',
+      'Find is now Properties. A Copy button on each row copies the post and opens its photos, Make a flyer and Log the post.',
+      'A fifth flyer design, Gold.',
+      'Listings open faster: the next ones are read ahead. Only a complete listing is queued or posted.',
+      'Your own Tracker, with a daily goal of 4 posts (6 at most). Set your own FB details in Settings, under Team.',
+      'Marketing in the sidebar: posts and posters for each kind of property, the Virtual office, Hiring and the company.',
+      'Reword is gone: Copy always takes the listing’s own text.',
+      'Dates show the month first, as in Dec 15.',
+      'Admins: Assign is for this week only. A queue holds up to 30, and Add fills it.',
+      'Admins: Agents is part of Records, with a leaderboard, missed posts and a CSV to download.',
+    ],
+  },
+  {
     version: '1.1.9',
     items: [
       "A listing can be posted again at any time: nothing waits between posts. Only a listing in someone else's queue is kept for them, until they post it.",
