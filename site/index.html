@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Download APG Post-It</title>
-<meta name="description" content="Download APG Post-It for Windows: Post now opens your next listing ready to post. Copy its text and photos, then log the post on the same page.">
+<meta name="description" content="Download APG Post-It for Windows: Post now opens your next listing. Copy its text and photos, then log the post on the same page.">
 <link rel="icon" href="favicon.png">
 <link rel="preload" as="image" href="img/screen-postnow.webp" type="image/webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -285,13 +285,13 @@ dialog.viewer .close { min-height: 40px; }
       <div>
         <p class="kicker">Alpha Premier Realty</p>
         <h1 id="hero-title">Your next listing, <em>ready to post</em></h1>
-        <p class="lede">Post-It is the agency's Windows app for posting listings. Post now opens your next listing with its text checked. Copy the text and the photos, or make a flyer, then log the post on the same page. Saving it opens the next one.</p>
+        <p class="lede">Post-It is the agency's Windows app for posting listings. Post now opens your next listing with its checks run. Copy the text and the photos, or make a flyer, then log the post on the same page. Saving it opens the next one in your queue.</p>
         <a id="download" class="btn btn-primary" href="https://github.com/azure-cj/apr-post-it/releases/latest" data-download>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
           Download for Windows
         </a>
         <p class="meta" id="meta" aria-live="polite"><span>Finding the latest version…</span></p>
-        <p class="req">For Windows 10 and 11 (64-bit). Installing needs an admin's permission.</p>
+        <p class="req">For Windows 10 and 11 (64-bit). Installing needs Windows administrator rights.</p>
       </div>
       <button class="shot" type="button" data-full="img/screen-postnow.webp" data-caption="Post now: copy the text, then the photos, then log the post below.">
         <img src="img/screen-postnow.webp" width="1600" height="1000" alt="Post now for a warehouse in Biñan, Laguna, opened from My queue: the three steps across the top, the posting text with a gold Copy button, 4 of 4 checks passed, 21 photos with Make a flyer, and Log the post below." fetchpriority="high">
@@ -306,7 +306,7 @@ dialog.viewer .close { min-height: 40px; }
           <h2>Your queue says what to post next</h2>
           <p>Your admin gives you a queue of listings for the week. My queue puts highlighted listings first, shows Next up, and counts what is posted, pending and left.</p>
           <ul class="points">
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Post now on every listing opens it ready to post</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Post now opens any listing left to post</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Posts waiting for a group's approval stay in view</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>A daily reminder while listings are left</li>
           </ul>
@@ -321,7 +321,7 @@ dialog.viewer .close { min-height: 40px; }
           <h2>The text and the photos, ready to post</h2>
           <p>Copy takes only the public text: the owner's details and the commission are left out before the text reaches you. Every listing in Properties has the same page.</p>
           <ul class="points">
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Copy works once every check passes</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>A failed check stops Copy</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Copy the photos you pick, one by one, or save them</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Log the post's link on the same page</li>
           </ul>
@@ -396,8 +396,8 @@ dialog.viewer .close { min-height: 40px; }
         </button>
         <div class="copy">
           <h2>Made in a few clicks</h2>
-          <p>Make a flyer opens from the listing's page and goes step by step. Add more pages for more photos, and a satellite map of the area if you like: it rings the area, never the exact spot.</p>
-          <p>Copy image pastes it straight into Facebook, or save the pages to post them all.</p>
+          <p>Make a flyer opens from the listing's page: pick a design, then the photos. Add more pages for more photos, and a satellite map of the area if you like: it rings the area, never the exact spot.</p>
+          <p>Copy the flyer and paste it into Facebook, or save all the pages to post them together.</p>
         </div>
       </div>
     </div>
@@ -413,8 +413,8 @@ dialog.viewer .close { min-height: 40px; }
         </li>
         <li>
           <h3>Open it from your Downloads</h3>
-          <p>Double-click <b id="file-name">APG-Post-It_…_x64-setup.exe</b>. Windows asks for an admin's permission. If you don't have it, ask IT to install it. It installs for everyone on the PC and opens when it's done.</p>
-          <p class="note"><strong>If Windows says "Windows protected your PC"</strong>, click <kbd>More info</kbd>, then <kbd>Run anyway</kbd>. Windows shows this for apps it hasn't seen many times before.</p>
+          <p>Double-click <b id="file-name">APG-Post-It_…_x64-setup.exe</b>. It installs for everyone on the PC, so Windows asks for administrator rights. If you don't have them, ask IT to install it. Click <b>Finish</b> to open the app.</p>
+          <p class="note"><strong>If Windows first says "Windows protected your PC"</strong>, click <kbd>More info</kbd>, then <kbd>Run anyway</kbd>. Windows shows this for apps it hasn't seen many times before.</p>
         </li>
         <li>
           <h3>Sign in</h3>
@@ -425,7 +425,7 @@ dialog.viewer .close { min-height: 40px; }
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
         <div>
           <h3>Already have it?</h3>
-          <p>You don't need this page to update. IT installs new versions for you. If the app shows <b>Restart and update</b>, Windows asks for an admin's permission; if you don't have it, leave the update to IT.</p>
+          <p>You don't need this page to update: IT can install new versions for you. If the app shows <b>Restart and update</b>, Windows asks for administrator rights. If you don't have them, click <b>Later</b> and leave the update to IT.</p>
         </div>
       </div>
     </section>
@@ -443,7 +443,7 @@ dialog.viewer .close { min-height: 40px; }
 
 <footer>
   <div class="wrap">
-    <p>To remove the app: Windows <b>Settings</b> → <b>Apps</b> → <b>Installed apps</b> → APG Post-It → <b>Uninstall</b>.</p>
+    <p>To remove the app: Windows <b>Settings</b> → <b>Apps</b> → <b>Installed apps</b> (<b>Apps &amp; features</b> on Windows 10) → APG Post-It → <b>Uninstall</b>. This needs administrator rights too.</p>
     <p>The screenshots show sample data. Every release is also on <a href="https://github.com/azure-cj/apr-post-it/releases">GitHub</a>. © Alpha Premier Group</p>
   </div>
 </footer>
