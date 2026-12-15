@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
-import { Button, Card, Notice, Spinner } from '../../components';
+import { Button, Card, FillerRows, Notice, Spinner } from '../../components';
 import { DAILY_CAP, DAILY_GOAL, goalSentence, goalState, postsOn } from '@/core/goal';
-import { longDate, newestFirst } from '@/core/summary';
+import { newestFirst } from '@/core/summary';
 import type { PostLogEntry } from '@/core/types';
 import { GoalBar, GoalPill } from './DailyGoal';
-import { DayPosts } from './TrackerScreen';
+import { useRegisterRefresh } from '../../state';
+import { DayPosts, TodayClock } from './TrackerScreen';
 import './TrackerScreen.css';
 import './MyTrackerScreen.css';
 
@@ -24,31 +25,30 @@ export interface MyTrackerScreenProps {
   readonly onOpenLink?: ((url: string) => void) | undefined;
   /** Goes to My queue, where the next listing is. Without it, no button. */
   readonly onOpenQueue?: (() => void) | undefined;
+  /** The clock beside today, for tests: the time now in ms. */
+  readonly now?: (() => number) | undefined;
 }
 
 /**
  * An agent's Tracker (1.1.10): their own day against the daily goal, and
  * their posts today. Nobody else's.
  */
-export function MyTrackerScreen({ me, today, posts, onRefresh, refreshing = false, loading = false, error, updatedAt, onOpenLink, onOpenQueue }: MyTrackerScreenProps) {
+export function MyTrackerScreen({ me, today, posts, onRefresh, refreshing = false, loading = false, error, onOpenLink, onOpenQueue, now = Date.now }: MyTrackerScreenProps) {
   const mine = useMemo(() => newestFirst(postsOn(posts, me, today)), [posts, me, today]);
   const count = mine.length;
   const state = goalState(count);
   const waiting = loading && posts.length === 0;
+  // The title bar's Refresh reads the posts again (15 Dec: no Refresh button of its own, like the admin's Tracker).
+  useRegisterRefresh(onRefresh, refreshing);
 
   return (
-    <div className="page tracker tracker--mine">
+    <div className="page page--fill tracker tracker--mine">
       <header className="page-header tracker__header">
         <h1 className="page-header__title" tabIndex={-1}>
           Tracker
         </h1>
         <div data-tour="tracker-day" className="tracker__day">
-          <p className="tracker__date">{longDate(today)}</p>
-          {onRefresh ? (
-            <Button size="small" busy={refreshing} onClick={onRefresh} title={updatedAt ? `Updated ${updatedAt}` : undefined}>
-              {refreshing ? 'Refreshing…' : 'Refresh'}
-            </Button>
-          ) : null}
+          <TodayClock today={today} now={now} />
         </div>
       </header>
 
@@ -76,10 +76,6 @@ export function MyTrackerScreen({ me, today, posts, onRefresh, refreshing = fals
         </div>
       ) : (
         <div className="tracker__grid">
-          <Card data-tour="tracker-posts" className="tracker__posts" title="Your posts today" padding="tight">
-            <DayPosts posts={mine} onOpenLink={onOpenLink} showWho={false} limit={Number.POSITIVE_INFINITY} empty="No posts yet today." />
-          </Card>
-
           <Card data-tour="tracker-goal" className="tracker__goal my-goal" title="Daily goal" padding="tight" actions={<GoalPill count={count} state={state} />}>
             <p className="my-goal__count">
               <span className="my-goal__n tabular">{count}</span>
@@ -93,14 +89,21 @@ export function MyTrackerScreen({ me, today, posts, onRefresh, refreshing = fals
               <span className="my-goal__scale-goal">Goal {DAILY_GOAL}</span>
               <span>Cap {DAILY_CAP}</span>
             </p>
-            <p className="my-goal__say" role="status">
-              {goalSentence(count)}
-            </p>
-            {onOpenQueue && count < DAILY_CAP ? (
-              <Button variant={count < DAILY_GOAL ? 'primary' : undefined} size="small" className="my-goal__go" onClick={onOpenQueue}>
-                Open My queue
-              </Button>
-            ) : null}
+            <div className="my-goal__foot">
+              <p className="my-goal__say" role="status">
+                {goalSentence(count)}
+              </p>
+              {onOpenQueue && count < DAILY_CAP ? (
+                <Button variant={count < DAILY_GOAL ? 'primary' : undefined} size="small" className="my-goal__go" onClick={onOpenQueue}>
+                  Open queue
+                </Button>
+              ) : null}
+            </div>
+          </Card>
+
+          <Card data-tour="tracker-posts" className="tracker__posts" title="Your posts today" padding="tight">
+            <DayPosts posts={mine} onOpenLink={onOpenLink} showWho={false} limit={Number.POSITIVE_INFINITY} empty="No posts yet today." />
+            <FillerRows rowHeight={44} />
           </Card>
         </div>
       )}

@@ -38,11 +38,42 @@
   white-space: nowrap;
 }
 
+/* The sentence on the left, Open queue at the lower right (by request, 15 Dec). */
+.my-goal__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-10);
+  margin-top: var(--space-8);
+}
+
 .my-goal__say {
-  margin: var(--space-8) 0 0;
+  margin: 0;
   color: var(--text-label);
 }
 
 .my-goal__go {
-  margin-top: var(--space-8);
+  margin-left: auto;
+}
+
+/* Daily goal on top, then the day's posts filling the rest of the window. */
+.tracker--mine .tracker__grid {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+.tracker--mine .card.tracker__posts {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  height: auto;
+  min-height: 220px;
+  overflow: hidden;
+}
+
+.tracker--mine .tracker__posts .filler-rows {
+  padding-inline: 0;
 }

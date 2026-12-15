@@ -254,11 +254,16 @@
 /* ---- the results ---------------------------------------------------------- */
 
 .find__results {
-  display: grid;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: var(--space-8);
 }
 
 .find-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   margin: 0;
   padding: var(--space-3);
   list-style: none;
@@ -268,6 +273,18 @@
     var(--card-bg) padding-box,
     var(--card-edge) border-box;
   box-shadow: var(--panel-shadow);
+}
+
+/* Takes the list's leftover room; nothing when the page is full. */
+.find-list__filler {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.find-list__filler .filler-rows {
+  padding-inline: var(--space-2);
 }
 
 /* The row opens the listing; Copy sits at its right edge (by request, 9 Dec). */
