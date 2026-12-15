@@ -253,7 +253,11 @@
    The text keeps its own height and the tiles take the room left, so nothing below looks empty. */
 .mk__main:has(> .mk-roles) > .mk-text { flex: 0 1 auto; min-height: 200px; }
 .mk__main:has(> .mk-roles) > .mk-text .mk-text__body { flex: 0 1 auto; }
-.mk-roles { display: flex; flex: 1 0 auto; min-height: 132px; }
+.mk-roles { display: flex; flex: 1 0 auto; flex-direction: column; gap: var(--space-3); min-height: 132px; }
+/* Two or more roles in one post (15 Dec): the tiles turn on and off, a check on each one picked. */
+.mk-roles__hint { margin: 0; color: var(--text-muted); font-size: var(--text-caption); }
+.mk-role__tick { position: absolute; top: var(--space-3); right: var(--space-3); color: var(--gold); }
+.mk-editor__role + .mk-editor__role { margin-top: var(--space-6); }
 .mk-roles__grid { display: grid; flex: 1 1 auto; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
 .mk-role {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3);

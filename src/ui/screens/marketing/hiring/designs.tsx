@@ -17,10 +17,28 @@ export interface Design {
   readonly id: string;
   readonly name: string;
   readonly size: Size;
-  /** The field it is made for, or every field at once. */
+  /** The field it is made for, or the roles picked together. */
   readonly for: RoleKey | 'all';
-  readonly draw: (p: { role: Role; shared: Shared; roles: Record<RoleKey, Role> }) => ReactNode;
+  /**
+   * `picked`: the roles the post is for, in the switch's order. The designs for every role
+   * draw those when two or more are picked, and all three when only one is (15 Dec).
+   */
+  readonly draw: (p: { role: Role; shared: Shared; roles: Record<RoleKey, Role>; picked: readonly RoleKey[] }) => ReactNode;
 }
+
+/** The roles a design for every role shows: the ones picked, or all three when one is. */
+const together = (picked: readonly RoleKey[]): readonly RoleKey[] => (picked.length > 1 ? picked : ORDER);
+
+/** A role's tile on the designs for every role. */
+const RoleTile = ({ k, roles, prefix }: { k: RoleKey; roles: Record<RoleKey, Role>; prefix: string }) => (
+  <li className={`${prefix}__tile hp-sall__tile--${k}`}>
+    <RoleIcon role={k} className={`${prefix}__icon`} />
+    <div>
+      <b>{k === 'it' ? `<${roles[k].title.replace(/\s+/g, '')} />` : roles[k].title}</b>
+      <small>{lines(roles[k].tasks, 2).join(' · ')}</small>
+    </div>
+  </li>
+);
 
 /** "HR Interns" → "HR Intern". */
 const one = (title: string) => title.replace(/s$/i, '');
@@ -628,39 +646,66 @@ const hr: Design[] = [
   },
 ];
 
-// ---------------------------------------------------------------- all three at once
+// ---------------------------------------------------------------- the roles together
 
-const all: Design = {
-  id: 'all-roles',
-  name: 'Story: All roles',
-  size: 'story',
-  for: 'all',
-  draw: ({ shared, roles }) => (
-    <div className="hp-art hp-story hp-sall">
-      <div className="hp-sall__photo" style={{ backgroundImage: `url(${photoUrl(shared.photo)})` }} />
-      <Badge className="hp-badge--story" />
-      <div className="hp-sall__body">
-        <span className="hp-kicker hp-kicker--center">Internship · Ortigas</span>
-        <h2 className="hp-sall__title">
-          Interns <span className="hp-gold">wanted</span>
-        </h2>
-        <ul className="hp-sall__roles">
-          {ORDER.map((k) => (
-            <li key={k} className={`hp-sall__tile hp-sall__tile--${k}`}>
-              <RoleIcon role={k} className="hp-sall__icon" />
-              <div>
-                <b>{k === 'it' ? `<${roles[k].title.replace(/\s+/g, '')} />` : roles[k].title}</b>
-                <small>{lines(roles[k].tasks, 2).join(' · ')}</small>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <div className="hp-sticker">{shared.closing}</div>
-        <Contact shared={shared} className="hp-contact--big" />
-        <Where shared={shared} className="hp-where--center" />
+const all: Design[] = [
+  {
+    // A feed post for the roles together (15 Dec), as the story is.
+    id: 'all-feed',
+    name: 'Together',
+    size: 'feed',
+    for: 'all',
+    draw: ({ shared, roles, picked }) => (
+      <div className={`hp-art hp-feed hp-sall hp-fall hp-fall--${together(picked).length}`}>
+        <div className="hp-fall__photo" style={{ backgroundImage: `url(${photoUrl(shared.photo)})` }} />
+        <Badge />
+        <div className="hp-fall__body">
+          <span className="hp-kicker">Internship · Ortigas</span>
+          <h2 className="hp-fall__title">
+            Interns <span className="hp-gold">wanted</span>
+          </h2>
+          <ul className="hp-fall__roles">
+            {together(picked).map((k) => (
+              <RoleTile key={k} k={k} roles={roles} prefix="hp-fall" />
+            ))}
+          </ul>
+          <div className="hp-fall__end">
+            <Contact shared={shared} />
+            <div className="hp-sticker">{shared.closing}</div>
+          </div>
+        </div>
+        <div className="hp-fall__bar">
+          <Where shared={shared} />
+        </div>
       </div>
-    </div>
-  ),
-};
+    ),
+  },
+  {
+    id: 'all-roles',
+    name: 'Story: Together',
+    size: 'story',
+    for: 'all',
+    draw: ({ shared, roles, picked }) => (
+      <div className="hp-art hp-story hp-sall">
+        <div className="hp-sall__photo" style={{ backgroundImage: `url(${photoUrl(shared.photo)})` }} />
+        <Badge className="hp-badge--story" />
+        <div className="hp-sall__body">
+          <span className="hp-kicker hp-kicker--center">Internship · Ortigas</span>
+          <h2 className="hp-sall__title">
+            Interns <span className="hp-gold">wanted</span>
+          </h2>
+          <ul className="hp-sall__roles">
+            {together(picked).map((k) => (
+              <RoleTile key={k} k={k} roles={roles} prefix="hp-sall" />
+            ))}
+          </ul>
+          <div className="hp-sticker">{shared.closing}</div>
+          <Contact shared={shared} className="hp-contact--big" />
+          <Where shared={shared} className="hp-where--center" />
+        </div>
+      </div>
+    ),
+  },
+];
 
-export const DESIGNS: readonly Design[] = [...marketing, ...it, ...hr, all];
+export const DESIGNS: readonly Design[] = [...marketing, ...it, ...hr, ...all];

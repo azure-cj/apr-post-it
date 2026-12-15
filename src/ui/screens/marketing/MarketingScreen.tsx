@@ -109,7 +109,7 @@ export function MarketingScreen() {
         const d = DESIGNS.find((x) => x.id === id) ?? DESIGNS[i]!;
         return (
           <ScaledArt key={id} size={d.size} box={box}>
-            {d.draw({ role: roles[ORDER[i]!], shared, roles })}
+            {d.draw({ role: roles[ORDER[i]!], shared, roles, picked: [ORDER[i]!] })}
           </ScaledArt>
         );
       }),

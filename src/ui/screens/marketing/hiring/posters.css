@@ -309,3 +309,21 @@
 .hp-sall__tile--hr { background: #f7f3ea; color: #1a1712; }
 .hp-sall__tile--hr b { font-family: 'Playfair Display', serif; }
 .hp-sall__tile--hr .hp-sall__icon { color: #0e0e0e; }
+
+/* ---- Together, a feed post (15 Dec): the roles picked, on the story's look ---- */
+.hp-fall__photo { position: absolute; inset: 0 0 auto 0; height: 560px; background-size: cover; background-position: center; opacity: .45; -webkit-mask-image: linear-gradient(180deg, #000 25%, transparent 100%); mask-image: linear-gradient(180deg, #000 25%, transparent 100%); }
+.hp-fall__body { position: absolute; inset: 96px 70px 176px 70px; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; gap: 30px; }
+.hp-fall__title { margin: 0; font-family: 'Playfair Display', serif; font-size: 112px; font-weight: 700; line-height: 1; }
+.hp-fall__roles { display: grid; gap: 18px; margin: 0; padding: 0; list-style: none; }
+.hp-fall__tile { display: flex; align-items: center; gap: 26px; padding: 24px 32px; border-radius: 24px; }
+.hp-fall__tile b { display: block; font-size: 46px; font-weight: 800; line-height: 1.1; }
+.hp-fall__tile small { display: block; margin-top: 6px; font-size: 24px; font-weight: 500; opacity: .9; }
+.hp-fall__icon { flex: none; width: 64px; height: 64px; }
+.hp-fall__tile.hp-sall__tile--it b { font-size: 42px; }
+.hp-fall--2 .hp-fall__tile { padding: 34px 36px; }
+.hp-fall--2 .hp-fall__tile b { font-size: 54px; }
+.hp-fall--2 .hp-fall__tile.hp-sall__tile--it b { font-size: 48px; }
+.hp-fall__end { display: flex; align-items: center; justify-content: space-between; gap: 30px; }
+.hp-fall__end .hp-sticker { font-size: 30px; }
+.hp-fall__bar { position: absolute; inset: auto 0 0 0; z-index: 2; padding: 34px 70px; background: #0b0b0b; border-top: 3px solid var(--gold-2); }
+.hp-fall__bar .hp-where { grid-auto-flow: column; justify-content: space-between; font-size: 26px; }

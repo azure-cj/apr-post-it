@@ -1,7 +1,8 @@
 /**
  * Marketing › Hiring: the intern job posts for Marketing, IT and HR. Pick a
- * role, copy the text, then the picture. Each field has its own posters, and
- * one design shows all three roles at once. An admin edits a role once and
+ * role, or two or more for one post (15 Dec: IT + Marketing, HR + Marketing),
+ * copy the text, then the picture. Each field has its own posters, and the
+ * Together designs show the roles picked. An admin edits a role once and
  * the caption and every poster follow; the edits are kept on this PC, as
  * Virtual office's offer is, and an agent always sees the posts as they ship.
  */
@@ -11,7 +12,7 @@ import { canManage } from '@/core/types';
 import { useNotify, useUser } from '../../../state';
 import { Area, BackToMarketing, PhotoPicker, Posters, PostingText, useFill, type Art } from '../parts';
 import { DESIGNS, RoleIcon } from './designs';
-import { caption, ORDER, ROLES, SHARED, type Role, type RoleKey, type Shared } from './roles';
+import { captionFor, ORDER, ROLES, rolesTitle, SHARED, type Role, type RoleKey, type Shared } from './roles';
 import '../marketing.css';
 
 const KEY = 'postit.hiring';
@@ -43,7 +44,8 @@ export function HiringScreen() {
   const notify = useNotify();
   const canEdit = canManage(useUser());
   const [{ roles, shared }, setData] = useState<Kept>(() => (canEdit ? loadHiring() : SHIPPED));
-  const [pick, setPick] = useState<RoleKey>('marketing');
+  // The roles the post is for, in the switch's order: one, or two or more together (15 Dec).
+  const [picked, setPicked] = useState<readonly RoleKey[]>(['marketing']);
   const [designId, setDesignId] = useState(DESIGNS[0]!.id);
   const [editing, setEditing] = useState(false);
   const editBtn = useRef<HTMLButtonElement>(null);
@@ -65,26 +67,38 @@ export function HiringScreen() {
     opened.current = editing;
   }, [editing]);
 
-  const role = roles[pick];
-  const text = caption(role, shared);
+  const many = picked.length > 1;
+  const role = roles[picked[0]!];
+  const title = rolesTitle(picked.map((k) => roles[k]));
+  const text = captionFor(picked.map((k) => roles[k]), shared);
   const design = DESIGNS.find((d) => d.id === designId)!;
-  const arts: Art[] = DESIGNS.filter((d) => d.for === pick || d.for === 'all').map((d) => ({
+  /** The posters for the roles picked: the Together ones first when there are two or more. */
+  const shown = DESIGNS.filter((d) => d.for === 'all' || picked.includes(d.for)).sort((a, b) =>
+    many ? Number(b.for === 'all') - Number(a.for === 'all') : Number(a.for === 'all') - Number(b.for === 'all'),
+  );
+  const arts: Art[] = shown.map((d) => ({
     id: d.id,
     name: d.name,
     size: d.size,
-    ...(d.for === 'all' ? { badge: 'All three roles' } : {}),
-    draw: () => d.draw({ role, shared, roles }),
+    ...(d.for === 'all' ? { badge: many ? title.replace(/\s*Interns$/, '') : 'All three roles' } : many ? { badge: roles[d.for].title } : {}),
+    draw: () => d.draw({ role: d.for === 'all' ? role : roles[d.for], shared, roles, picked }),
   }));
-  /** Each field has its own posters: on a switch, show the new field's poster of the same size. */
-  const pickRole = (k: string) => {
-    const key = k as RoleKey;
-    setPick(key);
-    if (design.for !== 'all' && design.for !== key) {
-      const mine = DESIGNS.filter((d) => d.for === key);
+  /**
+   * A tile turns its role on or off; one stays on. Each field has its own posters: with one
+   * role, show its poster of the same size; with two or more, the Together one of that size.
+   */
+  const pickRole = (key: RoleKey) => {
+    const next = picked.includes(key) ? picked.filter((k) => k !== key) : ORDER.filter((k) => k === key || picked.includes(k));
+    if (next.length === 0) return;
+    setPicked(next);
+    const fits = (d: (typeof DESIGNS)[number]) => (next.length > 1 ? d.for === 'all' : d.for === next[0]);
+    if (!fits(design)) {
+      const mine = DESIGNS.filter(fits);
       setDesignId((mine.find((d) => d.size === design.size) ?? mine[0]!).id);
     }
   };
-  const setRole = <K extends keyof Role>(k: K, v: Role[K]) => setData((d) => ({ ...d, roles: { ...d.roles, [pick]: { ...d.roles[pick], [k]: v } } }));
+  const setRole = (key: RoleKey) => <K extends keyof Role>(k: K, v: Role[K]) =>
+    setData((d) => ({ ...d, roles: { ...d.roles, [key]: { ...d.roles[key], [k]: v } } }));
   const setShared = <K extends keyof Shared>(k: K, v: Shared[K]) => setData((d) => ({ ...d, shared: { ...d.shared, [k]: v } }));
 
   return (
@@ -117,17 +131,38 @@ export function HiringScreen() {
                 }
               }}
             >
-              <h2 className="section-title">{role.title}</h2>
-              <div className="mk-fields">
-                <TextInput label="Role on the posters" value={role.title} onChange={(e) => setRole('title', e.target.value)} />
-                <TextInput label="Headline" value={role.headline} onChange={(e) => setRole('headline', e.target.value)} hint="The caption's first line, in capitals." />
-                <Area label="Who you're looking for" rows={3} value={role.intro} onChange={(v) => setRole('intro', v)} />
-                <div className="mk-row">
-                  <TextInput label="Emoji" value={role.emoji} onChange={(e) => setRole('emoji', e.target.value)} />
-                  <Area label="What they get" rows={3} value={role.highlight} onChange={(v) => setRole('highlight', v)} />
-                </div>
-                <Area label="What they'll do, one per line" rows={3} value={role.tasks} onChange={(v) => setRole('tasks', v)} hint="The first 3 show on the posters." />
-              </div>
+              {picked.map((key) => {
+                const r = roles[key];
+                const set = setRole(key);
+                return (
+                  <div key={key} className="mk-editor__role">
+                    <h2 className="section-title">{r.title}</h2>
+                    <div className="mk-fields">
+                      <TextInput label="Role on the posters" value={r.title} onChange={(e) => set('title', e.target.value)} />
+                      {many ? null : (
+                        <>
+                          <TextInput label="Headline" value={r.headline} onChange={(e) => set('headline', e.target.value)} hint="The caption's first line, in capitals." />
+                          <Area label="Who you're looking for" rows={3} value={r.intro} onChange={(v) => set('intro', v)} />
+                        </>
+                      )}
+                      <div className="mk-row">
+                        <TextInput label="Emoji" value={r.emoji} onChange={(e) => set('emoji', e.target.value)} />
+                        {many ? null : <Area label="What they get" rows={3} value={r.highlight} onChange={(v) => set('highlight', v)} />}
+                      </div>
+                      <Area label="What they'll do, one per line" rows={3} value={r.tasks} onChange={(v) => set('tasks', v)} hint="The first 3 show on the posters." />
+                    </div>
+                  </div>
+                );
+              })}
+              {many ? (
+                <>
+                  <h2 className="section-title">Roles together</h2>
+                  <div className="mk-fields">
+                    <TextInput label="Headline" value={shared.togetherHeadline} onChange={(e) => setShared('togetherHeadline', e.target.value)} hint="The caption's first line, in capitals." />
+                    <Area label="What they get" rows={3} value={shared.togetherHighlight} onChange={(v) => setShared('togetherHighlight', v)} />
+                  </div>
+                </>
+              ) : null}
               <h2 className="section-title">Every role</h2>
               <div className="mk-fields">
                 <TextInput label="Send resumes to" value={shared.email} onChange={(e) => setShared('email', e.target.value)} />
@@ -151,7 +186,7 @@ export function HiringScreen() {
 
           <PostingText
             text={text}
-            ready={`For ${role.title}. Ready to copy.`}
+            ready={`For ${title}. Ready to copy.`}
             tour="mk-text"
             tools={
               <label className="mk-check">
@@ -166,11 +201,24 @@ export function HiringScreen() {
             <h2 id="mk-roles-title" className="visually-hidden">
               Role
             </h2>
+            <p className="mk-roles__hint" id="mk-roles-hint">
+              Pick one or more.
+            </p>
             <div className="mk-roles__grid">
               {ORDER.map((k) => {
                 const designs = DESIGNS.filter((d) => d.for === k || d.for === 'all').length;
+                const on = picked.includes(k);
                 return (
-                  <button key={k} type="button" className="mk-role" aria-pressed={pick === k} title={roles[k].title} onClick={() => pickRole(k)}>
+                  <button
+                    key={k}
+                    type="button"
+                    className="mk-role"
+                    aria-pressed={on}
+                    aria-describedby="mk-roles-hint"
+                    title={roles[k].title}
+                    onClick={() => pickRole(k)}
+                  >
+                    {on ? <Icon name="check" size={14} className="mk-role__tick" /> : null}
                     <RoleIcon role={k} className="mk-role__icon" />
                     <span className="mk-role__name">{roles[k].title.replace(/\s*interns?$/i, '')}</span>
                     <span className="mk-role__meta">{designs} designs</span>
@@ -181,7 +229,7 @@ export function HiringScreen() {
           </section>
         </div>
 
-        <Posters arts={arts} chosen={designId} onChoose={setDesignId} folder={HIRING_FOLDER} fileName={`Hiring – ${role.title} – ${design.name}`} tour="mk-design" />
+        <Posters arts={arts} chosen={designId} onChoose={setDesignId} folder={HIRING_FOLDER} fileName={`Hiring – ${title} – ${design.name}`} tour="mk-design" />
       </div>
     </div>
   );

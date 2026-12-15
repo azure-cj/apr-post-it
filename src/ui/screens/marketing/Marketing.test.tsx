@@ -80,6 +80,7 @@ const chosen = (label: string) => {
 const roleTiles = () => within(screen.getByRole('region', { name: 'Role' })).getAllByRole('button');
 const roleTile = (title: string) => within(screen.getByRole('region', { name: 'Role' })).getByTitle(title);
 const chosenRole = () => roleTiles().find((b) => b.getAttribute('aria-pressed') === 'true')?.title;
+const chosenRoles = () => roleTiles().filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.title);
 
 /** Make it new: its buttons only (a design is called "Quote" too). */
 const mix = () => within(screen.getByRole('region', { name: 'Make it new' }));
@@ -110,13 +111,68 @@ describe('Hiring', () => {
     expect(text().startsWith('LAUNCH YOUR MARKETING CAREER WITH US!')).toBe(true);
     expect(text()).toContain('Send your resume to hrjheane@gmail.com');
 
+    // A tile turns its role on or off: IT on, then Marketing off, leaves IT alone.
     await userEvent.click(roleTile('IT Interns'));
+    await userEvent.click(roleTile('Marketing Interns'));
     expect(chosenRole()).toBe('IT Interns');
     expect(text().startsWith('LEVEL UP YOUR TECH CAREER WITH US!')).toBe(true);
-    // IT's own posters, and the one with all three roles.
+    // IT's own posters, and the ones with all three roles.
     const designs = within(screen.getByRole('group', { name: 'Choose a design' })).getAllByRole('button');
     expect(designs.length).toBeGreaterThan(1);
     expect(stage().textContent).toContain('IT');
+  });
+
+  it('makes one post for two roles picked together, and keeps one role on', async () => {
+    renderApp({ platform: fakeServer(), path: paths.hiring });
+    await screen.findByRole('heading', { name: 'Hiring', level: 1 });
+    await userEvent.click(roleTile('IT Interns'));
+    expect(chosenRoles()).toEqual(['Marketing Interns', 'IT Interns']);
+    const said = text();
+    expect(said.startsWith("WE'RE HIRING INTERNS!")).toBe(true);
+    expect(said).toContain('Alpha Premier Realty is looking for Marketing and IT interns!');
+    expect(said).toContain('📣 Marketing: social media and content, graphic design and video and ads for real property listings.');
+    expect(said).toContain('💻 IT: web and app development, IT support and systems and data and automation.');
+    expect(said).toContain('Send your resume to hrjheane@gmail.com');
+    // The Together posters come first and show the two roles, not HR.
+    expect(stage().textContent).toContain('Marketing Interns');
+    expect(stage().textContent).toContain('ITInterns');
+    expect(stage().textContent).not.toContain('HR Interns');
+    const designs = within(screen.getByRole('group', { name: 'Choose a design' })).getAllByRole('button');
+    expect(designs.length).toBe(2 + 3 + 3);
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Add hashtags' }));
+    expect(text()).toContain('#WeAreHiring #Internship #MarketingIntern #ITIntern');
+
+    // HR + Marketing, the other way round: still in the switch's order.
+    await userEvent.click(roleTile('IT Interns'));
+    await userEvent.click(roleTile('HR Interns'));
+    expect(chosenRoles()).toEqual(['Marketing Interns', 'HR Interns']);
+    expect(text()).toContain('looking for Marketing and HR interns!');
+
+    // The last role picked stays on.
+    await userEvent.click(roleTile('Marketing Interns'));
+    await userEvent.click(roleTile('HR Interns'));
+    expect(chosenRoles()).toEqual(['HR Interns']);
+    expect(text().startsWith('START YOUR CAREER JOURNEY WITH US!')).toBe(true);
+  });
+
+  it('lets an admin edit the post for roles together, and saves it under both names', async () => {
+    const platform = fakeServer();
+    renderApp({ platform, user: manager, path: paths.hiring });
+    await screen.findByRole('heading', { name: 'Hiring', level: 1 });
+    await userEvent.click(roleTile('HR Interns'));
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const editor = screen.getByRole('region', { name: 'Edit the post' });
+    expect(within(editor).getByRole('heading', { name: 'Marketing Interns' })).toBeTruthy();
+    expect(within(editor).getByRole('heading', { name: 'HR Interns' })).toBeTruthy();
+    const together = within(editor).getAllByLabelText('Headline').at(-1)!;
+    fireEvent.change(together, { target: { value: 'Join our team!' } });
+    expect(text().startsWith('JOIN OUR TEAM!')).toBe(true);
+    expect(JSON.parse(localStorage.getItem('postit.hiring')!).shared.togetherHeadline).toBe('Join our team!');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(platform.imageSaves).toHaveLength(1));
+    expect(platform.imageSaves[0]!.images[0]!.name).toMatch(/^Hiring – Marketing and HR Interns – .+\.png$/);
   });
 
   it('copies the text as shown, and ends it with hashtags when asked', async () => {

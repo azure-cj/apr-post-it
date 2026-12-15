@@ -34,6 +34,10 @@ export interface Shared {
   perks: string;
   photo: string;
   hashtags: boolean;
+  /** Two or more roles in one post (15 Dec): its first line, in capitals. */
+  togetherHeadline: string;
+  /** Two or more roles: what every intern gets, as a sentence. */
+  togetherHighlight: string;
 }
 
 export const ROLES: Record<RoleKey, Role> = {
@@ -77,6 +81,8 @@ export const SHARED: Shared = {
   perks: 'Hands-on experience\nA supportive team\nMonthly allowance',
   photo: 'coworking-sign',
   hashtags: false,
+  togetherHeadline: "We're hiring interns!",
+  togetherHighlight: 'Gain hands-on experience, enhance your skills, work with a supportive team, and receive a monthly allowance!',
 };
 
 export const ORDER: readonly RoleKey[] = ['marketing', 'it', 'hr'];
@@ -87,6 +93,42 @@ export const lines = (text: string, max = 3): string[] =>
     .map((l) => l.trim())
     .filter(Boolean)
     .slice(0, max);
+
+/** "Marketing Interns" → "Marketing". */
+export const roleName = (role: Role): string => role.title.replace(/\s*interns?\s*$/i, '').trim() || role.title;
+
+/** "a", "a and b", "a, b and c". */
+const and = (items: readonly string[]): string =>
+  items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+
+/** The roles a post is for, in the switch's order: "Marketing Interns", or "Marketing and IT Interns". */
+export function rolesTitle(picked: readonly Role[]): string {
+  if (picked.length === 1) return picked[0]!.title;
+  return `${and(picked.map(roleName))} Interns`;
+}
+
+/** A task as it reads mid-sentence: "Ads for listings" → "ads for listings", "IT support" stays. */
+const midSentence = (task: string): string => (/^[A-Z][a-z]/.test(task) ? task.charAt(0).toLowerCase() + task.slice(1) : task);
+
+/** One post for two or more roles (15 Dec): who we want, a line of tasks per role, then what every role shares. */
+function togetherCaption(picked: readonly Role[], shared: Shared): string {
+  const parts = [
+    shared.togetherHeadline.toUpperCase(),
+    `Alpha Premier Realty is looking for ${and(picked.map(roleName))} interns!`,
+    picked.map((r) => `${r.emoji} ${roleName(r)}: ${and(lines(r.tasks).map(midSentence))}.`).join('\n'),
+    `🎁 ${shared.togetherHighlight}`,
+    `📩 Send your resume to ${shared.email}`,
+    `📍 Office Location: ${shared.location}\n🕑 Work Schedule: ${shared.schedule}`,
+    shared.closing,
+  ];
+  if (shared.hashtags) parts.push(`#WeAreHiring #Internship ${picked.map((r) => r.tag).join(' ')} #OrtigasCenter #AlphaPremierRealty`);
+  return parts.filter((p) => p.trim()).join('\n\n');
+}
+
+/** The words to post for the roles picked: one role as HR writes it, or two or more in one post. */
+export function captionFor(picked: readonly Role[], shared: Shared): string {
+  return picked.length === 1 ? caption(picked[0]!, shared) : togetherCaption(picked, shared);
+}
 
 /** The words to post, as HR writes them. */
 export function caption(role: Role, shared: Shared): string {
