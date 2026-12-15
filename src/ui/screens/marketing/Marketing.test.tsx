@@ -153,7 +153,31 @@ describe('Hiring', () => {
     await userEvent.click(roleTile('Marketing Interns'));
     await userEvent.click(roleTile('HR Interns'));
     expect(chosenRoles()).toEqual(['HR Interns']);
+    expect(roleTile('HR Interns').getAttribute('aria-disabled')).toBe('true');
+    expect(roleTile('IT Interns').getAttribute('aria-disabled')).toBeNull();
     expect(text().startsWith('START YOUR CAREER JOURNEY WITH US!')).toBe(true);
+  });
+
+  it('shows all sizes when a second role brings a Together poster the size filter hides, and names saves after the roles drawn', async () => {
+    const platform = fakeServer();
+    renderApp({ platform, path: paths.hiring });
+    await screen.findByRole('heading', { name: 'Hiring', level: 1 });
+    const show = () => screen.getByRole('combobox', { name: 'Show' }) as HTMLSelectElement;
+    const dots = () => within(screen.getByRole('group', { name: 'Choose a design' })).getAllByRole('button');
+    const pressed = () => dots().find((d) => d.getAttribute('aria-pressed') === 'true')?.getAttribute('aria-label');
+    await userEvent.selectOptions(show(), 'Square');
+    // There's no square Together poster: the feed one is chosen, and all sizes are shown.
+    await userEvent.click(roleTile('IT Interns'));
+    expect(show().value).toBe('all');
+    expect(pressed()).toMatch(/^Together/);
+
+    // Back to Marketing alone, the Together poster still shows all three roles, and is saved as such.
+    await userEvent.click(roleTile('IT Interns'));
+    await userEvent.click(dots().find((d) => /^Together/.test(d.getAttribute('aria-label') ?? ''))!);
+    expect(pressed()).toMatch(/^Together/);
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(platform.imageSaves).toHaveLength(1));
+    expect(platform.imageSaves[0]!.images[0]!.name).toBe('Hiring – Marketing, IT and HR Interns – Together.png');
   });
 
   it('lets an admin edit the post for roles together, and saves it under both names', async () => {
@@ -169,6 +193,9 @@ describe('Hiring', () => {
     fireEvent.change(together, { target: { value: 'Join our team!' } });
     expect(text().startsWith('JOIN OUR TEAM!')).toBe(true);
     expect(JSON.parse(localStorage.getItem('postit.hiring')!).shared.togetherHeadline).toBe('Join our team!');
+    // A role with no tasks keeps its name, without an empty list.
+    fireEvent.change(within(editor).getAllByLabelText(/^What they.ll do/)[1]!, { target: { value: '' } });
+    expect(text()).toContain('\n✨ HR\n\n🎁 ');
 
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(platform.imageSaves).toHaveLength(1));

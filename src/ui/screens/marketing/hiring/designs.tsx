@@ -27,7 +27,7 @@ export interface Design {
 }
 
 /** The roles a design for every role shows: the ones picked, or all three when one is. */
-const together = (picked: readonly RoleKey[]): readonly RoleKey[] => (picked.length > 1 ? picked : ORDER);
+export const together = (picked: readonly RoleKey[]): readonly RoleKey[] => (picked.length > 1 ? picked : ORDER);
 
 /** A role's tile on the designs for every role. */
 const RoleTile = ({ k, roles, prefix }: { k: RoleKey; roles: Record<RoleKey, Role>; prefix: string }) => (

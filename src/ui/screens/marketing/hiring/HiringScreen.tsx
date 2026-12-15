@@ -11,7 +11,7 @@ import { Button, Icon, TextInput } from '../../../components';
 import { canManage } from '@/core/types';
 import { useNotify, useUser } from '../../../state';
 import { Area, BackToMarketing, PhotoPicker, Posters, PostingText, useFill, type Art } from '../parts';
-import { DESIGNS, RoleIcon } from './designs';
+import { DESIGNS, RoleIcon, together } from './designs';
 import { captionFor, ORDER, ROLES, rolesTitle, SHARED, type Role, type RoleKey, type Shared } from './roles';
 import '../marketing.css';
 
@@ -72,6 +72,8 @@ export function HiringScreen() {
   const title = rolesTitle(picked.map((k) => roles[k]));
   const text = captionFor(picked.map((k) => roles[k]), shared);
   const design = DESIGNS.find((d) => d.id === designId)!;
+  /** The roles on the chosen poster, for its file name. */
+  const drawn = design.for === 'all' ? rolesTitle(together(picked).map((k) => roles[k])) : roles[design.for].title;
   /** The posters for the roles picked: the Together ones first when there are two or more. */
   const shown = DESIGNS.filter((d) => d.for === 'all' || picked.includes(d.for)).sort((a, b) =>
     many ? Number(b.for === 'all') - Number(a.for === 'all') : Number(a.for === 'all') - Number(b.for === 'all'),
@@ -139,12 +141,13 @@ export function HiringScreen() {
                     <h2 className="section-title">{r.title}</h2>
                     <div className="mk-fields">
                       <TextInput label="Role on the posters" value={r.title} onChange={(e) => set('title', e.target.value)} />
-                      {many ? null : (
-                        <>
-                          <TextInput label="Headline" value={r.headline} onChange={(e) => set('headline', e.target.value)} hint="The caption's first line, in capitals." />
-                          <Area label="Who you're looking for" rows={3} value={r.intro} onChange={(v) => set('intro', v)} />
-                        </>
-                      )}
+                      <TextInput
+                        label="Headline"
+                        value={r.headline}
+                        onChange={(e) => set('headline', e.target.value)}
+                        hint={many ? "Its own post's first line, in capitals." : "The caption's first line, in capitals."}
+                      />
+                      {many ? null : <Area label="Who you're looking for" rows={3} value={r.intro} onChange={(v) => set('intro', v)} />}
                       <div className="mk-row">
                         <TextInput label="Emoji" value={r.emoji} onChange={(e) => set('emoji', e.target.value)} />
                         {many ? null : <Area label="What they get" rows={3} value={r.highlight} onChange={(v) => set('highlight', v)} />}
@@ -214,6 +217,8 @@ export function HiringScreen() {
                     type="button"
                     className="mk-role"
                     aria-pressed={on}
+                    // One role stays on: the last one picked can't be turned off.
+                    aria-disabled={on && picked.length === 1 ? true : undefined}
                     aria-describedby="mk-roles-hint"
                     title={roles[k].title}
                     onClick={() => pickRole(k)}
@@ -229,7 +234,7 @@ export function HiringScreen() {
           </section>
         </div>
 
-        <Posters arts={arts} chosen={designId} onChoose={setDesignId} folder={HIRING_FOLDER} fileName={`Hiring – ${title} – ${design.name}`} tour="mk-design" />
+        <Posters arts={arts} chosen={designId} onChoose={setDesignId} folder={HIRING_FOLDER} fileName={`Hiring – ${drawn} – ${design.name}`} tour="mk-design" />
       </div>
     </div>
   );

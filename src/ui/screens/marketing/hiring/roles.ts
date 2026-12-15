@@ -115,8 +115,14 @@ function togetherCaption(picked: readonly Role[], shared: Shared): string {
   const parts = [
     shared.togetherHeadline.toUpperCase(),
     `Alpha Premier Realty is looking for ${and(picked.map(roleName))} interns!`,
-    picked.map((r) => `${r.emoji} ${roleName(r)}: ${and(lines(r.tasks).map(midSentence))}.`).join('\n'),
-    `🎁 ${shared.togetherHighlight}`,
+    picked
+      .map((r) => {
+        const name = `${r.emoji} ${roleName(r)}`.trim();
+        const tasks = lines(r.tasks).map(midSentence);
+        return tasks.length ? `${name}: ${and(tasks)}.` : name;
+      })
+      .join('\n'),
+    shared.togetherHighlight.trim() ? `🎁 ${shared.togetherHighlight}` : '',
     `📩 Send your resume to ${shared.email}`,
     `📍 Office Location: ${shared.location}\n🕑 Work Schedule: ${shared.schedule}`,
     shared.closing,

@@ -289,6 +289,9 @@ export function Posters({
   const art = useRef<HTMLDivElement>(null);
   const design = arts.find((a) => a.id === chosen) ?? arts[0]!;
   const filtered = arts.filter((a) => filter === 'all' || a.size === filter);
+  // A poster chosen from outside (a role switch in Hiring) may not be in the size shown:
+  // show all sizes then, so its dot and the arrows still reach it.
+  if (filtered.length && !filtered.some((a) => a.id === design.id)) setFilter('all');
   const shown = filtered.length ? filtered : arts;
   const at = shown.findIndex((a) => a.id === design.id);
 
