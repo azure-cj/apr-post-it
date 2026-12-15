@@ -20,7 +20,7 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
   {
     version: '1.1.10',
     items: [
-      "Post now, in My queue: the listing opens as a flyer page. Pick a design, then Copy text and paste it into Facebook, then Copy flyer and paste it into the same post. Log the post on the same page.",
+      'Post now, in My queue, opens the listing ready to post: copy its text, make a flyer, and log the post on the same page.',
       'A new look: warm black and gold, new fonts, and a redesigned Tracker, Records, Assign and My queue.',
       'Find is now Properties. A Copy button on each row copies the post and opens its photos, Make a flyer and Log the post.',
       'A fifth flyer design, Gold.',
