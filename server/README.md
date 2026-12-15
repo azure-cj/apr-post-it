@@ -424,6 +424,18 @@ far it has got. When a build finishes, `CONTINUE` writes the time to the propert
 while a build is scheduled, scanning, or part way through. `STOP` in the editor still
 pauses it.
 
+One build writes at a time. A rebuild in December left about 740 listings out of the
+Directory tab, every COMMERCIAL SPACE listing among them: a `CONTINUE` still running from
+one build carried its place into the next. Now each build has an id, the property `run`.
+`RESTART` changes it before it scans, and a `CONTINUE` writes rows and moves `cursor` only
+while the id it started with is still the current one, so one left from an older build
+stops at its next write. No `CONTINUE` starts while `RESTART` scans, and only one writes at
+a time: it holds a lease (`lease`, `leaseUntil`), and another that finds it taken tries
+again a minute later. The script lock is held only for these checks and one 25-row write,
+since `Code.gs` waits at most 20 seconds for it to save. When a build finishes with a row
+count that differs from what the scan found, `CONTINUE` logs a warning, and `STATUS` says
+how many rows the Directory tab has.
+
 ## What to run from the editor
 
 The editor's **Run** list shows every function whose name does not end in `_`, and the app's
@@ -435,7 +447,7 @@ the web app calls now ends in `_`, so the list holds only these:
 | SETUP | After pasting the files: checks everything the web app depends on. |
 | ADD_PERSON | Once, for your first admin key (above). |
 | START | To build the directory the first time, or after a `STOP`. |
-| STATUS | How far a build has got. |
+| STATUS | How far a build has got, and how many rows the Directory tab has. |
 | STOP, CONTINUE | Pause and resume a build. |
 | RESTART | Throw a build away and start again. The app's rebuild button does the same. |
 | VERIFY | After a build: is everything in Drive in the sheet? |

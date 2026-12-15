@@ -9,7 +9,7 @@
  * run START. It needs no advanced services and no manifest editing.
  *
  *   START      begin. Refuses if a run is already going.
- *   STATUS     how far along it is
+ *   STATUS     how far along it is, and how many rows the Directory tab has
  *   CONTINUE   resume after a STOP (a live run does this by itself)
  *   STOP       pause
  *   RESTART    throw away all progress and build again from zero
@@ -23,6 +23,10 @@
  * There can be thousands of folders, and Apps Script stops a function after six
  * minutes, so CONTINUE does about four minutes of work, saves its place, and
  * schedules itself again a minute later. Leave it alone and it finishes.
+ *
+ * One build writes at a time (see "One build at a time" below): a CONTINUE
+ * left running from an older build, or a second one started by hand, can no
+ * longer write rows or move the place another one has saved.
  */
 
 var CFG = {
@@ -87,11 +91,30 @@ function START() {
 function RESTART() {
   STOP();
   var book = SpreadsheetApp.openById(CFG.SHEET_ID);
+  var props = PropertiesService.getScriptProperties();
+
+  // A new id before the scan's minutes: a CONTINUE still writing for an older
+  // build stops at its next write, and none starts until this one has queued.
+  var scan = SCANNING + Date.now() + ':' + Utilities.getUuid();
+  var before = locked_(function () {
+    var was = props.getProperty(RUN) || '';
+    props.setProperty(RUN, scan);
+    return was;
+  });
+  // Nothing was replaced yet: the build that was there can still be continued.
+  var giveBack = function () {
+    locked_(function () {
+      if (props.getProperty(RUN) !== scan) return;
+      if (before) props.setProperty(RUN, before);
+      else props.deleteProperty(RUN);
+    });
+  };
 
   var queue;
   try {
     queue = scanFolders_();
   } catch (e) {
+    giveBack();
     // Almost always a root folder this account cannot see. Say so in plain
     // words and run the diagnosis straight away rather than making you find it.
     Logger.log('Could not open the library folder %s.', CFG.ROOT_FOLDER_ID);
@@ -101,8 +124,14 @@ function RESTART() {
     return;
   }
   if (!queue.length) {
+    giveBack();
     Logger.log('That folder has no sub-folders. Is %s the folder that holds the categories?',
                CFG.ROOT_FOLDER_ID);
+    return;
+  }
+  // Two rebuilds at once (the app's button and Run in the editor): the later one carries on.
+  if (props.getProperty(RUN) !== scan) {
+    Logger.log('Another rebuild began while this one was scanning. That one carries on.');
     return;
   }
 
@@ -120,7 +149,15 @@ function RESTART() {
   out.setColumnWidth(8, 520);
   out.hideColumns(12, 2);        // FolderId, DocId: for the app, not for reading
 
-  PropertiesService.getScriptProperties().setProperties({ cursor: '0', total: String(queue.length) });
+  var queued = locked_(function () {
+    if (props.getProperty(RUN) !== scan) return false;
+    props.setProperties({ run: Utilities.getUuid(), cursor: '0', total: String(queue.length) });
+    return true;
+  });
+  if (!queued) {
+    Logger.log('Another rebuild began while this one was scanning. That one carries on.');
+    return;
+  }
   Logger.log('Queued %s properties across %s categories.', queue.length, countCategories_(queue));
 
   // Hand the writing to a trigger rather than calling CONTINUE here. Apps
@@ -134,8 +171,34 @@ function RESTART() {
 
 function CONTINUE() {
   var props = PropertiesService.getScriptProperties();
-  var cursor = Number(props.getProperty('cursor') || 0);
-  var total = Number(props.getProperty('total') || 0);
+  var me = Utilities.getUuid();
+  var start = takeLease_(props, me);
+
+  if (start.scan) {
+    Logger.log(scanning_(start.scan)
+      ? 'A rebuild is scanning the library. It starts writing on its own.'
+      : 'A rebuild stopped before it began writing. Run RESTART.');
+    return;
+  }
+  if (start.wait) {
+    // Another batch is still writing: Apps Script ran this one before the last
+    // had finished, or CONTINUE was pressed during a run. Leave it be.
+    clearTriggers_();
+    ScriptApp.newTrigger('CONTINUE').timeBased().after(60 * 1000).create();
+    Logger.log('Another batch is still writing. Trying again in a minute.');
+    return;
+  }
+  try {
+    writeQueued_(props, me, start);
+  } finally {
+    giveLease_(props, me);
+  }
+}
+
+/** CONTINUE's work, while it holds the lease: describe the queued properties and write them. */
+function writeQueued_(props, me, start) {
+  var cursor = start.cursor;
+  var total = start.total;
   if (!total) { Logger.log('Nothing queued. Run START first.'); return; }
 
   var book = SpreadsheetApp.openById(CFG.SHEET_ID);
@@ -149,25 +212,42 @@ function CONTINUE() {
 
   var started = Date.now();
   var rows = [];
+  var superseded = function () {
+    Logger.log('A newer build has started, so this one stops. Nothing more was written.');
+  };
 
   while (cursor < total && (Date.now() - started) / 1000 < CFG.BATCH_SECONDS) {
     var item = queue.getRange(cursor + 2, 1, 1, 5).getValues()[0];
     rows.push(describe_(item[0], item[1], item[2], item[3], item[4]));
     cursor++;
 
-    if (rows.length >= 25) { flush_(out, rows); rows = []; props.setProperty('cursor', String(cursor)); }
+    if (rows.length >= 25) {
+      if (!writeBatch_(props, start.run, me, out, rows, cursor)) return superseded();
+      rows = [];
+    }
   }
-  if (rows.length) flush_(out, rows);
-  props.setProperty('cursor', String(cursor));
+  if (rows.length && !writeBatch_(props, start.run, me, out, rows, cursor)) return superseded();
 
   if (cursor < total) {
     Logger.log('%s of %s done. Continuing shortly.', cursor, total);
-  } else {
+    return;
+  }
+  var finished = locked_(function () {
+    if ((props.getProperty(RUN) || '') !== start.run) return false;
     clearTriggers_();
     book.getSheetByName(CFG.QUEUE_TAB).hideSheet();
     // When, for the app's Settings page (Code.gs's directoryStatus_).
     props.setProperty('builtAt', Utilities.formatDate(new Date(), CFG.TZ, "yyyy-MM-dd'T'HH:mm:ssXXX"));
-    Logger.log('Finished: %s properties written to "%s".', total, CFG.TAB);
+    return true;
+  });
+  if (!finished) return superseded();
+
+  // One row per property queued, or something went wrong: say so where it is seen.
+  var written = Math.max(0, out.getLastRow() - 1);
+  Logger.log('Finished: %s properties written to "%s".', written, CFG.TAB);
+  if (written !== total) {
+    Logger.log('WARNING: the scan found %s properties, but "%s" has %s rows. ' +
+               'Run VERIFY to see which, then RESTART.', total, CFG.TAB, written);
   }
 }
 
@@ -213,6 +293,106 @@ function STATUS() {
   var props = PropertiesService.getScriptProperties();
   Logger.log('%s of %s properties written.',
              props.getProperty('cursor') || 0, props.getProperty('total') || 0);
+  var run = props.getProperty(RUN) || '';
+  if (run.indexOf(SCANNING) === 0) {
+    Logger.log(scanning_(run) ? 'A rebuild is scanning the library.' : 'A rebuild stopped before it began writing. Run RESTART.');
+  }
+  // Fewer rows than properties written means rows went missing: run VERIFY, then RESTART.
+  var sheet = SpreadsheetApp.openById(CFG.SHEET_ID).getSheetByName(CFG.TAB);
+  Logger.log('The "%s" tab has %s rows.', CFG.TAB, sheet ? Math.max(0, sheet.getLastRow() - 1) : 0);
+}
+
+// ---------------------------------------------------------------- one build at a time
+//
+// A rebuild in December left about 740 listings out of the Directory tab, in
+// two unbroken runs of the queue. Every COMMERCIAL SPACE listing was in the
+// first, because the queue is sorted and COMMERCIAL comes first. The likely
+// cause: a CONTINUE still running from one build carried its place over into
+// the next.
+// So now:
+//
+// * Each build has an id, the script property run. RESTART changes it before
+//   it scans, and a CONTINUE writes rows and moves the cursor only while the
+//   id it started with is still the current one. A CONTINUE left from an
+//   older build stops at its next write.
+// * While RESTART scans, run says so ("scan:" and when it began), and no
+//   CONTINUE starts: the queue and the cursor are about to be replaced.
+// * One CONTINUE writes at a time. It holds a lease (lease, leaseUntil) while
+//   it works; another that finds it taken tries again a minute later.
+//
+// The script lock covers only these checks and one 25-row write: Code.gs takes
+// the same lock to save, and waits at most 20 seconds for it.
+
+var RUN = 'run';
+var SCANNING = 'scan:';
+var LEASE = 'lease';
+var LEASE_UNTIL = 'leaseUntil';
+// Longer than Apps Script lets one execution run (six minutes), so a CONTINUE
+// stopped part way never keeps the lease for long.
+var LEASE_MS = 7 * 60 * 1000;
+var LOCK_MS = 15 * 1000;
+
+/** fn's result, with the script lock held while it runs. */
+function locked_(fn) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(LOCK_MS);
+  try {
+    return fn();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** True for a RESTART's scan begun less than ten minutes ago: it can't run longer than six. */
+function scanning_(run) {
+  if (run.indexOf(SCANNING) !== 0) return false;
+  return Date.now() - Number(run.slice(SCANNING.length).split(':')[0]) < REBUILD_STARTED_MS;
+}
+
+/**
+ * Where a CONTINUE stands as it starts: { scan } while a RESTART has not
+ * queued yet, { wait } while another CONTINUE holds the lease, or else the
+ * lease is this one's and { run, cursor, total } is the build it writes.
+ */
+function takeLease_(props, me) {
+  return locked_(function () {
+    var run = props.getProperty(RUN) || '';
+    if (run.indexOf(SCANNING) === 0) return { scan: run };
+    if (props.getProperty(LEASE) && Date.now() < Number(props.getProperty(LEASE_UNTIL) || 0)) return { wait: true };
+    props.setProperties({ lease: me, leaseUntil: String(Date.now() + LEASE_MS) });
+    return {
+      run: run,
+      cursor: Number(props.getProperty('cursor') || 0),
+      total: Number(props.getProperty('total') || 0),
+    };
+  });
+}
+
+/** Lets the next CONTINUE start. A lease never given back runs out by itself. */
+function giveLease_(props, me) {
+  try {
+    locked_(function () {
+      if (props.getProperty(LEASE) !== me) return;
+      props.deleteProperty(LEASE);
+      props.deleteProperty(LEASE_UNTIL);
+    });
+  } catch (e) {
+    // The lock was busy: the lease runs out on its own.
+  }
+}
+
+/**
+ * Writes the rows and saves the place after them, if `run` is still the
+ * current build and this CONTINUE still holds the lease. False, and nothing
+ * written, once another build has begun.
+ */
+function writeBatch_(props, run, me, out, rows, cursor) {
+  return locked_(function () {
+    if ((props.getProperty(RUN) || '') !== run || props.getProperty(LEASE) !== me) return false;
+    flush_(out, rows);
+    props.setProperty('cursor', String(cursor));
+    return true;
+  });
 }
 
 // ---------------------------------------------------------------- scanning

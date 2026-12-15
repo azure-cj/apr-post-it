@@ -410,6 +410,26 @@ class FakeSheet {
     return this.#s.hidden;
   }
 
+  /** Empties every cell, values and formats alike. The grid keeps its size, as in Sheets. */
+  clear(): FakeSheet {
+    op(this.#shared.host, `${this.#s.name} clear`, () => {
+      for (const row of this.#s.grid) row.length = 0;
+    });
+    return this;
+  }
+
+  setColumnWidth(column: unknown, width: unknown): FakeSheet {
+    integer(column, 'column');
+    integer(width, 'width');
+    return this;
+  }
+
+  hideColumns(column: unknown, howMany: unknown = 1): FakeSheet {
+    integer(column, 'column');
+    integer(howMany, 'howMany');
+    return this;
+  }
+
   setFrozenRows(rows: unknown): FakeSheet {
     const n = integer(rows, 'rows');
     if (n < 0 || n > this.#s.maxRows) throw new Error('Exception: Those rows are out of bounds.');

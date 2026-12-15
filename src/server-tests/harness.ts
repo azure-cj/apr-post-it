@@ -673,7 +673,17 @@ export class FakeDrive {
   readonly driveApp = Object.freeze({
     getFileById: (id: unknown): object => this.#file(String(id)),
     getFolderById: (id: unknown): object => this.#folder(String(id)),
+    getFoldersByName: (name: unknown): object =>
+      this.#iterate(
+        [...this.#folders].filter(([, f]) => f.name === String(name)).map(([id]) => id),
+        (id) => this.#folder(id),
+      ),
   });
+
+  #iterate(ids: readonly string[], open: (id: string) => object): object {
+    let i = 0;
+    return { hasNext: () => i < ids.length, next: () => open(ids[i++]!) };
+  }
 
   #file(id: string): object {
     const file = this.#files.get(id);
@@ -689,15 +699,13 @@ export class FakeDrive {
   #folder(id: string): object {
     const folder = this.#folders.get(id);
     if (!folder) throw new Error(NO_FILE);
-    const iterate = (ids: readonly string[], open: (id: string) => object) => {
-      let i = 0;
-      return { hasNext: () => i < ids.length, next: () => open(ids[i++]!) };
-    };
+    const parents = [...this.#folders].filter(([, f]) => f.folders.includes(id)).map(([p]) => p);
     return {
       getId: () => id,
       getName: () => folder.name,
-      getFiles: () => iterate(folder.files, (f) => this.#file(f)),
-      getFolders: () => iterate(folder.folders, (f) => this.#folder(f)),
+      getFiles: () => this.#iterate(folder.files, (f) => this.#file(f)),
+      getFolders: () => this.#iterate(folder.folders, (f) => this.#folder(f)),
+      getParents: () => this.#iterate(parents, (p) => this.#folder(p)),
     };
   }
 }
@@ -981,6 +989,13 @@ export function loadProject(options: ProjectOptions = {}): Project {
     SpreadsheetApp: sheets.app,
     DocumentApp: drive.documentApp,
     DriveApp: drive.driveApp,
+    // The Drive types BuildDirectory.gs compares a file's getMimeType() with.
+    MimeType: Object.freeze({
+      FOLDER: 'application/vnd.google-apps.folder',
+      GOOGLE_DOCS: 'application/vnd.google-apps.document',
+      MICROSOFT_WORD: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      PLAIN_TEXT: 'text/plain',
+    }),
     UrlFetchApp: web.urlFetchApp,
     LockService: Object.freeze({ getScriptLock: () => new FakeLock(lockState, executions) }),
     CacheService: Object.freeze({ getScriptCache: () => cache }),
