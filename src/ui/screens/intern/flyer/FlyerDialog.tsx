@@ -328,9 +328,29 @@ function FlyerMaker(props: MakerProps) {
       };
 
   // Post now: one button, Copy text and then Copy flyer, once a design is picked.
+  // One row (15 Dec): the options on the left, the step and Copy on the right.
   const postBar = post ? (
     <div className="flyer__postbar">
+      <div className="flyer__postbar-opts">
+        {post.extra}
+        <details className="flyer__text">
+          <summary>See the posting text</summary>
+          <p className="flyer__text-body">{post.postText}</p>
+        </details>
+      </div>
       <div className="flyer__postbar-actions">
+        <p className="flyer__safe meta">
+          {chosenLook === null
+            ? 'Pick a design first.'
+            : step === 'text'
+              ? 'Step 1 of 2: paste the text into Facebook.'
+              : `Step 2 of 2: paste the ${thing} into the same post.`}
+        </p>
+        {step === 'picture' ? (
+          <Button variant="link" onClick={() => { setStep('text'); setStatus(null); }} disabled={busy}>
+            Copy the text again
+          </Button>
+        ) : null}
         <Button
           ref={copyRef}
           variant="primary"
@@ -341,24 +361,7 @@ function FlyerMaker(props: MakerProps) {
         >
           {working === 'copy' ? 'Copying…' : step === 'text' ? 'Copy text' : `Copy ${thing}`}
         </Button>
-        {step === 'picture' ? (
-          <Button variant="link" onClick={() => { setStep('text'); setStatus(null); }} disabled={busy}>
-            Copy the text again
-          </Button>
-        ) : null}
       </div>
-      <p className="flyer__safe meta">
-        {chosenLook === null
-          ? 'Pick a design. Then copy the text, paste it, and copy the flyer.'
-          : step === 'text'
-            ? 'Step 1 of 2: copy the text and paste it into Facebook.'
-            : `Step 2 of 2: copy the ${thing} and paste it into the same post.`}
-      </p>
-      {post.extra}
-      <details className="flyer__text">
-        <summary>See the posting text</summary>
-        <p className="flyer__text-body">{post.postText}</p>
-      </details>
     </div>
   ) : null;
 
@@ -369,7 +372,7 @@ function FlyerMaker(props: MakerProps) {
         {LOOK_ORDER.map((l) => (
           <button key={l} type="button" className="flyer__look flyer__look--big" aria-pressed={false} onClick={() => setLook(l)}>
             <span className="flyer__mini">
-              <Scaled width={168}>
+              <Scaled width={196}>
                 <FlyerPage model={thumbModel(l)} page={pagesFor(srcOf, l)[0]!} />
               </Scaled>
             </span>

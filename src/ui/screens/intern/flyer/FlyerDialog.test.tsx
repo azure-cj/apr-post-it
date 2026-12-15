@@ -138,42 +138,25 @@ describe('the flyer on the listing', () => {
   });
 });
 
-describe('Post now (1.1.10)', () => {
-  it('asks for a design first, then copies the text and, on the next click, the flyer, with the log below', async () => {
+describe('Post now', () => {
+  // Post now is the listing page itself (by request, 15 Dec): the posting text with its Copy,
+  // the photos card with Make a flyer, and the log below.
+  it('opens the same page as the listing, with the text, the flyer and the log', async () => {
     const platform = fakeServer({ property: propertyReply({ internalText: 'Owner: Mrs. Navarro, 0918 555 0199' }) });
     renderApp({ platform, user: manager, path: `${PATH}/post` });
-    const flyer = await screen.findByRole('region', { name: 'Flyer' }, { timeout: 5000 });
-    expect(within(flyer).getByRole('button', { name: 'Copy text' }).hasAttribute('disabled')).toBe(true);
-    expect(within(flyer).getByText('Pick a design')).toBeTruthy();
-
-    await userEvent.click(within(flyer).getByRole('button', { name: /Gold$/ }));
-    expect(within(flyer).getByRole('button', { name: /Gold$/ }).getAttribute('aria-pressed')).toBe('true');
-
-    await userEvent.click(within(flyer).getByRole('button', { name: 'Copy text' }));
-    await waitFor(() => expect(platform.copied).toHaveLength(1));
-    expect(platform.copied[0]).toContain('320 sqm lot in Verdant Hills');
-    expect(platform.copied[0]).not.toContain('Navarro');
-    expect(platform.copiedImages).toHaveLength(0);
-    expect(await within(flyer).findByText('Text copied. Paste it into Facebook, then copy the flyer.')).toBeTruthy();
-
-    await userEvent.click(within(flyer).getByRole('button', { name: 'Copy flyer' }));
-    await waitFor(() => expect(platform.copiedImages).toHaveLength(1), { timeout: 5000 });
-    expect(platform.copiedImages[0]!.name).toBe('Flyer');
-    expect(await within(flyer).findByText('Flyer copied. Paste it into the same post.')).toBeTruthy();
-    expect(within(flyer).getByRole('button', { name: 'Copy text' })).toBeTruthy();
+    const make = await screen.findByRole('button', { name: 'Make a flyer' }, { timeout: 5000 });
+    await waitFor(() => expect(make.hasAttribute('disabled')).toBe(false), { timeout: 5000 });
+    expect(document.querySelector('.post-now')).toBeNull();
+    const text = screen.getByRole('region', { name: /^(Posting text|Whole document)$/ });
+    expect(within(text).getByRole('button', { name: 'Copy' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Log the post' })).toBeTruthy();
   });
 
-  it('goes back to the text when asked, without copying the flyer', async () => {
-    const platform = fakeServer();
-    renderApp({ platform, user: manager, path: `${PATH}/post` });
-    const flyer = await screen.findByRole('region', { name: 'Flyer' }, { timeout: 5000 });
-    await userEvent.click(within(flyer).getByRole('button', { name: /Gold$/ }));
-    await userEvent.click(within(flyer).getByRole('button', { name: 'Copy text' }));
-    await within(flyer).findByRole('button', { name: 'Copy flyer' });
-    await userEvent.click(within(flyer).getByRole('button', { name: 'Copy the text again' }));
-    await userEvent.click(within(flyer).getByRole('button', { name: 'Copy text' }));
-    await waitFor(() => expect(platform.copied).toHaveLength(2));
-    expect(platform.copiedImages).toHaveLength(0);
+  it('opens the flyer maker from Make a flyer, as on the listing', async () => {
+    renderApp({ platform: fakeServer(), user: manager, path: `${PATH}/post` });
+    const make = await screen.findByRole('button', { name: 'Make a flyer' }, { timeout: 5000 });
+    await waitFor(() => expect(make.hasAttribute('disabled')).toBe(false), { timeout: 5000 });
+    await userEvent.click(make);
+    expect(await screen.findByRole('dialog', {}, { timeout: 5000 })).toBeTruthy();
   });
 });

@@ -75,6 +75,17 @@
   min-width: 96px;
 }
 
+/* Pending approval and Posted: soft fills, no outline (15 Dec). The gold one, once it's time, keeps its fill. */
+.log-step__actions .button--ghost {
+  border-color: transparent;
+  background: var(--neutral-bg);
+}
+
+.log-step__actions .button--ghost:not(:disabled):hover {
+  border-color: transparent;
+  background: var(--gold-soft);
+}
+
 .log-step__next {
   margin-top: var(--space-2);
 }

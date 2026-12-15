@@ -59,10 +59,10 @@ describe('Settings → Team', () => {
     expect(names()).toEqual([admin.name, intern.name, 'Carlo Mendoza', 'Bea Lim']);
     const mine = screen.getByRole('button', { name: admin.name }).closest('tr')!;
     expect(within(mine).getByText('You')).toBeTruthy();
-    expect(within(screen.getByRole('button', { name: 'Carlo Mendoza' }).closest('tr')!).getByText('Turned off')).toBeTruthy();
+    expect(within(screen.getByRole('button', { name: 'Carlo Mendoza' }).closest('tr')!).getByText('Inactive')).toBeTruthy();
 
     const filters = screen.getByRole('group', { name: 'Show only' });
-    expect(within(filters).getAllByRole('button').map((b) => b.textContent)).toEqual(['Agents2', 'Admins2', 'Turned off1']);
+    expect(within(filters).getAllByRole('button').map((b) => b.textContent)).toEqual(['Admins2', 'Inactive1', 'Agents2']);
     // Add person is the one gold button.
     expect(screen.getByRole('button', { name: 'Add person' }).className).toContain('button--primary');
   });
@@ -71,10 +71,10 @@ describe('Settings → Team', () => {
     await openTeam();
     await userEvent.click(screen.getByRole('button', { name: /^Agents/ }));
     expect(names()).toEqual([intern.name, 'Carlo Mendoza']);
-    await userEvent.click(screen.getByRole('button', { name: /^Turned off/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Inactive/ }));
     expect(names()).toEqual(['Carlo Mendoza']);
     await userEvent.click(screen.getByRole('button', { name: /^Agents/ }));
-    await userEvent.click(screen.getByRole('button', { name: /^Turned off/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Inactive/ }));
     await userEvent.click(screen.getByRole('button', { name: /^Admins/ }));
     expect(names()).toEqual([admin.name, 'Bea Lim']);
     await userEvent.click(screen.getByRole('button', { name: /^Admins/ }));

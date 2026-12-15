@@ -230,8 +230,18 @@
   font-weight: var(--weight-label);
 }
 
-.team__mine {
+/* The buttons sit at the right, with or without My FB details before them (15 Dec). */
+.team__mine,
+.team__chips {
   margin-inline-start: auto;
+}
+
+.team__mine {
+  flex: none;
+}
+
+.team__mine + .team__chips {
+  margin-inline-start: 0;
 }
 
 .team__own-note {
@@ -304,12 +314,19 @@
 /* ---- the person panel ------------------------------------------------------ */
 
 .person-panel {
-  position: sticky;
-  top: var(--space-8);
-  display: grid;
-  gap: 0;
-  max-height: calc(calc(100vh / var(--zoom, 1)) - 150px);
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+/* The box under the name: the details. */
+.person-panel__card {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
   padding: var(--space-8) var(--space-10) var(--space-10);
   border: var(--border-width) solid transparent;
   border-radius: var(--radius-card);
@@ -318,6 +335,68 @@
     var(--card-edge) border-box;
   box-shadow: var(--panel-shadow);
   animation: person-panel-in var(--dur-enter) var(--ease-out);
+}
+
+/* Under the name: the details, scrolling on their own with the bar hidden (15 Dec). */
+.person-panel__body {
+  display: grid;
+  flex: 1 1 auto;
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.person-panel__body::-webkit-scrollbar {
+  display: none;
+}
+
+/* Wide: the panel sits beside the list, its top and bottom on the list's (15 Dec). The list sets
+   the row's height; the panel takes that height and scrolls inside it. */
+@container shell (width >= 900px) {
+  .team--panel {
+    row-gap: var(--space-8);
+  }
+
+  .team--panel > .team__main {
+    display: contents;
+  }
+
+  .team--panel > .team__main > * {
+    grid-column: 1;
+  }
+
+  .team--panel .team__card {
+    grid-row: 3;
+  }
+
+  /* The name beside the search bar, the box beside the list. */
+  .team--panel > .person-panel {
+    display: contents;
+  }
+
+  .team--panel .person-panel__head {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: end;
+  }
+
+  .team--panel .person-panel__card {
+    grid-column: 2;
+    grid-row: 3;
+    align-self: stretch;
+    min-height: 360px;
+    contain: size;
+  }
+
+  .team--panel:not(:has(.team__own-note, .team__hub)) .person-panel__head {
+    grid-row: 1;
+  }
+
+  .team--panel:not(:has(.team__own-note, .team__hub)) .team__card,
+  .team--panel:not(:has(.team__own-note, .team__hub)) .person-panel__card {
+    grid-row: 2;
+  }
 }
 
 @keyframes person-panel-in {
@@ -332,7 +411,13 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-6);
-  padding-bottom: var(--space-6);
+  padding-inline: var(--space-2);
+}
+
+/* The first part of the box needs no line above it. */
+.person-panel__body > .person-panel__section:first-child {
+  padding-top: 0;
+  border-top: 0;
 }
 
 .person-panel__name {
@@ -406,11 +491,13 @@
   gap: var(--space-6);
 }
 
+/* Each account in a box of its own (15 Dec): a soft inset, no dividing line. */
 .fb-accounts__row {
   display: grid;
   gap: var(--space-4);
-  padding-block-end: var(--space-6);
-  border-block-end: var(--border-width) solid var(--border);
+  padding: var(--space-6) var(--space-6) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--neutral-bg);
 }
 
 .fb-accounts__remove,
@@ -498,6 +585,20 @@
     z-index: 20;
     width: min(var(--pane-compact), calc(100% - var(--space-8) * 2));
     max-height: none;
+  }
+
+  /* Over the page, the name needs a ground of its own. */
+  .person-panel:not(.person-panel--own) {
+    padding: var(--space-6);
+    border-radius: var(--radius-card);
+    background: var(--bg);
+    box-shadow: var(--panel-shadow);
+  }
+
+  /* An agent's own details can't be closed, so they sit under the list instead of over it. */
+  .person-panel--own {
+    position: static;
+    width: auto;
   }
 }
 
@@ -870,7 +971,7 @@ summary.check__row:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .person-panel {
+  .person-panel__card {
     animation: none;
   }
 

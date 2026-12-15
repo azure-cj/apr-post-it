@@ -166,6 +166,18 @@ is 0 and the spinner breathes instead of turning.
   page's one gold button.
 - **Properties** rows have a Copy button at the end: it copies the text, then opens a panel
   to copy the photos one at a time, make a flyer and log the post.
+- **Post now** is the listing page itself, so the two read the same way. In the flyer maker
+  the post bar is one row: the options (closing line, "See the posting text") on the left,
+  the step line and Copy on the right.
+- **The listing page in one column** (content column under 900px, or big text): the boxes
+  stack at their own height and the page scrolls under the title strip, instead of
+  squeezing the left column.
+- **Check strip and the log step's secondary buttons** have no border: a soft fill that
+  warms to gold on hover. The count's colour says pass, warn or fail.
+- **Team** (Settings): "My FB details" comes first and the filter chips read Admins,
+  Inactive, Agents. A person who is turned off reads "Inactive". An agent's own details
+  panel has no Close button, since there is nothing to go back to. Its name sits above the
+  box, and only the box's contents scroll.
 
 ## 9. Focus
 

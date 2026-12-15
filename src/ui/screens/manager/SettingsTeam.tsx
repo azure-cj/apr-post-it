@@ -203,7 +203,7 @@ export function SettingsTeam({
                       Active
                     </Pill>
                   ) : (
-                    <Pill tone="neutral">Turned off</Pill>
+                    <Pill tone="neutral">Inactive</Pill>
                   )}
                 </td>
               </tr>
@@ -234,22 +234,23 @@ export function SettingsTeam({
             value={query}
             onValueChange={setQuery}
           />
-          <div className="team__chips" role="group" aria-label="Show only">
-            <Chip selected={filters.has('interns')} onSelectedChange={(on) => toggle('interns', on)} count={counts.interns}>
-              Agents
-            </Chip>
-            <Chip selected={filters.has('admins')} onSelectedChange={(on) => toggle('admins', on)} count={counts.admins}>
-              Admins
-            </Chip>
-            <Chip selected={filters.has('off')} onSelectedChange={(on) => toggle('off', on)} count={counts.off}>
-              Turned off
-            </Chip>
-          </div>
+          {/* My FB details first, Agents last (by request, 15 Dec). */}
           {mine && (member === null || !samePerson(member.name, mine.name)) ? (
             <Button size="small" className="team__mine" onClick={() => setPicked(mine.name)}>
               My FB details
             </Button>
           ) : null}
+          <div className="team__chips" role="group" aria-label="Show only">
+            <Chip selected={filters.has('admins')} onSelectedChange={(on) => toggle('admins', on)} count={counts.admins}>
+              Admins
+            </Chip>
+            <Chip selected={filters.has('off')} onSelectedChange={(on) => toggle('off', on)} count={counts.off}>
+              Inactive
+            </Chip>
+            <Chip selected={filters.has('interns')} onSelectedChange={(on) => toggle('interns', on)} count={counts.interns}>
+              Agents
+            </Chip>
+          </div>
         </div>
         <div className="card team__card">{body}</div>
       </div>
@@ -347,14 +348,15 @@ function PersonPanel({
   }, []);
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key === 'Escape' && !event.defaultPrevented) {
+    // An agent's own details stay open (15 Dec): nothing to close.
+    if (event.key === 'Escape' && !event.defaultPrevented && !ownOnly) {
       event.preventDefault();
       onClose();
     }
   };
 
   return (
-    <aside className="person-panel" aria-labelledby={headingId} onKeyDown={onKeyDown}>
+    <aside className={ownOnly ? 'person-panel person-panel--own' : 'person-panel'} aria-labelledby={headingId} onKeyDown={onKeyDown}>
       <header className="person-panel__head">
         <div className="person-panel__who">
           <h2 id={headingId} ref={headingRef} tabIndex={-1} className="person-panel__name">
@@ -363,12 +365,15 @@ function PersonPanel({
           </h2>
           <p className="person-panel__role">
             {roleWord(member.role)}
-            {active ? '' : ' · Turned off'}
+            {active ? '' : ' · Inactive'}
           </p>
         </div>
-        <CloseButton className="person-panel__close" label="Close" onClick={onClose} />
+        {ownOnly ? null : <CloseButton className="person-panel__close" label="Close" onClick={onClose} />}
       </header>
 
+      {/* The name sits above the box as its header; only what's in the box scrolls (15 Dec). */}
+      <div className="person-panel__card">
+      <div className="person-panel__body">
       <section className="person-panel__section" aria-label="Details">
         <h3 className="person-panel__title">{self ? 'Your FB details' : 'FB details'}</h3>
         <Details member={member} onUpdatePerson={onUpdatePerson} onOpenLink={onOpenLink} />
@@ -398,6 +403,8 @@ function PersonPanel({
           )}
         </section>
       )}
+      </div>
+      </div>
     </aside>
   );
 }

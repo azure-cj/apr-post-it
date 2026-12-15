@@ -6,9 +6,10 @@
   gap: var(--space-4);
   min-height: 44px;
   padding: var(--space-3) var(--space-6);
-  border: var(--border-width) solid var(--border-soft);
+  border: var(--border-width) solid transparent;
   border-radius: var(--radius-row);
-  background: var(--inset);
+  background: var(--neutral-bg);
+  transition: background-color var(--dur-fast) var(--ease-out);
   color: inherit;
   font: inherit;
   text-align: start;
@@ -18,16 +19,9 @@ button.check-strip {
   cursor: pointer;
 }
 
+/* No border (15 Dec): a soft fill; the count's colour says pass, warn or fail. */
 button.check-strip:hover {
-  border-color: var(--border);
-}
-
-.check-strip--warn {
-  border-color: var(--warn-edge);
-}
-
-.check-strip--fail {
-  border-color: var(--danger-edge);
+  background: var(--gold-soft);
 }
 
 .check-strip__chevron {
@@ -104,8 +98,8 @@ button.check-strip:hover {
   gap: var(--space-3) var(--space-10);
   margin: 0;
   padding: var(--space-4) var(--space-6);
-  border: var(--border-width) solid var(--border-soft);
   border-radius: var(--radius-row);
+  background: var(--neutral-bg);
   list-style: none;
 }
 

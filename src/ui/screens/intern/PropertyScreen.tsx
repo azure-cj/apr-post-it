@@ -48,7 +48,7 @@ import { HighlightControl } from './HighlightControl';
 import { LogStep } from './LogStep';
 import { CheckStrip } from './CheckStrip';
 import { PhotoPicker, Thumb } from './PhotoPicker';
-import { FlyerDialog, PostNowFlyer } from './flyer/FlyerDialog';
+import { FlyerDialog } from './flyer/FlyerDialog';
 import { FlyerPreview } from './flyer/FlyerPreview';
 import { BackLink, Waiting } from './shared';
 import './PropertyScreen.css';
@@ -431,104 +431,7 @@ function PropertyPage({ id, postNow }: { readonly id: string; readonly postNow: 
     );
   }
 
-  if (postNow) {
-    const postText = withCta && detail ? withCallToAction(copyText, detail.onRequest === true) : copyText;
-    const cta =
-      detail && !withheld && copyText.trim() !== '' ? (
-        // As on the listing page: the box and its label on one line, the words it adds after them.
-        <label className={`post-text__cta${withCta ? ' post-text__cta--on' : ''}`}>
-          <input type="checkbox" checked={withCta} onChange={(e) => setWithCta(e.target.checked)} />
-          <span className="post-text__cta-label">Add a closing line</span>
-          <span className="post-text__cta-line">“{callToAction(copyText, detail.onRequest === true)}”</span>
-        </label>
-      ) : null;
-    const copied = () => {
-      setCopiedAt(manilaTime(app.now()));
-      complete('copy-text');
-    };
-    return (
-      <div className="page property post-now">
-        <BackLink to={backPaths[section]}>{backLabels[section]}</BackLink>
-        <header className="page-header property__header property__header--top">
-          <div className="property__heading">
-            <h1 className="page-header__title" tabIndex={-1}>
-              {name || 'Opening…'}
-            </h1>
-            {known ? <Facts property={known} checker={summary} /> : null}
-          </div>
-          <CheckStrip
-            checks={checks}
-            waiting={detail === null ? <Waiting>Waiting for the document…</Waiting> : withheld ? 'Run once the document is separated.' : undefined}
-          />
-        </header>
-
-        {sold ? (
-          <Notice tone="danger" title="Sold" className="property__sold">
-            Don’t post or log this listing.
-          </Notice>
-        ) : null}
-
-        {gate.kind === 'waiting' ? (
-          <Waiting>{gate.text}</Waiting>
-        ) : gate.kind !== 'ready' ? (
-          <Notice
-            tone={gate.kind === 'confirm' ? 'warn' : 'danger'}
-            title="Not ready to post"
-            action={
-              <Button size="small" onClick={() => navigate(paths.property(id), { state: location.state })}>
-                Open the listing
-              </Button>
-            }
-          >
-            {gate.kind === 'confirm' ? 'This document has no separator. Check it on the listing first.' : gate.text}
-          </Notice>
-        ) : mayFlyer && detail ? (
-          <PostNowFlyer detail={detail} text={copyText} postText={postText} onCopied={copied} extra={cta} />
-        ) : detail ? (
-          <section className="post-text post-text--ready post-now__text" aria-labelledby={textTitleId}>
-            <div className="post-text__head">
-              <div className="post-text__heading">
-                <h2 id={textTitleId} className="section-title">
-                  Posting text
-                </h2>
-                <p className="meta">{photos.length === 0 ? 'No photos, so no flyer.' : 'The flyer is made in the desktop app.'}</p>
-              </div>
-              <Button
-                ref={copyRef}
-                variant={copiedAt ? 'ghost' : 'primary'}
-                className="post-text__copy"
-                nudge={copiedAt === null}
-                busy={copying}
-                onClick={() => void copy()}
-              >
-                {copying ? 'Copying…' : 'Copy'}
-              </Button>
-            </div>
-            {cta}
-            <PostText
-              detail={detail}
-              withheld={withheld}
-              noDocument={noDocument}
-              blocked={false}
-              copyable
-              unseparated={unseparated}
-              flagged={flagged}
-              hitLine={hitLine?.index ?? null}
-            />
-          </section>
-        ) : null}
-
-        {copyError ? (
-          <Notice tone="danger" live>
-            {copyError}
-          </Notice>
-        ) : null}
-
-        <LogStep ref={linkRef} property={known ?? null} blocked={sold || problem !== undefined} primary={copiedAt !== null} section={section} postNow />
-      </div>
-    );
-  }
-
+  // Post now (15 Dec, by request): the same page as the listing, so it reads the same way.
   const wholeDocument = detail !== null && !detail.hasInternal && manager && !unseparated;
   // The directory's "No separator line" is what the notice on the text already says.
   const issues = detail ? detail.issues.split(/\s+·\s+/).filter((i) => i.trim() !== '' && !(unseparated && /no separator/i.test(i))) : [];
@@ -720,6 +623,7 @@ function PropertyPage({ id, postNow }: { readonly id: string; readonly postNow: 
             blocked={sold || problem !== undefined}
             primary={copiedAt !== null}
             section={section}
+            postNow={postNow}
           />
 
         </div>

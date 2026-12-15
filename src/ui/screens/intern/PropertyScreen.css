@@ -675,6 +675,27 @@
   flex: 1 1 auto;
 }
 
+/* One column (narrow window or big text, 15 Dec): the boxes stack at their own height and the
+   page scrolls under the title strip, instead of the bounded row squeezing the left column to nothing. */
+@container shell (width < 900px) {
+  .shell__main:has(> .page.property) {
+    overflow-y: auto;
+  }
+
+  .page.property {
+    height: auto;
+  }
+
+  .property > .two-pane {
+    flex: none;
+    grid-template-rows: none;
+  }
+
+  .property .two-pane__main > .post-text > .post-text__body {
+    min-height: 220px;
+  }
+}
+
 .property-card {
   display: grid;
   align-content: start;
