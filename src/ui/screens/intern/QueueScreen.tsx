@@ -1,10 +1,12 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { postLinkProblem } from '@/core/links';
+import { WEEKLY_GOAL, postsInWeek } from '@/core/goal';
 import { currentQueue, unfinishedQueues, type QueuePeriod } from '@/core/queues';
+import { weekOf } from '@/core/week';
 import { fridayWarning, fridayWarningWords, postingProblem, PROBLEM_WORDS, queueProgress, waitingPosts } from '@/core/summary';
 import { canManage, type AssignmentStatus, type Property } from '@/core/types';
-import { Button, CategoryDot, EmptyState, Notice, PAGE_SIZE, Pagination, Pill, TextInput, categoryKind, categoryLabel, usePaged } from '../../components';
+import { Button, CategoryDot, EmptyState, FillerRows, Notice, PAGE_SIZE, Pagination, Pill, TextInput, categoryKind, categoryLabel, usePaged } from '../../components';
 import {
   manilaTime,
   paths,
@@ -16,6 +18,7 @@ import {
   useNotify,
   usePosts,
   usePrefetch,
+  useRegisterRefresh,
   useUser,
   type FromList,
 } from '../../state';
@@ -64,6 +67,12 @@ export function QueueScreen() {
     () => queueProgress(user.name, period, queue.data ?? [], posts.data ?? [], today),
     [user.name, period, queue.data, posts.data, today],
   );
+  // The week against the weekly goal, as Assign's cards count it: every post this week, posted or pending, out of 20.
+  const week = useMemo(() => {
+    const mine = postsInWeek(posts.data ?? [], user.name, weekOf(today));
+    return { posted: mine.filter((p) => p.status === 'Posted').length, pending: mine.filter((p) => p.status === 'Pending').length };
+  }, [posts.data, user.name, today]);
+
   // Warnings before the deadline: from the queue's third working day, when behind, what is left and how many a day.
   const behind = queue.data !== null && period ? fridayWarning(progress, period.key, today) : null;
 
@@ -95,9 +104,11 @@ export function QueueScreen() {
     posts.reload();
     highlights.reload();
   };
+  // The title bar's Refresh reads the queue again (15 Dec: no refresh button of its own).
+  useRegisterRefresh(reload, queue.loading);
 
   return (
-    <div className="page queue">
+    <div className="page page--fill queue">
       <header data-tour="queue-head" className="page-header">
         <div className="page-header__row queue__title-row">
           <h1 className="page-header__title" tabIndex={-1}>
@@ -109,24 +120,10 @@ export function QueueScreen() {
             ) : queue.loadedAt !== null ? (
               <>
                 <span className="meta">Updated {manilaTime(queue.loadedAt)}</span>
-                <Button variant="quiet" size="small" onClick={reload}>
-                  Refresh
-                </Button>
               </>
             ) : null}
           </div>
         </div>
-        {queue.data !== null && items.length > 0 && period ? (
-          <WeekHeader
-            upcoming={upcoming}
-            period={period}
-            today={today}
-            done={progress.posted + progress.pending}
-            posted={progress.posted}
-            pending={progress.pending}
-            target={progress.target}
-          />
-        ) : null}
       </header>
 
       {unfinished ? (
@@ -179,32 +176,53 @@ export function QueueScreen() {
           ) : null}
           {posts.error && !posts.data ? <Notice tone="warn">{posts.error}</Notice> : null}
 
-          {next ? (
-            <NextUp item={next} />
-          ) : toPost.length === 0 && pending.length === 0 ? (
-            <Notice tone="ok" title="Queue done">
-              All {items.length} posted.
-            </Notice>
-          ) : null}
+          {/* The week's progress beside the one to post now: one row, side by side. */}
+          <div className="queue__top">
+            {period ? (
+              <WeekHeader
+                upcoming={upcoming}
+                period={period}
+                today={today}
+                done={week.posted + week.pending}
+                posted={week.posted}
+                pending={week.pending}
+                target={WEEKLY_GOAL}
+              />
+            ) : null}
+            {next ? (
+              <NextUp item={next} />
+            ) : toPost.length === 0 && pending.length === 0 ? (
+              <Notice tone="ok" title="Queue done" className="queue__done">
+                All {items.length} posted.
+              </Notice>
+            ) : null}
+          </div>
 
           {rest.length > 0 ? (
-            <ol data-tour="queue-list"
-              className="queue__list"
-              aria-label={next ? 'The rest of the queue' : 'This queue'}
-              ref={paged.topRef}
-              start={(paged.page - 1) * PAGE_SIZE + 1}
-            >
-              {paged.items.map((item) => (
-                <Row
-                  key={`${item.assignment.propertyId || item.assignment.propertyName}-${item.status}`}
-                  item={item}
-                  listLoaded={list !== null}
-                  onChanged={reload}
-                />
-              ))}
-            </ol>
-          ) : null}
-          <Pagination {...paged.pagination} className="queue__pages" />
+            <div className="queue__panel">
+              <ol data-tour="queue-list"
+                className="queue__list"
+                aria-label={next ? 'The rest of the queue' : 'This queue'}
+                ref={paged.topRef}
+                start={(paged.page - 1) * PAGE_SIZE + 1}
+              >
+                {paged.items.map((item) => (
+                  <Row
+                    key={`${item.assignment.propertyId || item.assignment.propertyName}-${item.status}`}
+                    item={item}
+                    listLoaded={list !== null}
+                    onChanged={reload}
+                  />
+                ))}
+              </ol>
+              <FillerRows rowHeight={70} />
+              <Pagination {...paged.pagination} className="queue__pages" />
+            </div>
+          ) : (
+            <div className="queue__panel queue__panel--empty">
+              <FillerRows rowHeight={70} />
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -404,7 +422,7 @@ interface WeekHeaderProps {
   readonly target: number;
 }
 
-/** "This queue · 12 of 80", a bar, and when it is due: its deadline, today, or (before it starts) when it starts. */
+/** "This week's queue · 12 of 20" (the weekly goal), a bar, and when it is due: its deadline, today, or (before it starts) when it starts. */
 function WeekHeader({ upcoming, period, today, done, posted, pending, target }: WeekHeaderProps) {
   const due = period.due;
   const share = (n: number) => `${target === 0 ? 0 : Math.min(100, (n / target) * 100)}%`;
@@ -412,10 +430,10 @@ function WeekHeader({ upcoming, period, today, done, posted, pending, target }: 
     <div className="queue__week">
       <div className="queue__week-row">
         <p className="queue__week-title">
-          {upcoming ? 'Next queue' : 'This queue'}
+          <span className="queue__week-label">{upcoming ? "Next week's queue" : "This week's queue"}</span>
+          <span className="queue__week-sep">{' · '}</span>
           <span className="queue__week-count tabular">
-            {' · '}
-            {done} of {target}
+            <span className="queue__week-done">{done}</span> of {target}
           </span>
         </p>
         {upcoming ? (
@@ -432,7 +450,7 @@ function WeekHeader({ upcoming, period, today, done, posted, pending, target }: 
         <span className="queue__bar-posted" style={{ width: share(posted) }} />
         <span className="queue__bar-pending" style={{ width: share(pending) }} />
       </div>
-      <ul className="queue__counts" aria-label="This queue's counts">
+      <ul className="queue__counts" aria-label="This week's counts">
         <li className="queue__count--posted">
           <span className="tabular">{posted}</span> posted
         </li>
@@ -440,7 +458,7 @@ function WeekHeader({ upcoming, period, today, done, posted, pending, target }: 
           <span className="tabular">{pending}</span> pending
         </li>
         <li>
-          <span className="tabular">{Math.max(0, target - done)}</span> not shared
+          <span className="tabular">{Math.max(0, target - done)}</span> not posted
         </li>
       </ul>
     </div>

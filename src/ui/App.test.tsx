@@ -299,7 +299,7 @@ describe("the manager's screens", () => {
     expect(within(mine).queryByRole('columnheader', { name: 'Agent' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Documents' })).toBeNull();
 
-    await userEvent.click(within(goal).getByRole('button', { name: 'Open My queue' }));
+    await userEvent.click(within(goal).getByRole('button', { name: 'Open queue' }));
     expect(heading()).toBe('My queue');
   });
 

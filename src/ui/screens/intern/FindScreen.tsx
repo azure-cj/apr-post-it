@@ -7,6 +7,7 @@ import {
   Icon,
   MenuButton,
   Notice,
+  FillerRows,
   Pagination,
   SearchBox,
   Spinner,
@@ -271,7 +272,7 @@ export function FindScreen() {
   const showCategory = find.category === '';
 
   return (
-    <div className="page find">
+    <div className="page page--fill find">
       <header className="page-header find__header">
         <div className="page-header__row find__title-row">
           <h1 className="page-header__title" tabIndex={-1}>
@@ -432,6 +433,10 @@ export function FindScreen() {
                   onOpen={() => setFind({ opened: f.property.id })}
                 />
               ))}
+              {/* A short page (a search, the last page): dashed placeholders in the room left (15 Dec). */}
+              <li className="find-list__filler" aria-hidden="true">
+                <FillerRows rowHeight={66} />
+              </li>
             </ul>
             <Pagination {...paged.pagination} className="find__pages" />
           </>

@@ -1,0 +1,48 @@
+/* Placeholder rows for a short list's leftover room: the same dashed, fading
+   slots as Assign's empty queue (4 Dec), shared by every page (15 Dec). */
+.filler-rows {
+  flex: 1 1 0;
+  display: grid;
+  grid-auto-rows: var(--filler-row-h, 56px);
+  align-content: start;
+  gap: var(--space-4);
+  min-height: 0;
+  overflow: hidden;
+  padding: var(--space-4) var(--space-8) 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent);
+  mask-image: linear-gradient(to bottom, #000 35%, transparent);
+  pointer-events: none;
+}
+
+.filler-rows__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-8);
+  padding-inline: var(--space-8);
+  border: var(--border-width) dashed color-mix(in srgb, var(--border) 80%, transparent);
+  border-radius: var(--radius-row);
+}
+
+.filler-rows__a,
+.filler-rows__b {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+.filler-rows__a {
+  width: min(30%, 220px);
+}
+
+.filler-rows__b {
+  width: 72px;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+/* The page that hosts them is one window tall, so the rows can fill it. */
+.page--fill {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh / var(--zoom, 1) - 32px);
+}

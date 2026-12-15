@@ -62,16 +62,16 @@ describe('My queue: this week', () => {
     renderOn(THURSDAY, fakeServer({ assignments: QUEUE, posts: POSTS }));
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('My queue');
     await screen.findByRole('region', { name: 'Next up' });
-    // Posted and pending both count toward the week.
-    expect(week().querySelector('.queue__week-title')!.textContent).toBe('This queue · 2 of 4');
+    // Posted and pending both count toward the week, out of the weekly goal of 20 (15 Dec).
+    expect(week().querySelector('.queue__week-title')!.textContent).toBe("This week's queue · 2 of 20");
     expect(week().querySelector('.queue__due')!.textContent).toBe('Due Fri Nov 6');
     expect(week().querySelector('.queue__due--today')).toBeNull();
-    expect((week().querySelector('.queue__bar-posted') as HTMLElement).style.width).toBe('25%');
-    expect((week().querySelector('.queue__bar-pending') as HTMLElement).style.width).toBe('25%');
-    const counts = screen.getByRole('list', { name: "This queue's counts" }).textContent;
+    expect((week().querySelector('.queue__bar-posted') as HTMLElement).style.width).toBe('5%');
+    expect((week().querySelector('.queue__bar-pending') as HTMLElement).style.width).toBe('5%');
+    const counts = screen.getByRole('list', { name: "This week's counts" }).textContent;
     expect(counts).toContain('1 posted');
     expect(counts).toContain('1 pending');
-    expect(counts).toContain('2 not shared');
+    expect(counts).toContain('18 not posted');
   });
 
   it('says "Due today" on Friday, in amber', async () => {
@@ -87,7 +87,7 @@ describe('My queue: this week', () => {
     const fresh = { ok: true, assignments: QUEUE.assignments.map((a) => ({ ...a, status: 'Not Shared' })) };
     renderApp({ platform: fakeServer({ assignments: fresh, posts: { ok: true, posts: [] } }), path: '/queue' });
     await screen.findByRole('region', { name: 'Next up' });
-    expect(week().querySelector('.queue__week-title')!.textContent).toBe('Next queue · 0 of 4');
+    expect(week().querySelector('.queue__week-title')!.textContent).toBe("Next week's queue · 0 of 20");
     expect(week().querySelector('.queue__due')!.textContent).toBe('Starts Mon Nov 2 · due Fri Nov 6');
     // Last week's leftover isn't shown.
     expect(screen.queryByText('BGC Uptown Office 18F, 240 sqm')).toBeNull();
@@ -117,7 +117,7 @@ describe('My queue: this week', () => {
     const lagging = { ok: true, assignments: QUEUE.assignments.map((a) => (a.propertyId === '1Kapitolyo' ? { ...a, status: 'Not Shared' } : a)) };
     renderOn(THURSDAY, fakeServer({ assignments: lagging, posts: POSTS }));
     await screen.findByRole('region', { name: 'Next up' });
-    expect(week().querySelector('.queue__week-title')!.textContent).toBe('This queue · 2 of 4');
+    expect(week().querySelector('.queue__week-title')!.textContent).toBe("This week's queue · 2 of 20");
     const kapitolyo = screen.getByRole('link', { name: 'Kapitolyo Ground Floor Retail, Pasig' }).closest('li')!;
     expect(kapitolyo.querySelector('.pill')!.textContent).toBe('Posted');
   });
@@ -133,7 +133,8 @@ describe('My queue: a queue of 2 weeks (v14)', () => {
   it('runs past Friday: the week after, it is still this queue, due on its own deadline', async () => {
     renderOn(at('2026-11-10'), fakeServer({ assignments: twoWeeks, posts: { ok: true, posts: [] } }));
     await screen.findByRole('region', { name: 'Next up' });
-    expect(week().querySelector('.queue__week-title')!.textContent).toBe('This queue · 2 of 4');
+    // The count is this week's posts against the weekly goal: none logged this week.
+    expect(week().querySelector('.queue__week-title')!.textContent).toBe("This week's queue · 0 of 20");
     expect(week().querySelector('.queue__due')!.textContent).toBe('Due Thu Nov 19');
   });
 

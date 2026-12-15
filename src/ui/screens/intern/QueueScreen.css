@@ -1,13 +1,5 @@
-/* The day's queue: one column, worked top to bottom. */
-.queue {
-  --queue-max: 880px;
-}
-
-.queue .page-header,
-.queue__body,
-.queue__loading {
-  max-width: var(--queue-max);
-}
+/* The day's queue: progress and Next up side by side, then the rest in one
+   glass panel, all the page's width (15 Dec). */
 
 .queue__title-row {
   justify-content: space-between;
@@ -16,36 +8,63 @@
 .queue__freshness {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-3);
   min-height: 36px;
 }
 
-/* The week: "This week · 12 of 40" and when it is due, a bar, three counts. */
+/* The week, as a glass card: "This queue", a big count, the due date, a bar, three counts. */
 .queue__week {
   display: grid;
-  gap: var(--space-4);
-  margin-top: var(--space-4);
+  align-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-10) var(--space-12);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-card);
+  background:
+    var(--card-bg) padding-box,
+    var(--card-edge) border-box;
+  box-shadow: var(--panel-shadow);
 }
 
 .queue__week-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-12);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2) var(--space-8);
 }
 
 .queue__week-title {
+  display: grid;
+  gap: var(--space-1);
   margin: 0;
-  color: var(--text);
+}
+
+.queue__week-label {
+  color: var(--text-muted);
   font-family: var(--heading-font);
-  font-size: var(--text-title);
-  line-height: var(--lh-title);
-  font-weight: var(--weight-heading);
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+  font-weight: var(--weight-label);
+}
+
+/* Read aloud and kept in the text ("This queue · 2 of 4"), not shown: the count sits on its own line. */
+.queue__week-sep {
+  display: none;
 }
 
 .queue__week-count {
-  color: var(--text-label);
+  color: var(--text-muted);
+  font-family: var(--display-font);
+  font-size: var(--text-title);
+  line-height: 1;
+  font-weight: var(--weight-heading);
+}
+
+.queue__week-done {
+  margin-right: var(--space-1);
+  color: var(--gold);
+  font-size: 40px;
+  text-shadow: var(--value-glow);
 }
 
 .queue__due {
@@ -84,11 +103,11 @@
   background: var(--warn-text);
 }
 
-/* The week in three numbers, on one line. */
+/* The week in three numbers, on one line, each with its colour's dot. */
 .queue__counts {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-10);
+  gap: var(--space-2) var(--space-8);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -97,23 +116,60 @@
   line-height: var(--lh-meta);
 }
 
+.queue__counts li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  white-space: nowrap;
+}
+
+.queue__counts li::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--neutral-strong);
+}
+
 .queue__counts .tabular {
   color: var(--text);
   font-family: var(--heading-font);
   font-weight: var(--weight-heading);
 }
 
-.queue__count--pending .tabular {
-  color: var(--warn-text);
+.queue__count--pending::before {
+  background: var(--warn-text) !important;
 }
 
-.queue__count--posted .tabular {
-  color: var(--ok-text);
+.queue__count--posted::before {
+  background: var(--ok-strong) !important;
+  box-shadow: 0 0 6px var(--ok-strong);
 }
 
 .queue__body {
-  display: grid;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: var(--space-10);
+}
+
+/* Progress (narrow) beside Next up (wide), the same height. */
+.queue__top {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 1.7fr);
+  gap: var(--space-10);
+}
+
+.queue__top > :only-child {
+  grid-column: 1 / -1;
+}
+
+.queue__top > .next-up {
+  display: grid;
+}
+
+.queue__done {
+  align-self: stretch;
 }
 
 .queue__loading {
@@ -162,7 +218,7 @@
 }
 
 .next-up__label {
-  color: var(--text-muted);
+  color: var(--gold);
   font-family: var(--heading-font);
   font-size: var(--text-meta);
   line-height: var(--lh-meta);
@@ -171,8 +227,8 @@
 
 .next-up__name {
   font-family: var(--heading-font);
-  font-size: var(--text-title);
-  line-height: var(--lh-title);
+  font-size: var(--text-heading);
+  line-height: var(--lh-heading);
   font-weight: var(--weight-heading);
   overflow-wrap: anywhere;
 }
@@ -185,14 +241,35 @@
 
 /* ---- the rows ------------------------------------------------------------- */
 
+/* A glass panel down to the window's bottom: the rows, then dashed placeholders in the room left. */
+.queue__panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 150px;
+  overflow: hidden;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-card);
+  background:
+    var(--card-bg) padding-box,
+    var(--card-edge) border-box;
+  box-shadow: var(--panel-shadow);
+}
+
 .queue__list {
   display: grid;
+  align-content: start;
   margin: 0;
   padding: 0;
   list-style: none;
-  border: var(--border-width) solid var(--border);
-  border-radius: var(--radius-row);
-  background: var(--surface);
+}
+
+.queue__pages {
+  padding: var(--space-6) var(--space-8);
+}
+
+.queue__panel .filler-rows {
+  padding-bottom: var(--space-8);
 }
 
 .queue-item {
@@ -206,16 +283,8 @@
   padding: var(--space-5) var(--space-8);
 }
 
-.queue-item + .queue-item {
-  border-top: var(--border-width) solid var(--border-soft);
-}
-
-.queue-item:first-child {
-  border-radius: var(--radius-row) var(--radius-row) 0 0;
-}
-
-.queue-item:last-child {
-  border-radius: 0 0 var(--radius-row) var(--radius-row);
+.queue-item {
+  border-bottom: var(--border-width) solid var(--border-soft);
 }
 
 .queue-item--link::before {
@@ -296,9 +365,10 @@
   gap: var(--space-4) var(--space-6);
 }
 
+/* One status column: every dot starts at the same place. */
 .queue-item__end .pill {
-  min-width: 88px;
-  justify-content: center;
+  min-width: 132px;
+  justify-content: flex-start;
 }
 
 .queue-item__error {
@@ -320,7 +390,14 @@
   grid-column: 1 / -1;
 }
 
-@container shell (width < 900px) {
+@container shell (width < 760px) {
+  .queue__top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Side by side down to a 1366 laptop at 125% text; one column below that. */
+@container shell (width < 700px) {
   .next-up__open,
   .queue-item {
     grid-template-columns: minmax(0, 1fr);

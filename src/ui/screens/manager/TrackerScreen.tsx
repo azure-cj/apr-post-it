@@ -376,8 +376,8 @@ const MANILA_CLOCK = new Intl.DateTimeFormat('en-PH', {
   hour12: true,
 });
 
-/** "Today · Wed 2 Dec 2026" as one, and Manila's clock beside it, ticking. */
-function TodayClock({ today, now }: { readonly today: string; readonly now: () => number }) {
+/** "Today · Wed 2 Dec 2026" as one, and Manila's clock beside it, ticking. Shared with an agent's Tracker. */
+export function TodayClock({ today, now }: { readonly today: string; readonly now: () => number }) {
   const [time, setTime] = useState(() => MANILA_CLOCK.format(now()));
   useEffect(() => {
     const tick = () => setTime(MANILA_CLOCK.format(now()));

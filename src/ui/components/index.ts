@@ -9,6 +9,7 @@ export { CheckList, type CheckListProps } from './CheckList';
 export { Chip, type ChipProps } from './Chip';
 export { CloseButton, type CloseButtonProps } from './CloseButton';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
+export { FillerRows, type FillerRowsProps } from './FillerRows';
 export { Icon, type IconName, type IconProps } from './Icon';
 export { MenuButton, type MenuButtonProps } from './MenuButton';
 export { Notice, type NoticeProps, type NoticeTone } from './Notice';
