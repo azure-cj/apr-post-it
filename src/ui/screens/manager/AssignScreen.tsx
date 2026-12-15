@@ -407,7 +407,10 @@ export function AssignScreen({
     setAnnouncement((now) => (now === text ? `${text} ` : text));
   }, []);
 
-  const [saving, setSaving] = useState(false);
+  // Which queue is saving: the guards wait for any save, the turning circle shows on that queue only.
+  const [savingFor, setSavingFor] = useState<string | null>(null);
+  const saving = savingFor !== null;
+  const savingHere = savingFor === queueFor;
   const [problems, setProblems] = useState<readonly string[]>([]);
   const [refused, setRefused] = useState<ReadonlyMap<string, string>>(new Map());
   const [savedNote, setSavedNote] = useState(false);
@@ -1000,7 +1003,7 @@ export function AssignScreen({
     const snapshot = entries;
     const forQueue = queueFor;
     const rowsWhenSaved = assignments;
-    setSaving(true);
+    setSavingFor(forQueue);
     setProblems([]);
     setRefused(new Map());
     try {
@@ -1033,7 +1036,7 @@ export function AssignScreen({
         setProblems([e instanceof UserFacingError ? e.message : COULD_NOT_SAVE]);
       }
     } finally {
-      if (mounted.current) setSaving(false);
+      if (mounted.current) setSavingFor(null);
     }
   };
 
@@ -1555,7 +1558,7 @@ export function AssignScreen({
             // says "Saving…" to a screen reader.
             <span className="assign-queue__title">
               Queue
-              {saving ? (
+              {savingHere ? (
                 <span className="assign-queue__saving" title="Saving">
                   <Spinner size="small" />
                 </span>
@@ -1577,7 +1580,7 @@ export function AssignScreen({
           }
         >
           <p className="visually-hidden" role="status">
-            {saving ? 'Saving…' : savedNote && !dirty ? 'Saved' : ''}
+            {savingHere ? 'Saving…' : savedNote && !dirty ? 'Saved' : ''}
           </p>
           {problems.length > 0 ? (
             <Notice

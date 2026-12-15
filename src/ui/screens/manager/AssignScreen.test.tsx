@@ -755,6 +755,24 @@ describe('Assign, saving', () => {
     expect(document.querySelector('.assign-queue__saved')).toBeNull();
     expect(screen.getByText("The queue wasn't saved")).toBeTruthy();
   });
+
+  it("doesn't turn the circle on the next queue opened while one is still saving", async () => {
+    fakeClock();
+    let finish: () => void = () => undefined;
+    const onSave = vi.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
+    render(<Harness onSave={onSave} />);
+    press(removeButton('Sta. Rosa Lot 22')!);
+    await tick(AUTOSAVE_MS);
+    expect(document.querySelector('.assign-queue__saving')).toBeTruthy();
+
+    press(weekRadio(/^Next week/));
+    press(screen.getByRole('button', { name: 'Discard' }));
+    expect(queueNames()).toEqual([]);
+    expect(document.querySelector('.assign-queue__saving')).toBeNull();
+    expect(screen.queryByText('Saving…')).toBeNull();
+    await act(async () => finish());
+    expect(document.querySelector('.assign-queue__saving')).toBeNull();
+  });
 });
 
 describe('Assign, reordering and leaving', () => {
