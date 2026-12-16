@@ -675,3 +675,15 @@ queue, marked with its problem. The virtual office's posts are never incomplete 
 This replaces D15 for a listing the directory flags with no separator: it is no longer
 posted after a check. A document whose separator went after the last rebuild is still
 shown whole to be checked, as D15 has it, until the next rebuild flags it.
+
+### D47. The directory reads four named folders (Dec 16, 2026)
+
+`BuildDirectory.gs` used to read every top-level folder of the library except a list of ones
+to skip, so a new or renamed folder (`ALSGRO - AIDC`, `LOT`, `Sir Mark Marketing`) could put
+its sub-folders in the app as listings. It now reads only `CFG.CATEGORIES`: `COMMERCIAL
+SPACE`, `CONDO / HOUSE AND LOT`, `OFFICE SPACE` and `WAREHOUSE`, the owner's choice. A new
+category has to be added there.
+
+A list to include has its own risk: rename a folder, and its whole category would leave the
+app. So a rebuild that finds no listings for one of them replaces nothing, and its log names
+the category.

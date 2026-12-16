@@ -45,6 +45,9 @@ text with the owner's section cut off by `Separators.gs`. The library's depth is
 so a folder counts as a listing when it has no sub-folders or holds files of its own (D9).
 A folder of listings that someone left a file in is still looked into: a `For lease` or
 `For sale` folder, or one with two or more sub-folders named as listings are.
+It reads only the library's folders named in `CFG.CATEGORIES`, at the top of the script. To
+add a category, or after renaming a category's folder, change that list. A rebuild that finds
+no listings for one of them replaces nothing, so a renamed folder never empties the app.
 Run `START`. The work goes on in batches on a trigger, and `STATUS` says how far it has got.
 
 It is also the fastest doc-health report you will get: the **Issues** column names every

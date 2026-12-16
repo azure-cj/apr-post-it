@@ -40,16 +40,15 @@ var CFG = {
   BUILD_TAB: '_Build',     // where a build is written until it is whole
   QUEUE_TAB: '_Queue',
 
-  // Top-level folders that are not property categories.
-  // The checker's list (its Config.gs EXCLUDED_FOLDERS), so both apps agree on
-  // what counts as a listing. Matched as whole names, not prefixes: the
-  // checker matches 'vo' as a prefix, which would also exclude a top-level
-  // folder beginning "Vo...".
-  EXCLUDE: [
-    'contents', 'hiring', 'sir mark', 'tv video', 'vo',
-    'virtual office for posting',
-    'hiring-intern-staff-format',
-    'sold', 'archive', 'templates', 'old',
+  // The library's folders that hold listings. Every other one is left alone.
+  // To add a category, add its folder's name here (capitals and spaces do not
+  // matter). Renamed a folder? Rename it here too: a rebuild that finds no
+  // listings for one of these replaces nothing.
+  CATEGORIES: [
+    'COMMERCIAL SPACE',
+    'CONDO / HOUSE AND LOT',
+    'OFFICE SPACE',
+    'WAREHOUSE',
   ],
 
   // How deep to keep descending before treating a folder as a property.
@@ -160,8 +159,15 @@ function RESTART() {
   }
   if (!queue.length) {
     giveBack();
-    Logger.log('That folder has no sub-folders. Is %s the folder that holds the categories?',
-               CFG.ROOT_FOLDER_ID);
+    Logger.log('Found none of the category folders. Is %s the folder that holds them?', CFG.ROOT_FOLDER_ID);
+    return;
+  }
+  // One renamed folder would take its whole category out of the app.
+  var empty = emptyCategories_(queue);
+  if (empty.length) {
+    giveBack();
+    Logger.log('Found no listings in %s, so nothing was replaced. If the folder was renamed or removed, ' +
+               'change CFG.CATEGORIES at the top, then run RESTART again.', empty.join(', '));
     return;
   }
 
@@ -544,7 +550,7 @@ function scanFolders_() {
   var queue = [];
 
   forEachFolder_(root, function (category) {
-    if (CFG.EXCLUDE.indexOf(category.getName().trim().toLowerCase()) !== -1) return;
+    if (!isCategory_(category.getName())) return;
     descend_(category, category.getName(), '', '', 1, queue);
   });
 
@@ -553,6 +559,22 @@ function scanFolders_() {
       .localeCompare(b[0] + '|' + b[1] + '|' + b[2] + '|' + b[3]);
   });
   return queue;
+}
+
+/** A folder's name with its capitals and spaces evened out, for comparing. */
+function plainName_(name) {
+  return String(name).replace(/\s+/g, ' ').trim().toUpperCase();
+}
+
+function isCategory_(name) {
+  return CFG.CATEGORIES.map(plainName_).indexOf(plainName_(name)) !== -1;
+}
+
+/** The categories the scan found nothing for: a folder renamed, moved, or hidden from this account. */
+function emptyCategories_(queue) {
+  var found = {};
+  queue.forEach(function (r) { found[plainName_(r[0])] = true; });
+  return CFG.CATEGORIES.filter(function (c) { return !found[plainName_(c)]; });
 }
 
 function descend_(folder, category, listingType, subCategory, depth, queue) {
@@ -928,7 +950,7 @@ function VERIFY() {
   var top = root.getFolders();
   while (top.hasNext()) {
     var category = top.next();
-    if (CFG.EXCLUDE.indexOf(category.getName().trim().toLowerCase()) !== -1) { excluded++; continue; }
+    if (!isCategory_(category.getName())) { excluded++; continue; }
     walk(category, 1, category.getName());
   }
 
@@ -938,7 +960,7 @@ function VERIFY() {
   Logger.log('Folders under the library: %s', Object.keys(seen).length);
   Logger.log('Of those, listing folders: %s', Object.keys(leaves).length);
   Logger.log('Rows in the sheet:         %s', Object.keys(inSheet).length);
-  Logger.log('Categories skipped:        %s', excluded);
+  Logger.log('Other folders skipped:     %s', excluded);
   Logger.log('');
 
   if (!missing.length && !stale.length) {

@@ -54,6 +54,7 @@ function setup(counts: Readonly<Record<string, number>> = LIBRARY, options: Proj
   const names = library(project, counts);
   project.configure({ DIRECTORY_SHEET_ID: SHEET });
   project.evaluate(`(CFG.ROOT_FOLDER_ID = '${ROOT}', CFG.SHEET_ID = '${SHEET}', 0)`);
+  project.evaluate(`(CFG.CATEGORIES = ${JSON.stringify(Object.keys(counts))}, 0)`);
   return { project, names };
 }
 
@@ -224,6 +225,7 @@ describe('BuildDirectory.gs, a whole build', () => {
     project.drive.addDocText('phone-doc', '+63 917 000 0000');
     project.drive.addFolder('phone', '0917', { files: ['phone-doc'] });
     project.drive.addFolder('WAREHOUSE', 'WAREHOUSE', { folders: ['phone'] });
+    project.evaluate("(CFG.CATEGORIES.push('WAREHOUSE'), 0)");
     project.drive.addFolder(ROOT, 'APR LISTING', { folders: ['COMMERCIAL-SPACE', 'OFFICE-SPACE', 'WAREHOUSE'] });
     project.run('START');
     runOut(project);
@@ -286,7 +288,7 @@ describe('BuildDirectory.gs, a whole build', () => {
 describe('BuildDirectory.gs, which folders are listings', () => {
   /** One category, WAREHOUSE, holding `folders` as the tests below add them. Returns the listings found, each with its place. */
   function found(add: (drive: Project['drive']) => void, folders: string[]): string[] {
-    const { project } = setup({});
+    const { project } = setup({ WAREHOUSE: 1 });
     project.drive.addDocText('stray', 'Saved here by mistake.');
     project.drive.addDocText('doc', 'For lease.');
     project.drive.addFile('photo', { name: 'photo.jpg', mimeType: 'image/jpeg' });
@@ -338,6 +340,59 @@ describe('BuildDirectory.gs, which folders are listings', () => {
         drive.addFolder('a', 'For lease Makati, 120 Ayala', { folders: ['pics'], files: ['doc'] });
       }, ['a']),
     ).toEqual([' >  > For lease Makati, 120 Ayala']);
+  });
+
+  it('reads the four category folders', () => {
+    expect(loadProject().evaluate('CFG.CATEGORIES')).toEqual(['COMMERCIAL SPACE', 'CONDO / HOUSE AND LOT', 'OFFICE SPACE', 'WAREHOUSE']);
+  });
+
+  it('leaves every other folder of the library alone', () => {
+    const { project, names } = setup();
+    const others = ['ALSGRO - AIDC', 'LOT', 'SOLD', 'Sir Mark Marketing', 'VO', 'WAREHOUSE (old)'];
+    project.drive.addFolder('other-listing', 'Makati, 120 Ayala', { files: ['WAREHOUSE-1-doc'] });
+    others.forEach((name) => project.drive.addFolder(idOf(`other ${name}`), name, { folders: ['other-listing'] }));
+    project.drive.addFolder(ROOT, 'APR LISTING', {
+      folders: [...others.map((name) => idOf(`other ${name}`)), 'COMMERCIAL-SPACE', 'OFFICE-SPACE', 'WAREHOUSE'],
+    });
+    project.run('RESTART');
+    runOut(project);
+    expect(listed(project)).toEqual(names);
+
+    project.run('VERIFY');
+    expect(project.logs).toContain('Other folders skipped:     6');
+    expect(project.logs.at(-1)).toBe('Everything in Drive is in the sheet, and nothing in the sheet is gone from Drive.');
+  });
+
+  it('knows a category whatever its capitals and spaces', () => {
+    const { project, names } = setup();
+    project.drive.addFolder('COMMERCIAL-SPACE', ' Commercial  space ', { folders: ['COMMERCIAL-SPACE-lease'] });
+    project.run('RESTART');
+    runOut(project);
+    expect([...listed(project)].sort()).toEqual([...names].sort());
+  });
+
+  it.each([
+    ['renamed', (project: Project) => project.drive.addFolder('OFFICE-SPACE', 'OFFICES', { folders: ['OFFICE-SPACE-lease'] })],
+    ['empty', (project: Project) => project.drive.addFolder('OFFICE-SPACE', 'OFFICE SPACE', {})],
+  ])('replaces nothing when a category is %s, and the build that was going carries on', (_, change) => {
+    const { project, names, old } = partWay();
+    change(project);
+    project.run('RESTART');
+    expect(project.logs.at(-1)).toBe(
+      'Found no listings in OFFICE SPACE, so nothing was replaced. If the folder was renamed or removed, ' +
+        'change CFG.CATEGORIES at the top, then run RESTART again.',
+    );
+    expect(listed(project)).toEqual(old);
+    runOut(project);
+    expect(listed(project)).toEqual(names);
+  });
+
+  it('asks about the library folder when none of the categories is in it', () => {
+    const { project } = setup();
+    project.drive.addFolder(ROOT, 'APR LISTING', {});
+    project.run('RESTART');
+    expect(project.logs.at(-1)).toBe(`Found none of the category folders. Is ${ROOT} the folder that holds them?`);
+    expect(project.triggers.list()).toEqual([]);
   });
 
   it('says how many listings each category has', () => {
