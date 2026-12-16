@@ -421,20 +421,41 @@ scan runs, the script property `rebuildStarted` marks it (forgotten after 10 min
 case Apps Script stopped it), and once queued, the properties `cursor` and `total` say how
 far it has got. When a build finishes, `CONTINUE` writes the time to the property
 `builtAt`. `directoryStatus` reports all of this, and `rebuildDirectory` refuses (`busy`)
-while a build is scheduled, scanning, or part way through. `STOP` in the editor still
-pauses it.
+while a build is scheduled, scanning, or part way through. `STOP` in the editor takes
+back a rebuild that is waiting or scanning, and pauses one that is writing.
 
-One build writes at a time. A rebuild in December left about 740 listings out of the
-Directory tab, every COMMERCIAL SPACE listing among them: a `CONTINUE` still running from
-one build carried its place into the next. Now each build has an id, the property `run`.
-`RESTART` changes it before it scans, and a `CONTINUE` writes rows and moves `cursor` only
-while the id it started with is still the current one, so one left from an older build
-stops at its next write. No `CONTINUE` starts while `RESTART` scans, and only one writes at
-a time: it holds a lease (`lease`, `leaseUntil`), and another that finds it taken tries
-again a minute later. The script lock is held only for these checks and one 25-row write,
-since `Code.gs` waits at most 20 seconds for it to save. When a build finishes with a row
-count that differs from what the scan found, `CONTINUE` logs a warning, and `STATUS` says
-how many rows the Directory tab has.
+**The app keeps the last list until the new one is whole.** A build is written to a tab of
+its own, `_Build`, and copied onto the Directory tab at the very end, in one go. A build
+that lacks a property the scan found is never copied: `CONTINUE` logs a warning and the
+Directory tab stays as it was. `STATUS` says how many listings that tab has.
+
+**One build writes at a time.** A rebuild in December left about 740 listings out of the
+Directory tab, every COMMERCIAL SPACE listing among them, most likely because a `CONTINUE`
+still running from one build carried its place into the next. So:
+
+* Each build has an id, the property `run`. `RESTART` changes it before it scans, and a
+  `CONTINUE` writes rows and moves `cursor` only while the id it started with is still the
+  current one, so one left from an older build stops at its next write.
+* No `CONTINUE` starts while `RESTART` scans, and only one writes at a time: it holds a
+  lease (`lease`, `leaseUntil`), and another that finds it taken tries again a minute later.
+* Each queued property has a row of its own, so a batch written again after a failed write
+  replaces itself.
+* The script lock is held only for these checks, one 25-row write, and the few seconds it
+  takes to write the queue or copy the finished build, since `Code.gs` waits at most 20
+  seconds for it to save.
+
+**When something fails.** Each batch sets the next one's trigger before it does anything
+else, so an error from Google costs five minutes, not the build. If a scan fails, the build
+that was going carries on (`held` keeps its place meanwhile). If Apps Script stops a
+`RESTART` before it has written its queue, `CONTINUE`, `START` and `STATUS` say to run
+`RESTART` again, and Settings lets you rebuild once the mark is 10 minutes old.
+
+**Pasting a new `BuildDirectory.gs`.** Run `STATUS` before you paste. If a build is part
+way, run `STOP` and give its batch six minutes to end: a batch already running keeps the
+old code until it ends. Then paste, save, and give the deployment a new version (*Updating
+the code later*, above): Settings and its rebuild button run the deployed version, not the
+saved one. Then run `CONTINUE` to carry on, or `RESTART` to begin again. A build begun by a
+script from before the `_Build` tab cannot be carried on: run `RESTART`.
 
 ## What to run from the editor
 
@@ -446,8 +467,8 @@ the web app calls now ends in `_`, so the list holds only these:
 |---|---|
 | SETUP | After pasting the files: checks everything the web app depends on. |
 | ADD_PERSON | Once, for your first admin key (above). |
-| START | To build the directory the first time, or after a `STOP`. |
-| STATUS | How far a build has got, and how many rows the Directory tab has. |
+| START | To build the directory the first time, or to carry on after a `STOP`. |
+| STATUS | How far a build has got, and how many listings the Directory tab has. |
 | STOP, CONTINUE | Pause and resume a build. |
 | RESTART | Throw a build away and start again. The app's rebuild button does the same. |
 | VERIFY | After a build: is everything in Drive in the sheet? |

@@ -1008,6 +1008,7 @@ export function loadProject(options: ProjectOptions = {}): Project {
     Utilities: Object.freeze({
       formatDate,
       getUuid: () => randomUUID(),
+      sleep: (ms: number) => clock.advance(ms),
       parseCsv,
       computeHmacSha256Signature,
     }),

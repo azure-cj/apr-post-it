@@ -29,6 +29,8 @@ export const PLAIN_TEXT = '@';
 const DAY_ZERO = Date.UTC(1899, 11, 30);
 const DEFAULT_ROWS = 1000;
 const DEFAULT_COLUMNS = 26;
+/** The most characters a cell holds. */
+const CELL_LIMIT = 50_000;
 
 /** A mistake in how the script uses the fake, rather than something Sheets would answer. */
 export class HarnessError extends Error {
@@ -583,6 +585,9 @@ class FakeRange {
         );
       }
     }
+    if ((values as unknown[][]).some((row) => row.some((v) => typeof v === 'string' && v.length > CELL_LIMIT))) {
+      throw new Error(`Exception: Your input contains more than the maximum of ${CELL_LIMIT} characters in a single cell.`);
+    }
     const offset = this.#s.book.offset;
     this.#op('setValues', () =>
       (values as unknown[][]).forEach((row, r) =>
@@ -625,6 +630,23 @@ class FakeRange {
 
   setWrap(_wrap: unknown): FakeRange {
     return this;
+  }
+
+  /** Values and formats alike. Only where `destination` starts counts, as in Sheets; what is copied must fit there. */
+  copyTo(destination: unknown): void {
+    if (!(destination instanceof FakeRange)) throw new Error('Exception: The parameters don\'t match the method signature for SpreadsheetApp.Range.copyTo.');
+    const to = destination;
+    if (to.#row + this.#rows - 1 > to.#s.maxRows || to.#column + this.#columns - 1 > to.#s.maxColumns) {
+      throw new Error('Exception: The coordinates of the range are outside the dimensions of the sheet.');
+    }
+    this.#op(`copyTo ${to.#s.name}`, () => {
+      for (let r = 0; r < this.#rows; r++) {
+        for (let c = 0; c < this.#columns; c++) {
+          const from = this.#s.cell(this.#row + r, this.#column + c);
+          Object.assign(to.#s.cell(to.#row + r, to.#column + c), from);
+        }
+      }
+    });
   }
 
   clearContent(): FakeRange {

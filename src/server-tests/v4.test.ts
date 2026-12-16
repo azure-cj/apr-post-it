@@ -320,8 +320,9 @@ describe('BuildDirectory.gs, finishing a build', () => {
     w.project.evaluate(`(CFG.SHEET_ID = ${JSON.stringify(DIRECTORY_ID)})`);
     const queue = w.directory.addSheet('_Queue', ['Category', 'Listing type', 'Sub-category', 'Property', 'FolderId']);
     queue.writeText(['LOT', 'FOR SALE', '', 'New Lot', 'F-new']);
+    w.directory.addSheet('_Build', w.directoryTab.row(1));
     w.directoryTab.writeText([]);
-    w.project.properties.set('cursor', '0').set('total', '1');
+    w.project.properties.set('run', 'build-1').set('cursor', '0').set('total', '1');
     return queue;
   }
 
@@ -336,7 +337,8 @@ describe('BuildDirectory.gs, finishing a build', () => {
     expect(w.project.properties.get('cursor')).toBe('1');
     expect(queue.hidden).toBe(true);
     expect(w.project.triggers.list()).toEqual([]);
-    expect(w.directoryTab.show().at(-1)?.[3]).toBe('New Lot');
+    // The build replaces the last list whole.
+    expect(w.directoryTab.show().slice(1).map((row) => row[3])).toEqual(['New Lot']);
     expect(status(w)).toEqual({ ok: true, running: false, done: 1, total: 1, builtAt: '2026-03-09T03:15:00+08:00' });
   });
 
