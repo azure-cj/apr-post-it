@@ -92,6 +92,11 @@ limit. Testing for sub-folders alone lost a listing that keeps its photos in one
 its place as a row. Both tests, with the files probe made only for the few folders that have
 sub-folders at all.
 
+A file saved in the wrong place broke this (Dec 16, 2026): one document in `FOR SALE` →
+`Condo/House` made that folder a listing and hid the 128 inside it. So a folder that holds
+files is still looked into when it is a `For lease` or `For sale` folder, or has two or more
+sub-folders named as listings are (a comma and a number, as in `Makati, 120 Ayala`).
+
 ### D10. The app is built in Tauri, React and TypeScript (Oct 31, 2026)
 
 Following the IT head's Oct 30 decision that every company system uses this stack, so they

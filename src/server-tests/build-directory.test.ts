@@ -2,10 +2,9 @@
  * BuildDirectory.gs writes every property in the library once, one build at a
  * time, and the app keeps the last list until the new one is whole.
  *
- * A rebuild in December left about 740 listings out of the Directory tab, in
- * two unbroken runs of its queue, every COMMERCIAL SPACE listing among them,
- * most likely because a CONTINUE still running from one build carried its
- * place into the next. These race two executions the way the harness can, by
+ * A rebuild in December queued 1,045 listings, and the first 200 never reached
+ * the Directory tab, most likely because a CONTINUE still running from one
+ * build carried its place into the next. These race two executions the way the harness can, by
  * starting the second at one of the first's sheet reads.
  */
 
@@ -281,6 +280,76 @@ describe('BuildDirectory.gs, a whole build', () => {
     // Nor does a CONTINUE still waiting make it look unfinished.
     project.evaluate('schedule_(60000)');
     expect(status(project)).toEqual(before);
+  });
+});
+
+describe('BuildDirectory.gs, which folders are listings', () => {
+  /** One category, WAREHOUSE, holding `folders` as the tests below add them. Returns the listings found, each with its place. */
+  function found(add: (drive: Project['drive']) => void, folders: string[]): string[] {
+    const { project } = setup({});
+    project.drive.addDocText('stray', 'Saved here by mistake.');
+    project.drive.addDocText('doc', 'For lease.');
+    project.drive.addFile('photo', { name: 'photo.jpg', mimeType: 'image/jpeg' });
+    add(project.drive);
+    project.drive.addFolder('WAREHOUSE', 'WAREHOUSE', { folders });
+    project.drive.addFolder(ROOT, 'APR LISTING', { folders: ['WAREHOUSE'] });
+    return (project.evaluate('scanFolders_()') as string[][]).map((row) => row.slice(1, 4).join(' > '));
+  }
+
+  it.each(['For lease', 'FOR SALE', 'FOR LEASE/ FOR RENT', 'FOR LEASE / RENT'])('looks inside a "%s" folder that holds a file', (name) => {
+    expect(
+      found((drive) => {
+        drive.addFolder('a', 'Cavite plant', { files: ['doc', 'photo'] });
+        drive.addFolder('type', name, { folders: ['a'], files: ['stray'] });
+      }, ['type']),
+    ).toEqual([`${name} >  > Cavite plant`]);
+  });
+
+  it('looks inside a folder of listings that holds a file', () => {
+    expect(
+      found((drive) => {
+        drive.addFolder('a', '*Quezon City, 79 Eastwood', { files: ['doc'] });
+        drive.addFolder('b', 'Makati, 120 Ayala', { files: ['doc'] });
+        drive.addFolder('group', 'Condo/House', { folders: ['a', 'b'], files: ['stray'] });
+        drive.addFolder('type', 'FOR SALE', { folders: ['group'] });
+      }, ['type']),
+    ).toEqual(['FOR SALE > Condo/House > *Quezon City, 79 Eastwood', 'FOR SALE > Condo/House > Makati, 120 Ayala']);
+  });
+
+  it.each([
+    ['Pics', 'Floor plan'],
+    ['Pics, videos', 'Plans, permits'],
+    ['Photos 2025', 'Photos 2026'],
+    ['Makati, 120 photos', 'Pics'],
+    ['Makati, 120 photos (do not post)', 'Makati, 120 old photos', 'Makati, 120 photos'],
+  ])('keeps a listing whole that has %s beside its document', (...subs) => {
+    expect(
+      found((drive) => {
+        subs.forEach((name, i) => drive.addFolder(`sub${i}`, name, { files: ['photo'] }));
+        drive.addFolder('a', 'Makati, 120 Ayala', { folders: subs.map((_, i) => `sub${i}`), files: ['doc'] });
+      }, ['a']),
+    ).toEqual([' >  > Makati, 120 Ayala']);
+  });
+
+  it('keeps a listing whole whose name begins as a "For lease" folder does', () => {
+    expect(
+      found((drive) => {
+        drive.addFolder('pics', 'Pics', { files: ['photo'] });
+        drive.addFolder('a', 'For lease Makati, 120 Ayala', { folders: ['pics'], files: ['doc'] });
+      }, ['a']),
+    ).toEqual([' >  > For lease Makati, 120 Ayala']);
+  });
+
+  it('says how many listings each category has', () => {
+    const { project } = setup();
+    project.run('RESTART');
+    expect(project.logs.slice(-5)).toEqual([
+      'Queued 90 properties:',
+      '  COMMERCIAL SPACE: 30',
+      '  OFFICE SPACE: 30',
+      '  WAREHOUSE: 30',
+      'Writing starts in half a minute and continues on its own.',
+    ]);
   });
 });
 

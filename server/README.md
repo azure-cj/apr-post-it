@@ -43,6 +43,8 @@ and fails if two of them declare the same name.
 directory spreadsheet: category, listing type, name, photo download links, and the posting
 text with the owner's section cut off by `Separators.gs`. The library's depth is not fixed,
 so a folder counts as a listing when it has no sub-folders or holds files of its own (D9).
+A folder of listings that someone left a file in is still looked into: a `For lease` or
+`For sale` folder, or one with two or more sub-folders named as listings are.
 Run `START`. The work goes on in batches on a trigger, and `STATUS` says how far it has got.
 
 It is also the fastest doc-health report you will get: the **Issues** column names every
@@ -429,9 +431,9 @@ its own, `_Build`, and copied onto the Directory tab at the very end, in one go.
 that lacks a property the scan found is never copied: `CONTINUE` logs a warning and the
 Directory tab stays as it was. `STATUS` says how many listings that tab has.
 
-**One build writes at a time.** A rebuild in December left about 740 listings out of the
-Directory tab, every COMMERCIAL SPACE listing among them, most likely because a `CONTINUE`
-still running from one build carried its place into the next. So:
+**One build writes at a time.** A rebuild in December queued 1,045 listings, and the first
+200 never reached the Directory tab, most likely because a `CONTINUE` still running from one
+build carried its place into the next. So:
 
 * Each build has an id, the property `run`. `RESTART` changes it before it scans, and a
   `CONTINUE` writes rows and moves `cursor` only while the id it started with is still the
@@ -470,7 +472,7 @@ the web app calls now ends in `_`, so the list holds only these:
 | START | To build the directory the first time, or to carry on after a `STOP`. |
 | STATUS | How far a build has got, and how many listings the Directory tab has. |
 | STOP, CONTINUE | Pause and resume a build. |
-| RESTART | Throw a build away and start again. The app's rebuild button does the same. |
+| RESTART | Throw a build away and start again. The app's rebuild button does the same. Its log says how many listings the scan found in each category. |
 | VERIFY | After a build: is everything in Drive in the sheet? |
 | FIND_ROOT | When `START` cannot open the library folder. |
 | PREVIEW_IMPORT, RUN_IMPORT | Once: the interns' old posts onto Posts (below). |

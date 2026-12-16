@@ -204,7 +204,8 @@ function RESTART() {
     Logger.log('STOP was run, or another rebuild began, while this one was scanning. It changed nothing.');
     return;
   }
-  Logger.log('Queued %s properties across %s categories.', queue.length, countCategories_(queue));
+  Logger.log('Queued %s properties:', queue.length);
+  countCategories_(queue).forEach(function (c) { Logger.log('  %s: %s', c.name, c.count); });
   Logger.log('Writing starts in half a minute and continues on its own.');
 }
 
@@ -396,11 +397,9 @@ function STATUS() {
 
 // ---------------------------------------------------------------- one build at a time
 //
-// A rebuild in December left about 740 listings out of the Directory tab, in
-// two unbroken runs of the queue. Every COMMERCIAL SPACE listing was in the
-// first, because the queue is sorted and COMMERCIAL comes first. The most
-// likely cause: a CONTINUE still running from one build carried its place over
-// into the next.
+// A rebuild in December queued 1,045 listings, and the first 200 never reached
+// the Directory tab. The most likely cause: a CONTINUE still running from one
+// build carried its place over into the next.
 // So now:
 //
 // * Each build has an id, the script property run. RESTART changes it before
@@ -537,7 +536,8 @@ function writeBatch_(props, run, me, built, rows, cursor) {
  * The depth is not fixed. COMMERCIAL SPACE goes Category > For lease >
  * Property, while CONDO / HOUSE AND LOT goes Category > FOR SALE > Lot >
  * Property. So rather than counting levels, a folder is taken to be a property
- * when it holds files, and otherwise to be another layer of organisation.
+ * when it has no sub-folders or holds files, and otherwise to be another layer
+ * of organisation. isLayer_ has the exception: a layer someone left a file in.
  */
 function scanFolders_() {
   var root = DriveApp.getFolderById(CFG.ROOT_FOLDER_ID);
@@ -568,7 +568,8 @@ function descend_(folder, category, listingType, subCategory, depth, queue) {
     // sub-folder in its place. The files listing costs a second Drive call,
     // so it is only made for the few folders that have sub-folders at all.
     var hasSubFolders = child.getFolders().hasNext();
-    if (depth >= CFG.MAX_DEPTH || !hasSubFolders || child.getFiles().hasNext()) {
+    if (depth >= CFG.MAX_DEPTH || !hasSubFolders ||
+        (child.getFiles().hasNext() && !isLayer_(child, name))) {
       queue.push([category, listingType, subCategory, name, child.getId()]);
       return;
     }
@@ -582,6 +583,26 @@ function descend_(folder, category, listingType, subCategory, depth, queue) {
              depth + 1,
              queue);
   });
+}
+
+/**
+ * True for a folder that holds files and sub-folders, and is a layer even so:
+ * a "For lease" folder, or one with two or more sub-folders named as listings
+ * are ("Makati, 120 Ayala"). Someone saved a file there by mistake. Taken for
+ * a property, it hid every listing inside it: 128 under FOR SALE > Condo/House
+ * in December.
+ *
+ * One such sub-folder is not enough. A property may keep "Makati, 120 photos"
+ * beside its document.
+ */
+function isLayer_(folder, name) {
+  if (CFG.LISTING_TYPE.test(name) && !/\d/.test(name)) return true;
+  var listings = 0;
+  forEachFolder_(folder, function (sub) {
+    var called = sub.getName();
+    if (/\S\s*,\s*\S/.test(called) && /\d/.test(called) && !CFG.NOT_A_LISTING.test(called)) listings++;
+  });
+  return listings > 1;
 }
 
 function forEachFolder_(parent, fn) {
@@ -824,10 +845,15 @@ function dropTriggers_(handler, keep) {
   }
 }
 
+/** How many properties each category has, in the queue's order: one far too low is a folder the scan did not look into. */
 function countCategories_(queue) {
-  var seen = {};
-  queue.forEach(function (r) { seen[r[0]] = 1; });
-  return Object.keys(seen).length;
+  var counts = [];
+  queue.forEach(function (r) {
+    var last = counts[counts.length - 1];
+    if (last && last.name === r[0]) last.count++;
+    else counts.push({ name: r[0], count: 1 });
+  });
+  return counts;
 }
 
 // ---------------------------------------------------------------- diagnosis
