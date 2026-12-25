@@ -1,6 +1,6 @@
 # APG Post-It
 
-A Windows desktop app for posting property listings to Facebook. An intern finds a listing,
+A Windows and Mac desktop app for posting property listings to Facebook. An intern finds a listing,
 copies **only its public text** and its photos, posts, and logs the link; an admin builds each
 intern's queue and watches progress. The listings are the company's Google Drive library and
 the log is the company's Google Sheets tracker, reached through a small Google Apps Script web
@@ -26,6 +26,18 @@ Built with Tauri 2, React and TypeScript (D10). Who can do what: `docs/ROLES.md`
 
 From a terminal in this folder: `npm test` runs the tests, `npm run tauri dev` runs the app, and
 `npm run dev` runs it in a browser for development, against the real web app.
+
+## The Mac version
+
+Publishing a release starts `.github/workflows/mac.yml`, which builds that same tag on a Mac (Apple
+silicon and Intel in one app) and attaches the `.dmg` to the release about 20 minutes later. For
+a release that has none: Actions → **Mac release** → Run workflow, with its tag.
+
+Once, so installed Macs update themselves: Settings → Secrets and variables → Actions, add
+`TAURI_SIGNING_PRIVATE_KEY` (the text of `apg-post-it.key`) and
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Without them a Mac gets a new version from the download page.
+The app isn't notarized by Apple, so the first opening needs **Open Anyway** (the download page
+says how).
 
 ## The download page
 
