@@ -1,0 +1,115 @@
+# The Mac version of a release, built from the release's own tag and attached to that same release,
+# so Windows and Mac always have the same version. release.ps1 still makes the Windows one on a PC.
+#
+#   A release is published     its Mac build is added, about 20 minutes later
+#   Actions tab, Run workflow  adds the Mac build to a release that has none (give its tag)
+#   A pull request that changes this file builds the app and publishes nothing
+#
+# Mac copies update themselves only if this repo has the updater key, the one release.ps1 uses
+# (Settings → Secrets and variables → Actions): TAURI_SIGNING_PRIVATE_KEY (the text of
+# apg-post-it.key) and TAURI_SIGNING_PRIVATE_KEY_PASSWORD. Without them the installer is still
+# built and attached, and a Mac gets a new version from the download page.
+
+name: Mac release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release's tag, for example v1.1.10
+        required: true
+  pull_request:
+    paths: ['.github/workflows/mac.yml', 'scripts/mac-release-files.mjs']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-${{ github.event.release.tag_name || inputs.tag || github.ref }}
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG && format('refs/tags/{0}', env.TAG) || github.sha }}
+
+      # This workflow's own script: an older tag doesn't have it.
+      - uses: actions/checkout@v4
+        with:
+          path: .mac-release
+          sparse-checkout: scripts
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Rust, for Apple silicon and Intel
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - run: npm ci
+
+      - name: Build
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          signed=false
+          if [ -n "$KEY" ]; then
+            signed=true
+            export TAURI_SIGNING_PRIVATE_KEY="$KEY" TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$KEY_PASSWORD"
+          fi
+          # "-" signs it for this Mac build only (no Apple account): Apple silicon refuses an app with no signature at all.
+          npx tauri build --target universal-apple-darwin --bundles app,dmg \
+            --config "{\"bundle\":{\"createUpdaterArtifacts\":$signed,\"macOS\":{\"signingIdentity\":\"-\"}}}"
+
+      - name: Check it opens on a Mac
+        run: |
+          app="src-tauri/target/universal-apple-darwin/release/bundle/macos/APG Post-It.app"
+          codesign --verify --deep --strict "$app"
+          lipo -archs "$app/Contents/MacOS/"* | tee /dev/stderr | grep -q x86_64
+          lipo -archs "$app/Contents/MacOS/"* | grep -q arm64
+          "$app/Contents/MacOS/$(defaults read "$PWD/$app/Contents/Info" CFBundleExecutable)" &
+          pid=$!
+          sleep 15
+          kill -0 "$pid" || { echo "::error::The app closed by itself."; exit 1; }
+          screencapture -x mac-window.png || true
+          kill "$pid"
+
+      - name: The files to attach
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "$TAG" ]; then
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern latest.json --dir . --clobber
+          fi
+          node .mac-release/scripts/mac-release-files.mjs
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: |
+            upload/
+            mac-window.png
+
+      - name: Attach them to the release, and refresh the download page
+        if: env.TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$TAG" upload/* --repo "$GITHUB_REPOSITORY" --clobber
+          gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main

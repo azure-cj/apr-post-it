@@ -292,6 +292,7 @@ dialog.viewer .close { min-height: 40px; }
         </a>
         <p class="meta" id="meta" aria-live="polite"><span>Finding the latest version…</span></p>
         <p class="req">For Windows 10 and 11 (64-bit). Installing needs Windows administrator rights.</p>
+        <p class="req" id="mac" hidden>On a Mac? <a id="mac-download" href="https://github.com/azure-cj/apr-post-it/releases/latest">Download for Mac</a>, for Apple silicon and Intel. <a href="#install-mac">How to install it</a></p>
       </div>
       <button class="shot" type="button" data-full="img/screen-postnow.webp" data-caption="Post now: copy the text, then the photos, then log the post below.">
         <img src="img/screen-postnow.webp" width="1600" height="1000" alt="Post now for a warehouse in Biñan, Laguna, opened from My queue: the three steps across the top, the posting text with a gold Copy button, 4 of 4 checks passed, 21 photos with Make a flyer, and Log the post below." fetchpriority="high">
@@ -421,6 +422,19 @@ dialog.viewer .close { min-height: 40px; }
           <p>Use the same email and password as Alpha Listing Hub. Don't have an account yet? Ask your admin. A short tour then shows you where to start.</p>
         </li>
       </ol>
+      <div id="install-mac" hidden>
+        <h3 style="margin-top: 32px">On a Mac</h3>
+        <ol class="steps">
+          <li>
+            <h3>Open the download</h3>
+            <p>Click <b>Download for Mac</b> at the top, open <b id="mac-file-name">APG-Post-It_…_universal.dmg</b>, and drag APG Post-It to <b>Applications</b>.</p>
+          </li>
+          <li>
+            <h3>Let it open the first time</h3>
+            <p>Open the app. The Mac refuses at first, since it doesn't know the app. Click <b>Done</b>, go to <b>System Settings</b>, <b>Privacy &amp; Security</b>, and click <b>Open Anyway</b>. Then sign in as on Windows.</p>
+          </li>
+        </ol>
+      </div>
       <div class="callout">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
         <div>
@@ -487,13 +501,14 @@ dialog.viewer .close { min-height: 40px; }
       });
   }
 
-  function installer(release) {
+  function asset(release, name) {
     var assets = release.assets || [];
     for (var i = 0; i < assets.length; i++) {
-      if (/-setup\.exe$/i.test(assets[i].name)) return assets[i];
+      if (name.test(assets[i].name)) return assets[i];
     }
     return null;
   }
+  function installer(release) { return asset(release, /-setup\.exe$/i); }
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -549,6 +564,14 @@ dialog.viewer .close { min-height: 40px; }
       '<span>' + size(exe.size) + '</span>' +
       '<span>Released ' + esc(date(latest.published_at)) + '</span>';
     document.getElementById('file-name').textContent = exe.name;
+    // The Mac version is added to a release a little after the Windows one (.github/workflows/mac.yml).
+    var dmg = asset(latest, /\.dmg$/i);
+    if (dmg) {
+      document.getElementById('mac-download').href = dmg.browser_download_url;
+      document.getElementById('mac-file-name').textContent = dmg.name;
+      document.getElementById('mac').hidden = false;
+      document.getElementById('install-mac').hidden = false;
+    }
     document.getElementById('new-version').textContent = 'in ' + v;
     document.getElementById('whats-new-notes').innerHTML = notesHtml(latest.body);
 
