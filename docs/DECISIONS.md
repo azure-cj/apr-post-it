@@ -730,22 +730,25 @@ To move everyone, in this order:
 2. The CEO makes each person's Keystone account, with a role: Settings › User Accounts › Make
    account. The Role list starts at Staff, which is an Admin here, so pick the role each time.
    - First, as List-It's owner asked: the 3 marketing people, as Marketing Intern, so agents in
-     both apps. The other agents come later. They already have accounts (the user, Dec 27). To
-     check that these are Keystone's and have that role: on Dec 24 none of the 11 people with a
-     List-It role there was an agent. A wrong role is changed with Change role…, not a new account.
+     both apps. Done: their accounts show Marketing Intern (the user, Dec 27). The other agents
+     come later. A wrong role is changed with Change role…, not a new account.
    - Still open: Keystone's `firestore.rules` let any member read and change its vouchers, billing
      statements and log, whatever the screens show (Keystone's ADR 0072). List-It's owner finds the
      hidden screens enough for now, and didn't say if Keystone's owner was asked.
 3. Each person's name in Keystone is the one Post-It has now, from the start: List-It takes it when
    the account is made, and after that it's changed in List-It's Accounts. Queues and Posted By go
    by name, so a different name starts with no history.
-4. On the Team tab, each person's Email becomes their Keystone email. FB accounts go by email.
-5. Paste Code.gs and deploy it as a new version of the same deployment.
+4. Paste Code.gs and deploy it as a new version of the same deployment. Before the next step: the
+   server until then takes one email a row, and would find nobody's FB accounts in a row with two.
+5. On the Team tab, add each person's Keystone email to their Email cell, after the old one, with a
+   comma between. Don't replace the old one, and don't add a second row: FB accounts go by email,
+   and copies not yet updated sign in with the old one. Someone with no row needs none.
 6. Once everyone who uses Post-It has an account, not only the first 3: release (`ACCOUNTS` is
    already `keystone`). Everyone signs in again, with the Keystone account.
-7. When no old copy is left, take `apr-listing-live` out of Code.gs, the app and its CSP.
+7. When no old copy is left, take `apr-listing-live` out of Code.gs, the app and its CSP, and the
+   old emails off the Team tab.
 
 Finish before Feb 2, 2027: List-It's handoff says `apr-listing-live` is on a free trial until then.
 
-To try it first, with a Keystone account, once step 5 is done: `VITE_FIREBASE=live
+To try it first, with a Keystone account, once step 4 is done: `VITE_FIREBASE=live
 VITE_ACCOUNTS=keystone npm run tauri dev`.

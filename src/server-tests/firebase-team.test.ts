@@ -196,6 +196,46 @@ describe('the team, from Firebase', () => {
       expect(asked).toEqual([]);
     });
 
+    describe('with the old email and the Keystone one on the same Team row', () => {
+      /** One row for CJ, typed the way a person might, and no other row with either email. */
+      function sharedRow(cell: string) {
+        const { w } = keystone();
+        const at = (email: string) => w.team.show().findIndex((r) => r[1] === email) + 1;
+        w.team.typeAt(at('cj@alphapremiergroup.test'), 2, '');
+        w.team.typeAt(at('cj@aureo.com'), 2, cell);
+        w.project.cache.clear();
+        return w;
+      }
+      const emailsOf = (w: ReturnType<typeof sharedRow>) => w.team.show().map((r) => String(r[1])).filter((e) => /cj@/i.test(e));
+
+      it.each(['cj@aureo.com, cj@alphapremiergroup.test', 'CJ@alphapremiergroup.test cj@Aureo.com', 'cj@aureo.com\ncj@alphapremiergroup.test'])(
+        'finds the FB accounts from either sign-in: %j',
+        (cell) => {
+          const w = sharedRow(cell);
+          expect(w.project.post({ action: 'ping', idToken: 'token-cj' })).toMatchObject({ fbAccounts: ['Cyrus', 'Kevs'] });
+          expect(w.project.post({ action: 'ping', idToken: 'k-cj' })).toMatchObject({ fbAccounts: ['Cyrus', 'Kevs'] });
+        },
+      );
+
+      it('keeps both emails when FB accounts are saved, from either side, and makes no second row', () => {
+        const both = 'cj@aureo.com, cj@alphapremiergroup.test';
+        const w = sharedRow(both);
+        w.project.post({ action: 'updatePerson', idToken: 'k-ceo', name: 'CJ of Keystone', fbProfiles: [{ account: 'New Page' }] });
+        expect(emailsOf(w)).toEqual([both]);
+        expect(w.project.post({ action: 'ping', idToken: 'token-cj' })).toMatchObject({ fbAccounts: ['New Page'] });
+
+        w.project.post({ action: 'updatePerson', idToken: 'token-boss', name: 'CJ', fbProfiles: [{ account: 'Old Side' }] });
+        expect(emailsOf(w)).toEqual([both]);
+        expect(w.project.post({ action: 'ping', idToken: 'k-cj' })).toMatchObject({ fbAccounts: ['Old Side'] });
+      });
+
+      it('does not take an email that only contains theirs', () => {
+        const w = sharedRow('xcj@aureo.com, cj@alphapremiergroup.test.ph');
+        expect(w.project.post({ action: 'ping', idToken: 'token-cj' })).toMatchObject({ fbAccounts: [] });
+        expect(w.project.post({ action: 'ping', idToken: 'k-cj' })).toMatchObject({ fbAccounts: [] });
+      });
+    });
+
     it("keeps each project's names and people apart", () => {
       const { w } = keystone();
       w.project.post({ action: 'team', idToken: 'k-ceo' });

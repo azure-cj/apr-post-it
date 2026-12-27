@@ -264,9 +264,17 @@ function callerOfAccount_(account) {
 
 /** The Team tab's row with this email (any case), active or not, or null. It holds only FB accounts now (v13). */
 function teamRowByEmail_(email, rows) {
+  return (rows || teamRows_()).filter(function (t) { return hasEmail_(t.Email, email); })[0] || null;
+}
+
+/**
+ * True when a Team row's Email cell lists this email (any case). A cell may
+ * list several, with a comma or a space between: a person's old sign-in and
+ * their Keystone one share a row while both are in use (D49).
+ */
+function hasEmail_(cell, email) {
   var want = textOf_(email).trim().toLowerCase();
-  if (!want) return null;
-  return (rows || teamRows_()).filter(function (t) { return textOf_(t.Email).trim().toLowerCase() === want; })[0] || null;
+  return !!want && textOf_(cell).toLowerCase().split(/[\s,;]+/).indexOf(want) !== -1;
 }
 
 // ---------------------------------------------------------------- the team, from Firebase (v13)
@@ -732,7 +740,7 @@ function badProfileLink_() {
 
 /**
  * updatePerson for one of Firebase's people (v13): their FB accounts and links
- * go on the Team tab row with their email, made when there is none (no key: an
+ * go on the Team tab row that lists their email, made when there is none (no key: an
  * account signs in by its own sign-in). Name and Role there follow Firebase.
  */
 function updateMemberProfiles_(name, accounts, link) {
@@ -747,12 +755,13 @@ function updateMemberProfiles_(name, accounts, link) {
     var values = sh.getDataRange().getValues();
     var r = -1;
     for (var i = 1; i < values.length; i++) {
-      if (textOf_(values[i][col.Email]).trim().toLowerCase() === person.email) { r = i; break; }
+      if (hasEmail_(values[i][col.Email], person.email)) { r = i; break; }
     }
     var row = {};
     TEAM_HEADERS.forEach(function (h) { row[h] = r === -1 ? '' : values[r][col[h]]; });
     row.Name = person.name;
-    row.Email = person.email;
+    // A row found keeps its Email as it is: it may list the person's other sign-in too (D49).
+    if (r === -1) row.Email = person.email;
     row.Role = person.role;
     row.Active = 'TRUE';
     if (accounts) row['FB Accounts'] = accounts.list.join(', ');
