@@ -5,7 +5,10 @@ import { admin, fakeServer, intern, manager, renderApp, TODAY } from './state/te
 
 // No web app link built in: these tests sign in with the two-field form and
 // must not depend on the real link in src/config.ts.
-vi.mock('@/config', () => ({ BUILT_IN_SCRIPT_URL: '' }));
+vi.mock('@/config', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/config')>()),
+  BUILT_IN_SCRIPT_URL: '',
+}));
 
 /** The team the web app sends, out of order: an admin (listed in Assign as an admin, D31) and a revoked intern, listed nowhere. */
 const TEAM = {

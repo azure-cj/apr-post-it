@@ -1,11 +1,12 @@
 import "./setup.js";
 import Anthropic from "@anthropic-ai/sdk";
 import { getAuth } from "firebase-admin/auth";
-import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { FieldValue } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import { HttpsError, type CallableRequest } from "firebase-functions/https";
 import { defineSecret, defineString } from "firebase-functions/params";
 import { costOf, limitsOf, manilaDates, refusalOf, spentIn } from "./limits.js";
+import { firestore as db } from "./project.js";
 import { MODEL } from "./prompt.js";
 
 // What every Post-It function that asks Claude shares: who may call, the hub's limits before the call, the call itself,
@@ -20,8 +21,6 @@ const CLAUDE_URL = defineString("CLAUDE_URL", { default: "https://api.anthropic.
 
 /** The roles that use Post-It: an agent is an intern there, an admin or owner an admin (D18). */
 const POST_IT_ROLES: readonly string[] = ["owner", "admin", "agent"];
-
-const db = () => getFirestore();
 
 /** A function's own words, shown to the person as they are, and its name for a call in the logs. */
 export interface Words {

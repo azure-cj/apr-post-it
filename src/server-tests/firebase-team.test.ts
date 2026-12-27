@@ -11,6 +11,9 @@ import { createWorld } from './world';
 const LOOKUP = 'https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=AIzaSyCO7e6rg1geJWrjN1K_0-wX2ZiJek3kENQ';
 const LIST_PEOPLE = 'https://asia-southeast1-apr-listing-live.cloudfunctions.net/listPeople';
 
+const KEYSTONE_LOOKUP = 'https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=AIzaSyCZEfkAEwHei92MB5YcKlyzFrnUlgo_cgc';
+const KEYSTONE_PEOPLE = 'https://asia-southeast1-apg-keystone.cloudfunctions.net/listPeople';
+
 const ACCOUNTS: Record<string, { email: string; displayName: string; role: string }> = {
   'token-boss': { email: 'thealphapremiergroup@gmail.com', displayName: 'APG', role: 'admin' },
   'token-cj': { email: 'cj@aureo.com', displayName: 'cj', role: 'agent' },
@@ -153,6 +156,64 @@ describe('the team, from Firebase', () => {
     it('still tells an admin when Hub cannot be read', () => {
       const { w } = world({ code: 500, body: '{}' });
       expect(w.project.post({ action: 'team', idToken: 'token-boss' })).toMatchObject({ ok: false });
+    });
+  });
+
+  describe("signed in from Keystone's project (D49)", () => {
+    /** The CEO and an agent there. The old project knows neither, and Keystone lists its people for an admin only. */
+    function keystone(code = 200) {
+      const { w, asked } = world();
+      const accounts: Record<string, { email: string; displayName: string; role: string }> = {
+        'k-ceo': { email: 'ceo@alphapremiergroup.test', displayName: 'CEO', role: 'owner' },
+        'k-cj': { email: 'cj@alphapremiergroup.test', displayName: 'cj k', role: 'agent' },
+      };
+      w.team.type(['CJ', 'cj@alphapremiergroup.test', 'Intern', '', 'Cyrus K', 'TRUE']);
+      w.project.web.respondTo(KEYSTONE_LOOKUP, (payload) => {
+        const a = accounts[(JSON.parse(payload) as { idToken: string }).idToken];
+        if (!a) return { code: 400, body: '{}' };
+        return { code: 200, body: JSON.stringify({ users: [{ email: a.email, displayName: a.displayName, customAttributes: JSON.stringify({ role: a.role }) }] }) };
+      });
+      const askedKeystone: string[] = [];
+      w.project.web.respondTo(KEYSTONE_PEOPLE, (_payload, headers) => {
+        askedKeystone.push(headers['Authorization'] ?? '');
+        if (code !== 200 || headers['Authorization'] !== 'Bearer k-ceo') return { code: code === 200 ? 403 : code, body: '{}' };
+        const people = [
+          { uid: 'k1', name: 'The CEO', email: 'ceo@alphapremiergroup.test', role: 'owner', active: true, keystoneRole: 'owner' },
+          { uid: 'k2', name: 'CJ of Keystone', email: 'cj@alphapremiergroup.test', role: 'agent', active: true, keystoneRole: 'marketing-intern' },
+          { uid: 'k3', name: 'Gone', email: 'gone@alphapremiergroup.test', role: 'agent', active: false, keystoneRole: null },
+        ];
+        return { code: 200, body: JSON.stringify({ result: { people, peopleFrom: 'keystone' } }) };
+      });
+      return { w, asked, askedKeystone };
+    }
+
+    it("has Keystone's people for its team, and never sends that sign-in to the old project's list", () => {
+      const { w, asked, askedKeystone } = keystone();
+      const reply = w.project.post({ action: 'team', idToken: 'k-ceo' }) as { team: { name: string; role: string; active: boolean; fbAccounts: string[] }[] };
+      expect(reply.team.map((m) => `${m.name} ${m.role} ${m.active}`)).toEqual(['The CEO Admin true', 'CJ of Keystone Intern true', 'Gone Intern false']);
+      expect(reply.team[1]?.fbAccounts).toEqual(['Cyrus K']);
+      expect(askedKeystone).toEqual(['Bearer k-ceo']);
+      expect(asked).toEqual([]);
+    });
+
+    it("keeps each project's names and people apart", () => {
+      const { w } = keystone();
+      w.project.post({ action: 'team', idToken: 'k-ceo' });
+      // Reading the old project's team after must not lose Keystone's.
+      w.project.post({ action: 'team', idToken: 'token-boss' });
+      w.project.cache.clear();
+      expect(w.project.post({ action: 'ping', idToken: 'k-cj' })).toMatchObject({ name: 'CJ of Keystone', fbAccounts: ['Cyrus K'] });
+      expect(w.project.post({ action: 'ping', idToken: 'token-cj' })).toMatchObject({ name: 'CJ' });
+      const mine = w.project.post({ action: 'team', idToken: 'k-cj' }) as { team: { name: string }[] };
+      expect(mine.team.map((m) => m.name)).toEqual(['The CEO', 'CJ of Keystone', 'Gone']);
+    });
+
+    it('names Keystone when people are added here or cannot be read', () => {
+      expect(keystone().w.project.post({ action: 'addPerson', idToken: 'k-ceo', name: 'X', role: 'Intern' })).toMatchObject({
+        error: 'hub-people',
+        message: "People are added and turned off in Keystone's User Accounts.",
+      });
+      expect(keystone(500).w.project.post({ action: 'team', idToken: 'k-ceo' })).toMatchObject({ ok: false, error: "Couldn't read the people from Keystone. Try again." });
     });
   });
 

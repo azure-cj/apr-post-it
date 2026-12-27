@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Button, CloseButton, Chip, EmptyState, Icon, Notice, PAGE_SIZE, Pagination, Pill, SearchBox, Spinner, TextInput, usePaged } from '../../components';
+import { accountWords } from '@/core/account';
 import { samePerson, type TeamMember } from '@/core/summary';
 import type { AddPersonInput, UpdatePersonInput } from '@/core/tracker';
 import type { FbProfile, PostLogEntry } from '@/core/types';
@@ -222,8 +223,7 @@ export function SettingsTeam({
           <p className="team__own-note">You can change your own FB broker name and profile link. Ask an admin for anything else.</p>
         ) : managedInHub ? (
           <Notice tone="info" className="team__hub">
-            People, their roles and who is turned off come from Alpha Listing Hub&apos;s People screen. Here you set each
-            person&apos;s FB accounts.
+            {accountWords().team} Here you set each person&apos;s FB accounts.
           </Notice>
         ) : null}
         <div className="team__bar">

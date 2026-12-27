@@ -8,10 +8,10 @@ const TEAM = [
   { name: 'CJ', role: 'Intern' as const, email: 'cj@aureo.com', fbAccounts: ['Cyrus', 'Kevs'], active: true },
 ];
 
-describe('Settings → Team, with the team from Alpha Listing Hub', () => {
+describe('Settings → Team, with the team from Keystone (D49)', () => {
   it('says where people are managed, and offers no turn off or new key', async () => {
     render(<SettingsTeam team={TEAM} today="2026-11-04" managedInHub onUpdatePerson={async () => ({})} />);
-    expect(screen.getByText(/come from Alpha Listing Hub's People screen/)).toBeTruthy();
+    expect(screen.getByText(/come from Keystone's User Accounts/)).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'CJ' }));
     expect(screen.queryByRole('button', { name: /turn off/i })).toBeNull();
     expect(screen.queryByRole('button', { name: 'New key' })).toBeNull();

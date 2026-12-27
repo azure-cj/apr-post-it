@@ -33,7 +33,7 @@ import { manilaDate } from './clock';
 import { sentenceOf } from './remote';
 import { createServices, type Services } from './services';
 import { useStore } from './store';
-import { BUILT_IN_SCRIPT_URL } from '@/config';
+import { accountsFrom, BUILT_IN_SCRIPT_URL } from '@/config';
 import {
   defaultAppSettings,
   parseSettings,
@@ -131,8 +131,11 @@ export const DIRECTORY_REFRESH_MS = 15 * 60 * 1000;
 /** How often posts kept on this PC are sent again while their person is signed in. */
 export const OUTBOX_RETRY_MS = 5 * 60 * 1000;
 
-/** Where the email last signed in with is kept (readLocal / writeLocal). Kept on sign-out: it only fills in a field. */
-export const LAST_EMAIL_KEY = 'postit.lastEmail';
+/**
+ * Where the email last signed in with is kept (readLocal / writeLocal). Kept on sign-out: it only fills in a field.
+ * Keystone's has a place of its own: its emails aren't the old accounts', so an old one filled in would be wrong (D49).
+ */
+export const LAST_EMAIL_KEY = accountsFrom() === 'keystone' ? 'postit.lastEmail.keystone' : 'postit.lastEmail';
 
 export interface AppStateProviderProps {
   readonly platform: Platform;

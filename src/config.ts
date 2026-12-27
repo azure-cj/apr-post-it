@@ -32,4 +32,23 @@ export const BUILT_IN_SCRIPT_URL: string = fromEnv || PASTED_SCRIPT_URL.trim();
  * server/Code.gs, which ping sends. Change both together (a test holds them
  * equal). A server older than this is told to be redeployed (serverVersionStatus).
  */
-export const EXPECTED_SERVER_VERSION = '2026-12-02.2';
+export const EXPECTED_SERVER_VERSION = '2026-12-26.1';
+
+/** Whose accounts Post-It signs in with: List-It's old Firebase project, or Keystone's (D49). */
+export type AccountsFrom = 'list-it' | 'keystone';
+
+/**
+ * The accounts this version signs in with. List-It's moved into Keystone's
+ * project on Dec 24, 2026, and the old ones can no longer be added or turned off.
+ *
+ * 'keystone' since Dec 27, 2026: the next release moves everyone, and anyone
+ * without a Keystone account can't sign in to it (docs/DECISIONS.md, D49, has
+ * the list to do first). To release something else before then, set it back to
+ * 'list-it', or build with VITE_ACCOUNTS=list-it.
+ */
+const ACCOUNTS: AccountsFrom = 'keystone';
+
+/** `wanted` (VITE_ACCOUNTS) when it names one of the two, else what is set above. */
+export function accountsFrom(wanted: unknown = import.meta.env.VITE_ACCOUNTS): AccountsFrom {
+  return wanted === 'keystone' || wanted === 'list-it' ? wanted : ACCOUNTS;
+}

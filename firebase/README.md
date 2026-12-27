@@ -1,7 +1,7 @@
 # Post-It's Firebase functions
 
-Post-It's own functions on the Listing Hub's Firebase project (`apr-listing-live`), deployed as
-the codebase **`post-it`**. The hub's functions are the codebase `default`, deployed from the
+Post-It's own functions on the Listing Hub's Firebase project (`apr-listing-live`), and since
+Dec 15, 2026 also in Keystone's (`apg-keystone`), deployed as the codebase **`post-it`**. The hub's functions are the codebase `default`, deployed from the
 hub's repo. Each repo deploys only its own codebase, so neither deletes the other's functions
 (D29 in `docs/DECISIONS.md`).
 
@@ -57,6 +57,17 @@ npm ci
 npm --prefix functions ci
 firebase deploy --only functions:post-it --project apr-listing-live
 ```
+
+In Keystone's project, where the accounts are moving (D49), the same with its name:
+
+```bash
+firebase deploy --only functions:post-it --project apg-keystone
+```
+
+There the functions use List-It's database, `list-it`, never the default one, which holds Keystone's
+records (`functions/src/project.ts`). List-It's owner agreed to that (D49). Its `CLAUDE_API_KEY` is
+Post-It's alone; List-It's is `LIST_IT_CLAUDE_API_KEY`. After the first deploy, check that Reword
+works: it shows the functions' service account may use that database.
 
 `functions:post-it` names the codebase, so only Post-It's functions are deployed, and only
 Post-It's are ever deleted. The hub's (`default`) are left as they are.

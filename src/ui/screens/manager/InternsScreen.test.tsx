@@ -11,7 +11,10 @@ import { InternsScreen } from './InternsScreen';
 
 // No web app link built in: these tests sign in with the two-field form and
 // must not depend on the real link in src/config.ts.
-vi.mock('@/config', () => ({ BUILT_IN_SCRIPT_URL: '' }));
+vi.mock('@/config', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/config')>()),
+  BUILT_IN_SCRIPT_URL: '',
+}));
 
 /** Thu 5 Nov 2026, 10:00 in Manila: the fourth day of the week of Mon 2 Nov. */
 const THURSDAY = Date.parse('2026-11-05T02:00:00Z');
@@ -331,10 +334,10 @@ describe('the Interns screen', () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 
-  it("signed in by account, says to add them on Alpha Listing Hub's People screen", () => {
+  it("signed in by account, says the CEO adds them in Keystone (D49)", () => {
     render(<InternsScreen week={WEEK} today="2026-11-05" team={[]} posts={[]} assignments={[]} onWeekChange={() => undefined} managedInHub />);
     expect(screen.getByRole('heading', { name: 'No agents yet' })).toBeTruthy();
-    expect(screen.getByText("Add them on Alpha Listing Hub's People screen.")).toBeTruthy();
+    expect(screen.getByText("The CEO adds them in Keystone's User Accounts.")).toBeTruthy();
     expect(screen.queryByText(/Settings → Team/)).toBeNull();
   });
 

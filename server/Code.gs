@@ -18,7 +18,7 @@
 // This file's version. ping sends it, and the app compares it with its own
 // EXPECTED_SERVER_VERSION (src/config.ts) to say when the deployment is behind.
 // Change both together, whenever an action or a reply changes: yyyy-MM-dd.n.
-const SERVER_VERSION = '2026-12-02.2';
+const SERVER_VERSION = '2026-12-26.1';
 
 const CONFIG = {
   // The directory spreadsheet built by BuildDirectory.gs. This script does not
@@ -64,13 +64,35 @@ const CONFIG = {
   GEO_SHEET_ID: '',
   GEO_TAB: '',
 
-  // The shared Firebase project's web API key (Alpha Listing Hub's accounts),
-  // to ask Google whose a sign-in is. It only names the project: not a secret.
-  FIREBASE_API_KEY: 'AIzaSyCO7e6rg1geJWrjN1K_0-wX2ZiJek3kENQ',
-
-  // Alpha Listing Hub's listPeople (its People screen), asked with an admin's
-  // sign-in for who is on the team (v13). Admin and owner only, on its side.
-  LIST_PEOPLE_URL: 'https://asia-southeast1-apr-listing-live.cloudfunctions.net/listPeople',
+  // The Firebase projects whose accounts may sign in (D49). List-It's accounts
+  // moved into Keystone's project on Dec 24, 2026; the old project stays here
+  // until every installed copy of Post-It signs in to Keystone. For each:
+  //   apiKey         asks Google whose a sign-in is. It only names the project: not a secret.
+  //   listPeopleUrl  List-It's listPeople there, asked with an admin's sign-in for who is on the team (v13).
+  //   app, askFor    how messages name where its people are kept, and who gives a role.
+  //   names, people  the Script Properties keeping its people, apart from the other project's.
+  FIREBASE_PROJECTS: [
+    {
+      id: 'apr-listing-live',
+      apiKey: 'AIzaSyCO7e6rg1geJWrjN1K_0-wX2ZiJek3kENQ',
+      listPeopleUrl: 'https://asia-southeast1-apr-listing-live.cloudfunctions.net/listPeople',
+      app: 'Alpha Listing Hub',
+      askFor: 'Ask an admin to give it a role on the People screen.',
+      managedOn: 'on Alpha Listing Hub\'s People screen',
+      names: 'firebaseNames',
+      people: 'firebasePeople',
+    },
+    {
+      id: 'apg-keystone',
+      apiKey: 'AIzaSyCZEfkAEwHei92MB5YcKlyzFrnUlgo_cgc',
+      listPeopleUrl: 'https://asia-southeast1-apg-keystone.cloudfunctions.net/listPeople',
+      app: 'Keystone',
+      askFor: 'Ask the CEO to give it a role in Keystone\'s User Accounts.',
+      managedOn: 'in Keystone\'s User Accounts',
+      names: 'keystoneNames',
+      people: 'keystonePeople',
+    },
+  ],
 
   // The "Virtual Office for posting" folder (v20, D35). Kept out of the
   // directory (D11); each folder inside it is offered in the app as a post to
@@ -81,6 +103,8 @@ const CONFIG = {
 // The sign-in token of the call being answered, when it came with one: then
 // the team is Firebase's people, not the Team tab (v13).
 var REQUEST_TOKEN_ = '';
+// The Firebase project that sign-in is from, one of CONFIG.FIREBASE_PROJECTS (D49).
+var REQUEST_PROJECT_ = null;
 
 // Where the postable text ends is decided in Separators.gs, which this project
 // must also contain. Do not add a marker list here (D13).
@@ -129,14 +153,16 @@ function route_(req) {
   try {
     var me;
     REQUEST_TOKEN_ = req.idToken ? textOf_(req.idToken).trim() : '';
+    REQUEST_PROJECT_ = null;
     if (req.idToken) {
       // Signed in with a Firebase account (v11): the account says who you are and your role.
       var account = accountOf_(req.idToken);
       if (!account) return json_({ ok: false, error: 'unauthorized', message: 'Your sign-in has ended. Sign in again.' });
+      REQUEST_PROJECT_ = projectOf_(account);
       me = callerOfAccount_(account);
       if (!me) {
         return json_({ ok: false, error: 'unauthorized',
-                       message: 'This account can\'t use Post-It yet. Ask an admin to give it a role on the People screen.' });
+                       message: 'This account can\'t use Post-It yet. ' + REQUEST_PROJECT_.askFor });
       }
     } else {
       me = identify_(req.key);
@@ -147,7 +173,7 @@ function route_(req) {
     }
     if (REQUEST_TOKEN_ && HUB_PEOPLE_ACTIONS.indexOf(req.action) !== -1) {
       return json_({ ok: false, error: 'hub-people',
-                     message: 'People are added and turned off on Alpha Listing Hub\'s People screen.' });
+                     message: 'People are added and turned off ' + REQUEST_PROJECT_.managedOn + '.' });
     }
     switch (req.action) {
       case 'ping':        return json_({ ok: true, name: me.name, role: me.role, fbAccounts: me.fbAccounts, time: now_(),
@@ -228,7 +254,7 @@ function callerOfAccount_(account) {
   if (!role) return null;
   var row = teamRowByEmail_(account.email);
   return {
-    name: knownNameOf_(account.email) || account.name || account.email,
+    name: knownNameOf_(account.email, projectOf_(account)) || account.name || account.email,
     email: account.email,
     role: role,
     fbAccounts: row ? accountsOf_(row['FB Accounts']) : [],
@@ -245,29 +271,35 @@ function teamRowByEmail_(email, rows) {
 
 // ---------------------------------------------------------------- the team, from Firebase (v13)
 //
-// Signed in by account, the team is Alpha Listing Hub's people: its People
-// screen adds them, gives the role (agent is Intern, admin or owner is Admin)
-// and turns them off. A scanner or an account with no role is not on Post-It's
-// team. The Team tab only keeps each person's FB accounts and profile links,
-// by email. listPeople answers admins only, so the names it gives are kept in
-// Script Properties (by email): an intern's own calls are then credited under
-// the same name the admin's screens show.
+// Signed in by account, the team is List-It's people, from the project the
+// sign-in is for (D49). In Keystone's, the CEO makes the account and gives its
+// role in User Accounts, and List-It turns that into one of its own; in the old
+// one, the People screen did. Agent is Intern, admin or owner is Admin. A
+// scanner or an account with no role is not on Post-It's team. The Team tab
+// only keeps each person's FB accounts and profile links, by email. listPeople
+// answers admins only, so the names it gives are kept in Script Properties (by
+// email): an intern's own calls are then credited under the same name the
+// admin's screens show.
 
 const HUB_PEOPLE_ACTIONS = ['addPerson', 'setActive', 'newKey'];
-const KNOWN_NAMES_PROPERTY = 'firebaseNames';
-/** The people as an admin last read them (2026-12-02.2): what an agent's Team tab shows, when Hub won't list them for an agent. */
-const KNOWN_PEOPLE_PROPERTY = 'firebasePeople';
+
+/** The Firebase project an account is from. One cached before D49 names none: it is from the first. */
+function projectOf_(account) {
+  var id = account && account.project;
+  return CONFIG.FIREBASE_PROJECTS.filter(function (p) { return p.id === id; })[0] || CONFIG.FIREBASE_PROJECTS[0];
+}
 
 /** Firebase's people as Post-It's team, [{ name, email, role, active }], or null without a sign-in token. Cached a minute. */
 function firebasePeople_() {
   if (!REQUEST_TOKEN_) return null;
+  var project = REQUEST_PROJECT_ || projectOf_(accountOf_(REQUEST_TOKEN_));
   var cache = CacheService.getScriptCache();
   var cacheKey = 'people:' + REQUEST_TOKEN_.slice(-200);
   var hit = cache.get(cacheKey);
   if (hit) {
     try { return JSON.parse(hit); } catch (e) { /* ask again */ }
   }
-  var res = UrlFetchApp.fetch(CONFIG.LIST_PEOPLE_URL, {
+  var res = UrlFetchApp.fetch(project.listPeopleUrl, {
     method: 'post',
     contentType: 'application/json',
     headers: { Authorization: 'Bearer ' + REQUEST_TOKEN_ },
@@ -281,8 +313,8 @@ function firebasePeople_() {
   if (!Array.isArray(list)) {
     // Hub lists its people for an admin; an agent gets them as an admin last read them (2026-12-02.2).
     var caller = callerOfAccount_(accountOf_(REQUEST_TOKEN_) || { email: '', name: '', role: '' });
-    if (caller && caller.role !== 'Admin') return knownPeopleWith_(caller);
-    throw new Error('Couldn\'t read the people from Alpha Listing Hub. Try again.');
+    if (caller && caller.role !== 'Admin') return knownPeopleWith_(caller, project);
+    throw new Error('Couldn\'t read the people from ' + project.app + '. Try again.');
   }
   var people = [];
   list.forEach(function (p) {
@@ -293,28 +325,29 @@ function firebasePeople_() {
     people.push({ name: textOf_(p.name).trim() || email, email: email, role: role, active: p.active !== false });
   });
   try { cache.put(cacheKey, JSON.stringify(people), 60); } catch (e) { /* ignore */ }
-  rememberNames_(people);
+  rememberNames_(people, project);
   return people;
 }
 
 /**
  * Keeps each person's Firebase name by email, for knownNameOf_, and the people
- * themselves, for an agent's Team tab (2026-12-02.2). Written only when something changed.
+ * themselves, for an agent's Team tab (2026-12-02.2), when List-It won't list
+ * them for an agent. Each project's are kept apart. Written only when something changed.
  */
-function rememberNames_(people) {
+function rememberNames_(people, project) {
   var props = PropertiesService.getScriptProperties();
   var names = {};
   people.forEach(function (p) { names[p.email] = p.name; });
   var text = JSON.stringify(names);
-  if (props.getProperty(KNOWN_NAMES_PROPERTY) !== text) props.setProperty(KNOWN_NAMES_PROPERTY, text);
+  if (props.getProperty(project.names) !== text) props.setProperty(project.names, text);
   var whole = JSON.stringify(people);
-  if (props.getProperty(KNOWN_PEOPLE_PROPERTY) !== whole) props.setProperty(KNOWN_PEOPLE_PROPERTY, whole);
+  if (props.getProperty(project.people) !== whole) props.setProperty(project.people, whole);
 }
 
 /** The people as an admin last read them, the caller among them: alone, when no admin has yet. */
-function knownPeopleWith_(caller) {
+function knownPeopleWith_(caller, project) {
   var people = [];
-  var text = PropertiesService.getScriptProperties().getProperty(KNOWN_PEOPLE_PROPERTY);
+  var text = PropertiesService.getScriptProperties().getProperty(project.people);
   if (text) {
     try { people = JSON.parse(text) || []; } catch (e) { people = []; }
   }
@@ -326,9 +359,9 @@ function knownPeopleWith_(caller) {
   return people;
 }
 
-/** The person's name as the People screen last gave it, or ''. */
-function knownNameOf_(email) {
-  var text = PropertiesService.getScriptProperties().getProperty(KNOWN_NAMES_PROPERTY);
+/** The person's name as that project's people last gave it, or ''. */
+function knownNameOf_(email, project) {
+  var text = PropertiesService.getScriptProperties().getProperty(project.names);
   if (!text) return '';
   try { return textOf_((JSON.parse(text) || {})[textOf_(email).trim().toLowerCase()]).trim(); } catch (e) { return ''; }
 }
@@ -361,23 +394,35 @@ function teamMembers_() {
 }
 
 /**
- * The Firebase account a sign-in token is for, as { email, name, role }, or
- * null when Google says the token is not good (made up, expired, or for a
- * turned-off account). Google's accounts:lookup checks the token itself and
+ * The Firebase account a sign-in token is for, as { email, name, role,
+ * project }, or null when Google says the token is not good (made up, expired,
+ * or for a turned-off account). Google's accounts:lookup checks the token itself and
  * gives the account's name and its custom claims, where the role is. The
  * answer is kept for five minutes, under the token's signature, so a busy
- * screen isn't a call each time; a token lasts an hour.
+ * screen isn't a call each time; a token lasts an hour. A token is only good in
+ * the project it was made in, so each is asked until one knows it (D49).
  */
 function accountOf_(idToken) {
   var token = textOf_(idToken).trim();
-  if (!token || !CONFIG.FIREBASE_API_KEY) return null;
+  if (!token) return null;
   var cache = CacheService.getScriptCache();
   var cacheKey = 'idtoken:' + token.slice(-200);
   var hit = cache.get(cacheKey);
   if (hit) {
     try { return JSON.parse(hit); } catch (e) { /* ask Google again */ }
   }
-  var res = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + CONFIG.FIREBASE_API_KEY, {
+  var account = null;
+  for (var i = 0; i < CONFIG.FIREBASE_PROJECTS.length && !account; i++) {
+    account = accountIn_(CONFIG.FIREBASE_PROJECTS[i], token);
+  }
+  if (!account) return null;
+  try { cache.put(cacheKey, JSON.stringify(account), 300); } catch (e) { /* ignore */ }
+  return account;
+}
+
+/** The account a sign-in token is for in one Firebase project, or null when it isn't that project's. */
+function accountIn_(project, token) {
+  var res = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + project.apiKey, {
     method: 'post',
     contentType: 'application/json',
     payload: JSON.stringify({ idToken: token }),
@@ -389,13 +434,12 @@ function accountOf_(idToken) {
   if (!user || user.disabled || !user.email) return null;
   var claims = {};
   try { claims = JSON.parse(user.customAttributes || '{}') || {}; } catch (e) { claims = {}; }
-  var account = {
+  return {
     email: String(user.email).toLowerCase(),
     name: textOf_(user.displayName).trim(),
     role: textOf_(claims.role).trim(),
+    project: project.id,
   };
-  try { cache.put(cacheKey, JSON.stringify(account), 300); } catch (e) { /* ignore */ }
-  return account;
 }
 
 /** A Team row as the caller every action is given. */

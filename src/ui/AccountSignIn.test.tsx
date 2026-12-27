@@ -11,7 +11,7 @@ import { AppStateProvider, LAST_EMAIL_KEY, useApp } from './state/AppState';
 import { defaultAppSettings, serializeSettings, SETTINGS_KEY } from './state/settings';
 import { EXEC, PROPERTIES, TEAM, renderApp } from './state/testing';
 
-// Signing in with a Firebase account, the same as Alpha Listing Hub's (POST-IT-PLAN.md section 5). No key: every call
+// Signing in with a Firebase account, the same as Keystone's (D49, POST-IT-PLAN.md section 5). No key: every call
 // to the web app carries the account's sign-in token, and the account says who you are and your role (v11).
 
 interface Person {
@@ -177,7 +177,7 @@ describe('signing in with an account', () => {
 describe('the sign-in screen', () => {
   it('says why to sign in, under the title', () => {
     render(<AccountSignInScreen onSubmit={() => {}} busy={false} />);
-    expect(screen.getByText('Use your Alpha Listing Hub account. Your queue, listings and posts are waiting.')).toBeTruthy();
+    expect(screen.getByText('Use your Keystone account. Your queue, listings and posts are waiting.')).toBeTruthy();
   });
 
   it('starts empty, on the email, when no email was kept', () => {
@@ -273,6 +273,12 @@ describe('the email kept on this PC, and reset links', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(await screen.findByText('CJ Aureo')).toBeTruthy();
     expect(await platform.readLocal(LAST_EMAIL_KEY)).toBe('cj@aureo.com');
+  });
+
+  it("doesn't fill in the email kept from the old accounts, which Keystone doesn't know (D49)", async () => {
+    const { result } = appWith(platformWith(fakeFirebase(), PING_CJ, { 'postit.lastEmail': 'cj@aureo.com' }));
+    await waitFor(() => expect(result.current.session.status).toBe('account'));
+    expect(result.current.lastEmail).toBeNull();
   });
 
   it('reads the kept email on launch, and keeps it on sign-out', async () => {

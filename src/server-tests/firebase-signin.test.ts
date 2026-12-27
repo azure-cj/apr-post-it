@@ -10,6 +10,8 @@ import { describe, expect, it } from 'vitest';
 import { createWorld, PEOPLE } from './world';
 
 const LOOKUP = 'https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=AIzaSyCO7e6rg1geJWrjN1K_0-wX2ZiJek3kENQ';
+// Keystone's project, asked when the first doesn't know the token (D49).
+const KEYSTONE_LOOKUP = 'https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=AIzaSyCZEfkAEwHei92MB5YcKlyzFrnUlgo_cgc';
 
 interface Account {
   readonly email: string;
@@ -49,6 +51,14 @@ function world() {
       'token-norole': { email: 'norole@apg.test', displayName: 'No Role' },
       'token-scanner': { email: 'scan@apg.test', displayName: 'Scanner', role: 'scanner' },
       'token-disabled': { email: 'cj@aureo.com', role: 'agent', disabled: true },
+    }),
+  );
+  w.project.web.respondTo(
+    KEYSTONE_LOOKUP,
+    google({
+      'keystone-cj': { email: 'cj@alphapremiergroup.test', displayName: 'CJ Keystone', role: 'agent' },
+      'keystone-staff': { email: 'staff@alphapremiergroup.test', displayName: 'Staff', role: 'admin' },
+      'keystone-norole': { email: 'norole@alphapremiergroup.test', displayName: 'No Role' },
     }),
   );
   return w;
@@ -116,5 +126,31 @@ describe('a Firebase sign-in instead of a key', () => {
   it('leaves keys working, for a copy of the app not yet updated', () => {
     const w = world();
     expect(w.call('jan', 'ping')).toMatchObject({ ok: true, name: 'Jan Dela Cruz' });
+  });
+});
+
+describe("a sign-in from Keystone's project (D49)", () => {
+  it('is let in with the role List-It gave the account there', () => {
+    const w = world();
+    expect(w.project.post({ action: 'ping', idToken: 'keystone-cj' })).toMatchObject({ ok: true, name: 'CJ Keystone', role: 'Intern' });
+    expect(w.project.post({ action: 'ping', idToken: 'keystone-staff' })).toMatchObject({ ok: true, name: 'Staff', role: 'Admin' });
+  });
+
+  it('with no role is sent to the CEO, not to the old People screen', () => {
+    expect(world().project.post({ action: 'ping', idToken: 'keystone-norole' })).toMatchObject({
+      ok: false,
+      error: 'unauthorized',
+      message: "This account can't use Post-It yet. Ask the CEO to give it a role in Keystone's User Accounts.",
+    });
+  });
+
+  it('works beside one from the old project, and is asked about once in five minutes', () => {
+    const w = world();
+    w.project.post({ action: 'ping', idToken: 'keystone-cj' });
+    w.project.post({ action: 'ping', idToken: 'keystone-cj' });
+    expect(w.project.web.fetched.filter((url) => url === KEYSTONE_LOOKUP)).toHaveLength(1);
+    expect(w.project.post({ action: 'ping', idToken: 'token-new' })).toMatchObject({ ok: true, name: 'New Agent' });
+    // The old project knew that one, so Keystone's wasn't asked.
+    expect(w.project.web.fetched.filter((url) => url === KEYSTONE_LOOKUP)).toHaveLength(1);
   });
 });

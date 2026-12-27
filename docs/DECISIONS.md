@@ -687,3 +687,65 @@ category has to be added there.
 A list to include has its own risk: rename a folder, and its whole category would leave the
 app. So a rebuild that finds no listings for one of them replaces nothing, and its log names
 the category.
+
+### D49. The accounts become Keystone's, behind a switch (Dec 26, 2026)
+
+Post-It is going inside APG Keystone, as a shortcut under Connected systems on its Home, beside
+List-It's (the user, Dec 27). Its accounts were List-It's (D18 to D21, D30). On
+Dec 24, 2026 List-It moved into Keystone's Firebase project, `apg-keystone` (its D343 to D363).
+There the CEO makes one account with one role in Keystone's User Accounts, and List-It's
+`keystoneMember` turns that role into the `role` claim Post-It already reads. The old project,
+`apr-listing-live`, refuses every List-It function but `listPeople`, so nobody can be added to
+Post-It or turned off there any more.
+
+| Keystone role | List-It's claim | In Post-It |
+|---|---|---|
+| CEO | owner | Admin |
+| Staff, HR Intern, IT Intern | admin | Admin |
+| Accounting Intern, Marketing Intern | agent | Agent |
+| Any other, or not a member | none | Not let in |
+
+The table is List-It's. Post-It sees only the claim, so it can't tell an HR intern from staff.
+
+- **The app** signs in to one project, `ACCOUNTS` in `src/config.ts`: `keystone` since Dec 27, not
+  released yet. The wording follows it. The email filled in at sign-in is kept apart from the old
+  accounts' one, which Keystone doesn't know. Posts not sent yet go by name, so they carry over.
+- **Keystone's shortcut** needs nothing more from Post-It: it finds the installed app by its
+  Uninstall key `APG Post-It` with `apg-post-it.exe`, on a Mac by `com.alphapremier.apgpostit`, and
+  the releases are public. The shortcut itself is a connector in Keystone's repo, as List-It's is
+  (its ADR 0077): pull request Deign86/apg-keystone#163, opened Dec 27, 2026. Each app signs in by
+  itself, with the same account.
+- **Code.gs takes both** (`CONFIG.FIREBASE_PROJECTS`, server `2026-12-26.1`), so it can be deployed
+  before the app is out, and copies not yet updated keep working. A sign-in goes only to its own
+  project's `listPeople`, and each project's names are kept apart.
+- **Post-It's functions** use List-It's database `list-it` in Keystone's project
+  (`firebase/functions/src/project.ts`), for the limits, the spending and the names. The copies
+  deployed there on Dec 15 use the default database, which holds Keystone's own records: deploy
+  over them before any app calls them.
+
+To move everyone, in this order:
+
+1. Deploy Post-It's functions to Keystone's project (firebase/README.md). List-It's owner agreed
+   (told Dec 27, 2026) to the database `list-it` and to one set of Claude limits for both apps.
+2. The CEO makes each person's Keystone account, with a role: Settings › User Accounts › Make
+   account. The Role list starts at Staff, which is an Admin here, so pick the role each time.
+   - First, as List-It's owner asked: the 3 marketing people, as Marketing Intern, so agents in
+     both apps. The other agents come later. They already have accounts (the user, Dec 27). To
+     check that these are Keystone's and have that role: on Dec 24 none of the 11 people with a
+     List-It role there was an agent. A wrong role is changed with Change role…, not a new account.
+   - Still open: Keystone's `firestore.rules` let any member read and change its vouchers, billing
+     statements and log, whatever the screens show (Keystone's ADR 0072). List-It's owner finds the
+     hidden screens enough for now, and didn't say if Keystone's owner was asked.
+3. Each person's name in Keystone is the one Post-It has now, from the start: List-It takes it when
+   the account is made, and after that it's changed in List-It's Accounts. Queues and Posted By go
+   by name, so a different name starts with no history.
+4. On the Team tab, each person's Email becomes their Keystone email. FB accounts go by email.
+5. Paste Code.gs and deploy it as a new version of the same deployment.
+6. Once everyone who uses Post-It has an account, not only the first 3: release (`ACCOUNTS` is
+   already `keystone`). Everyone signs in again, with the Keystone account.
+7. When no old copy is left, take `apr-listing-live` out of Code.gs, the app and its CSP.
+
+Finish before Feb 2, 2027: List-It's handoff says `apr-listing-live` is on a free trial until then.
+
+To try it first, with a Keystone account, once step 5 is done: `VITE_FIREBASE=live
+VITE_ACCOUNTS=keystone npm run tauri dev`.

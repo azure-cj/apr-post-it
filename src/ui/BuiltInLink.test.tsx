@@ -10,7 +10,8 @@ import { admin, EXEC, fakeServer, intern, NOW, PROPERTIES, renderApp } from './s
 
 /** The link built into this version: the test sets it, as src/config.ts would. */
 const config = vi.hoisted(() => ({ url: '' }));
-vi.mock('@/config', () => ({
+vi.mock('@/config', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/config')>()),
   get BUILT_IN_SCRIPT_URL() {
     return config.url;
   },

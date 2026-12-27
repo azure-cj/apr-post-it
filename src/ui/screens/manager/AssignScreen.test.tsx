@@ -264,17 +264,17 @@ describe('Assign, step one: the agents this week', () => {
     expect(screen.getByText('Add them in Settings → Team.')).toBeTruthy();
   });
 
-  it("signed in by account, says to add agents on Alpha Listing Hub's People screen", () => {
+  it("signed in by account, says the CEO adds agents in Keystone (D49)", () => {
     render(<Harness intern={null} interns={[]} admins={['Ana Reyes']} managedInHub />);
     const agents = screen.getByRole('heading', { level: 2, name: 'Agents' });
     expect(agents.closest('.assign-pick__group')?.querySelector('.assign__quiet')?.textContent).toBe(
-      "No agents yet. Add them on Alpha Listing Hub's People screen.",
+      "No agents yet. The CEO adds them in Keystone's User Accounts.",
     );
 
     cleanup();
     render(<Harness intern={null} interns={[]} managedInHub />);
     expect(screen.getByText('No agents yet')).toBeTruthy();
-    expect(screen.getByText("Add them on Alpha Listing Hub's People screen.")).toBeTruthy();
+    expect(screen.getByText("The CEO adds them in Keystone's User Accounts.")).toBeTruthy();
     expect(screen.queryByText(/Settings → Team/)).toBeNull();
   });
 

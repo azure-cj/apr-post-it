@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, Card, EmptyState, Icon, SearchBox, type Tone } from '../../components';
+import { accountWords } from '@/core/account';
 import { postsInWeek, WEEKLY_CAP, WEEKLY_GOAL } from '@/core/goal';
 import { plural, samePerson, shortDate, teamWeek, type TeamWeekRow } from '@/core/summary';
 import { ManagerIcon } from './ManagerIcon';
@@ -498,9 +499,9 @@ function fillers(count: number): ReactNode {
   ));
 }
 
-/** Where agents are added: Settings → Team, or, signed in by account, the hub's People screen (v13). */
+/** Where agents are added: Settings → Team, or, signed in by account, where the accounts are made (v13, D49). */
 function addThem(managedInHub: boolean): string {
-  return managedInHub ? "Add them on Alpha Listing Hub's People screen." : 'Add them in Settings → Team.';
+  return managedInHub ? accountWords().add : 'Add them in Settings → Team.';
 }
 
 /** No agents yet: Assign's first step, and the Agents screen. */

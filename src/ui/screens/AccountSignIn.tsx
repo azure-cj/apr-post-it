@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button, Card, Notice, TextInput } from '../components';
+import { accountWords } from '@/core/account';
 import './SignInScreen.css';
 
 /** Said after a reset link is asked for, whether or not the email has an account. */
@@ -89,13 +90,15 @@ export function AccountSignInScreen({
     }
   };
 
+  const words = accountWords();
+
   return (
     <div className="sign-in">
       <Card className="sign-in__card">
         <h1 className="sign-in__title" tabIndex={-1}>
           Sign in
         </h1>
-        <p className="sign-in__lead">Use your Alpha Listing Hub account. Your queue, listings and posts are waiting.</p>
+        <p className="sign-in__lead">{words.use} Your queue, listings and posts are waiting.</p>
         <form className="sign-in__form" onSubmit={submit} noValidate aria-busy={busy || undefined}>
           <div className="sign-in__email">
             <TextInput
@@ -174,7 +177,9 @@ export function AccountSignInScreen({
         </form>
         <details className="sign-in__where">
           <summary>No account?</summary>
-          <p>Use your Alpha Listing Hub account. Ask an admin to make one.</p>
+          <p>
+            {words.use} {words.ask}
+          </p>
         </details>
       </Card>
     </div>

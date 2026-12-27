@@ -3,9 +3,10 @@
  * sign-in, and the server's callable functions. Nothing else: the app never
  * reads Firestore itself, since the functions decide who may do what.
  *
- * The same project and region as Alpha Listing Hub, whose
+ * The same region as Alpha Listing Hub (List-It), whose
  * app/src/platform/firebase-account.ts this follows, so one account signs in
- * to both apps. The installed app uses the live project; `tauri dev` and the
+ * to both apps. List-It's accounts moved into Keystone's project; src/config.ts
+ * says which of the two this version uses (D49). The installed app uses the live project; `tauri dev` and the
  * browser in development use the emulator on this PC (`npm run emulators` in
  * the hub's firebase/ folder), so development never reaches live.
  *
@@ -28,6 +29,7 @@ import {
   type Persistence,
 } from 'firebase/auth';
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions';
+import { accountsFrom, type AccountsFrom } from '@/config';
 
 /** Which Firebase project to sign in to, and whether it is the emulator on this PC. */
 export interface FirebaseTarget {
@@ -36,7 +38,7 @@ export interface FirebaseTarget {
   readonly emulator: { readonly auth: string; readonly host: string; readonly port: number } | null;
 }
 
-/** The live project's web app. The API key only names the project; it is not a secret. */
+/** List-It's old project, which Post-It started on. The API key only names the project; it is not a secret. */
 export const LIVE: FirebaseTarget = {
   name: 'live',
   config: {
@@ -44,6 +46,18 @@ export const LIVE: FirebaseTarget = {
     authDomain: 'apr-listing-live.firebaseapp.com',
     projectId: 'apr-listing-live',
     appId: '1:277080072295:web:28a0ccf6d5835f458ab4c2',
+  },
+  emulator: null,
+};
+
+/** Keystone's project, with Post-It's own web app in it: one account and one role for every APG app (D49). */
+export const KEYSTONE: FirebaseTarget = {
+  name: 'live',
+  config: {
+    apiKey: 'AIzaSyCZEfkAEwHei92MB5YcKlyzFrnUlgo_cgc',
+    authDomain: 'apg-keystone.firebaseapp.com',
+    projectId: 'apg-keystone',
+    appId: '1:805218421384:web:e9fcb91eee5c71ca592d3d',
   },
   emulator: null,
 };
@@ -150,8 +164,14 @@ export function createFirebase(
 
 /**
  * Live in an installed app, the emulator in development. `VITE_FIREBASE=live`
- * points a development run at live, to sign in with a real account.
+ * points a development run at live, to sign in with a real account. Which live
+ * project is src/config.ts's to say.
  */
-export function firebaseTarget(dev: boolean = import.meta.env.DEV, wanted: unknown = import.meta.env.VITE_FIREBASE): FirebaseTarget {
-  return dev && wanted !== 'live' ? EMULATOR : LIVE;
+export function firebaseTarget(
+  dev: boolean = import.meta.env.DEV,
+  wanted: unknown = import.meta.env.VITE_FIREBASE,
+  accounts: AccountsFrom = accountsFrom(),
+): FirebaseTarget {
+  if (dev && wanted !== 'live') return EMULATOR;
+  return accounts === 'keystone' ? KEYSTONE : LIVE;
 }

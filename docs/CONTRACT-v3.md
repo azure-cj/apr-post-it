@@ -267,7 +267,7 @@ The owner: "assign per week only, e.g. 40 listings per week; Friday is the final
 ## v10: Firebase sign-in instead of keys (server 2026-11-04.1)
 
 - Every action accepts `idToken` (a Firebase sign-in token) in place of `key`; with both, the
-  token wins. Code.gs checks it with Google's accounts:lookup (`CONFIG.FIREBASE_API_KEY`, the live
+  token wins. Code.gs checks it with Google's accounts:lookup (`CONFIG.FIREBASE_PROJECTS`, since D49, the live
   project's web key) and finds the active Team row whose Email matches, in any case.
 - Refused with `unauthorized`: "Your sign-in has ended. Sign in again." (a bad, expired or
   turned-off token), or "Nobody active on the Team tab has the email ... Ask your admin to add it."
