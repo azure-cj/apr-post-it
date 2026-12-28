@@ -502,24 +502,24 @@ function PropertyPage({ id, postNow }: { readonly id: string; readonly postNow: 
             <div id={reasonId} className="post-text__status" role="status">
               {gate.kind === 'confirm' ? (
                 <p className="post-text__confirm">
-                  <Icon name="warn" size={18} />
+                  <Icon name="warn" size={16} />
                   <span>{gate.text}</span>
                 </p>
               ) : gate.kind === 'waiting' ? (
                 <Waiting>{gate.text}</Waiting>
               ) : gate.kind === 'blocked' ? (
                 <p className="post-text__blocked">
-                  <Icon name="fail" size={18} />
+                  <Icon name="fail" size={16} />
                   <span>{gate.text}</span>
                 </p>
               ) : copiedAt ? (
                 <p className="post-text__done">
-                  <Icon name="pass" size={18} />
+                  <Icon name="pass" size={16} />
                   <span>Copied at {copiedAt}.</span>
                 </p>
               ) : (
                 <p className="post-text__ok">
-                  <Icon name="pass" size={18} />
+                  <Icon name="pass" size={16} />
                   <span>{unseparated ? 'Ready to copy. Marked lines stay out.' : 'Ready to copy.'}</span>
                 </p>
               )}
@@ -609,7 +609,7 @@ function PropertyPage({ id, postNow }: { readonly id: string; readonly postNow: 
               <InternalSection detail={detail} />
             ) : (
               <div className="internal internal--none">
-                <Icon name="warn" size={18} className="internal__icon" />
+                <Icon name="warn" size={16} className="internal__icon" />
                 <span className="internal__title">Internal notes</span>
                 <span className="internal__note">{detail === null ? 'Opening…' : 'None'}</span>
               </div>
@@ -1216,7 +1216,7 @@ function ChecksCard({ checks, note, waiting }: { readonly checks: readonly Check
         <ul className="property-checks__list" aria-label="Pre-post checks">
           {checks.map((check, index) => (
             <li key={`${index}-${check.name}`} className={`property-checks__item property-checks__item--${check.status}`}>
-              <Icon name={CHECK_ICON[check.status]} size={18} className="property-checks__icon" />
+              <Icon name={CHECK_ICON[check.status]} size={16} className="property-checks__icon" />
               <span>
                 {check.status === 'pass' || !check.detail ? check.name : check.detail}
                 <span className="visually-hidden">: {CHECK_WORD[check.status]}.</span>
@@ -1254,7 +1254,7 @@ function InternalSection({ detail }: { readonly detail: PropertyDetail }) {
   const popId = useId();
   return (
     <div className="internal" tabIndex={0} aria-describedby={popId} onCopy={(e) => e.preventDefault()}>
-      <Icon name="warn" size={18} className="internal__icon" />
+      <Icon name="warn" size={16} className="internal__icon" />
       <span className="internal__title">Internal notes</span>
       <span className="internal__note">Hover to read</span>
       <div className="internal__pop" id={popId} role="tooltip">
@@ -1311,14 +1311,14 @@ function CooldownLines({
     <div className="cooldown">
       {last ? (
         <p className="cooldown__line">
-          <Icon name="pass" size={18} className="cooldown__ok" />
+          <Icon name="pass" size={16} className="cooldown__ok" />
           <span>
             Last posted {dayMonth(last)}{by ? ` by ${by}` : ''}, {daysAgo(daysBetween(last, today))}.
           </span>
         </p>
       ) : (
         <p className="cooldown__line">
-          <Icon name="pass" size={18} className="cooldown__ok" />
+          <Icon name="pass" size={16} className="cooldown__ok" />
           <span>{manager ? 'Never posted.' : "You haven't posted it before."}</span>
         </p>
       )}

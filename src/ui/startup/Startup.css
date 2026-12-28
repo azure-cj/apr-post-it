@@ -103,7 +103,7 @@
 
 .startup__by {
   margin: calc(22 * var(--u)) 0 0;
-  font-size: max(15px, calc(15 * var(--u)));
+  font-size: max(16px, calc(15 * var(--u)));
   line-height: 1.4;
   color: var(--text-muted);
 }

@@ -77,7 +77,7 @@ export function RecordsMissed({ weeks, assignments, posts, onRequeue }: RecordsM
               <Button
                 size="small"
                 className="missed-list__requeue"
-                icon={<Icon name="requeue" size={18} />}
+                icon={<Icon name="requeue" size={16} />}
                 onClick={() => onRequeue(q.intern, q.week)}
                 aria-label={`Requeue ${q.intern}'s ${plural(q.missed, 'missed listing', 'missed listings')}`}
               >

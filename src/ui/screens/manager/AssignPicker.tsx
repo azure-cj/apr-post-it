@@ -402,7 +402,7 @@ function InternCard({
     ) : dot === 'over' ? (
       // Over the cap: a warning sign only, no words or fill (by request, 4 Dec): stop posting.
       <span className="assign-pick__over hover-tip" data-tip="Warning: stop posting, might get flagged">
-        <Icon name="warn" size={18} />
+        <Icon name="warn" size={16} />
         <span className="visually-hidden">Warning: stop posting, might get flagged</span>
       </span>
     ) : null;

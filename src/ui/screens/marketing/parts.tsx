@@ -405,12 +405,12 @@ export function Posters({
         {/* On the poster's sides, as a gallery has them (by request, 9 Dec). */}
         <button type="button" className="mk-nav__arrow mk-nav__arrow--prev" aria-label="Previous design" title="Previous design (←)" disabled={shown.length < 2} onClick={() => step(-1)}>
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-            <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
         <button type="button" className="mk-nav__arrow mk-nav__arrow--next" aria-label="Next design" title="Next design (→)" disabled={shown.length < 2} onClick={() => step(1)}>
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-            <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
       </div>

@@ -7,7 +7,7 @@
   gap: 0.3em;
   border-radius: var(--radius-sm);
   color: var(--text);
-  font-family: var(--display-font);
+  font-family: var(--brand-font);
   font-size: var(--text-title);
   line-height: var(--lh-title);
   font-weight: var(--weight-display);

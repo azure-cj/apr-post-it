@@ -1256,7 +1256,7 @@
   height: 30px;
   padding: 0 9.5px;
   gap: 5px;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .button.assign__fill svg {
@@ -1543,7 +1543,7 @@ input:checked + .assign-pick__box::after {
   inset-inline-end: 9px;
   bottom: 9px;
   padding: var(--space-1) 0;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 14px;
   text-underline-offset: 2px;
 }
@@ -1612,7 +1612,7 @@ input:checked + .assign-pick__box::after {
   inset-inline-start: var(--space-8);
   bottom: 9px;
   min-width: 0;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 14px;
   padding-block: var(--space-1);
   text-align: start;
@@ -1677,7 +1677,7 @@ input:checked + .assign-pick__box::after {
   bottom: 9px;
   padding-block: var(--space-1);
   color: var(--ok-strong);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 14px;
   font-weight: var(--weight-label);
 }
@@ -1911,7 +1911,7 @@ input:checked + .assign-pick__box::after {
   border-radius: var(--radius-pill);
   background: var(--ok-strong);
   color: #0c1a11;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 16px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -2107,7 +2107,7 @@ input:checked + .assign-pick__box::after {
   padding-block: 0;
   text-align: end;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 14px;
 }
 
@@ -2811,7 +2811,7 @@ html.is-dragging-row * {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 8%, transparent);
   color: var(--gold);
   font-family: var(--heading-font);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0.02em;

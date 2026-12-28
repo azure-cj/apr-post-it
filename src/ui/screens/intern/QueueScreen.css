@@ -63,7 +63,7 @@
 .queue__week-done {
   margin-right: var(--space-1);
   color: var(--gold);
-  font-size: 40px;
+  font-size: 28px;
   text-shadow: var(--value-glow);
 }
 

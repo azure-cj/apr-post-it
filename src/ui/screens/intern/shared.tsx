@@ -7,7 +7,7 @@ import './intern.css';
 export function BackLink({ to, state, children }: { readonly to: string; readonly state?: unknown; readonly children: ReactNode }) {
   return (
     <Link className="back-link" to={to} state={state}>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
         <path d="m14.5 6-6 6 6 6" />
       </svg>
       {children}

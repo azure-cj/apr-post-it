@@ -694,3 +694,12 @@ Cards have 12px corners and controls 8px (they were 8 and 6), and what sits insi
 stays 4px. Keystone, Intern Systems, Attendance, the ID Maker and Branding Studio use the
 same three, so a part that looks the same works the same in every APG app. Only the tokens
 change. Posters, flyers and the virtual office designs keep their own corners.
+
+### D49. The same type and icons as the other APG apps (Dec 28, 2026)
+
+The interface is set in Poppins, with Orbitron for the product name and the clock, in place
+of Manrope and Sora. Text has six sizes: 28 for a big number, 20 for a page title, 16 for
+headings and names, 14 for everything else, and 13 or 12 only where a part has no room for
+14. Icons are 16px beside words and 20px alone, in one line weight. Raineer Rosado chose this
+for every APG app, so the same thing looks the same in each. The download page follows.
+Posters, flyers and the virtual office designs keep their own fonts and sizes.
