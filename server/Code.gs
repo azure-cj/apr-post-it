@@ -18,7 +18,7 @@
 // This file's version. ping sends it, and the app compares it with its own
 // EXPECTED_SERVER_VERSION (src/config.ts) to say when the deployment is behind.
 // Change both together, whenever an action or a reply changes: yyyy-MM-dd.n.
-const SERVER_VERSION = '2026-12-26.1';
+const SERVER_VERSION = '2026-12-28.1';
 
 const CONFIG = {
   // The directory spreadsheet built by BuildDirectory.gs. This script does not
@@ -398,7 +398,19 @@ function teamMembers_() {
       .map(personOf_);
   }
   var rows = teamRows_();
-  return people.map(function (p) { return memberOfPerson_(p, rows); });
+  return withoutOldRecords_(people).map(function (p) { return memberOfPerson_(p, rows); });
+}
+
+/**
+ * The people, less anyone turned off whose name an active person has. Someone
+ * given a Keystone account after List-It moved is in its list twice: new, and
+ * as their old record, turned off (D49). Post-It goes by name, so only the one
+ * in use may be found.
+ */
+function withoutOldRecords_(people) {
+  function nameOf(p) { return textOf_(p.name).trim().toLowerCase(); }
+  var inUse = people.filter(function (p) { return p.active; }).map(nameOf);
+  return people.filter(function (p) { return p.active || inUse.indexOf(nameOf(p)) === -1; });
 }
 
 /**

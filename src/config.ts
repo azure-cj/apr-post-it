@@ -32,7 +32,7 @@ export const BUILT_IN_SCRIPT_URL: string = fromEnv || PASTED_SCRIPT_URL.trim();
  * server/Code.gs, which ping sends. Change both together (a test holds them
  * equal). A server older than this is told to be redeployed (serverVersionStatus).
  */
-export const EXPECTED_SERVER_VERSION = '2026-12-26.1';
+export const EXPECTED_SERVER_VERSION = '2026-12-28.1';
 
 /** Whose accounts Post-It signs in with: List-It's old Firebase project, or Keystone's (D49). */
 export type AccountsFrom = 'list-it' | 'keystone';

@@ -161,7 +161,7 @@ describe('the team, from Firebase', () => {
 
   describe("signed in from Keystone's project (D49)", () => {
     /** The CEO and an agent there. The old project knows neither, and Keystone lists its people for an admin only. */
-    function keystone(code = 200) {
+    function keystone(code = 200, extra: readonly Record<string, unknown>[] = []) {
       const { w, asked } = world();
       const accounts: Record<string, { email: string; displayName: string; role: string }> = {
         'k-ceo': { email: 'ceo@alphapremiergroup.test', displayName: 'CEO', role: 'owner' },
@@ -178,6 +178,7 @@ describe('the team, from Firebase', () => {
         askedKeystone.push(headers['Authorization'] ?? '');
         if (code !== 200 || headers['Authorization'] !== 'Bearer k-ceo') return { code: code === 200 ? 403 : code, body: '{}' };
         const people = [
+          ...extra,
           { uid: 'k1', name: 'The CEO', email: 'ceo@alphapremiergroup.test', role: 'owner', active: true, keystoneRole: 'owner' },
           { uid: 'k2', name: 'CJ of Keystone', email: 'cj@alphapremiergroup.test', role: 'agent', active: true, keystoneRole: 'marketing-intern' },
           { uid: 'k3', name: 'Gone', email: 'gone@alphapremiergroup.test', role: 'agent', active: false, keystoneRole: null },
@@ -233,6 +234,36 @@ describe('the team, from Firebase', () => {
         const w = sharedRow('xcj@aureo.com, cj@alphapremiergroup.test.ph');
         expect(w.project.post({ action: 'ping', idToken: 'token-cj' })).toMatchObject({ fbAccounts: [] });
         expect(w.project.post({ action: 'ping', idToken: 'k-cj' })).toMatchObject({ fbAccounts: [] });
+      });
+    });
+
+    describe("with a person's old record, turned off, beside their Keystone account", () => {
+      // List-It keeps both, and may list the old one first.
+      const OLD = { uid: 'old', name: ' cj of keystone ', email: 'cj@aureo.com', role: 'agent', active: false, keystoneRole: null };
+      type Team = { team: { name: string; email: string; active: boolean; fbAccounts: string[] }[] };
+      const teamOf = (w: ReturnType<typeof keystone>['w'], idToken: string) => (w.project.post({ action: 'team', idToken }) as Team).team;
+
+      it('shows them once, as the active one, to an admin and to an agent', () => {
+        const { w } = keystone(200, [OLD]);
+        const team = teamOf(w, 'k-ceo');
+        expect(team.map((m) => `${m.name} ${m.active}`)).toEqual(['The CEO true', 'CJ of Keystone true', 'Gone false']);
+        expect(team[1]).toMatchObject({ email: 'cj@alphapremiergroup.test', fbAccounts: ['Cyrus K'] });
+        expect(teamOf(w, 'k-cj').map((m) => m.name)).toEqual(['The CEO', 'CJ of Keystone', 'Gone']);
+      });
+
+      it("saves FB accounts for the active one, and leaves the old email's row alone", () => {
+        const { w } = keystone(200, [OLD]);
+        const reply = w.project.post({ action: 'updatePerson', idToken: 'k-ceo', name: 'CJ of Keystone', fbProfiles: [{ account: 'New Page' }] });
+        expect(reply).toMatchObject({ ok: true, person: { email: 'cj@alphapremiergroup.test', active: true } });
+        expect(w.project.post({ action: 'ping', idToken: 'k-cj' })).toMatchObject({ fbAccounts: ['New Page'] });
+        expect(w.project.post({ action: 'ping', idToken: 'token-cj' })).toMatchObject({ fbAccounts: ['Cyrus', 'Kevs'] });
+      });
+
+      it('still shows two active people of one name, and two who are both off', () => {
+        const active = keystone(200, [{ ...OLD, active: true }]).w;
+        expect(teamOf(active, 'k-ceo').filter((m) => /cj of keystone/i.test(m.name))).toHaveLength(2);
+        const off = keystone(200, [{ ...OLD, name: 'Gone' }]).w;
+        expect(teamOf(off, 'k-ceo').filter((m) => m.name === 'Gone')).toHaveLength(2);
       });
     });
 

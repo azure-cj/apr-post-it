@@ -727,11 +727,21 @@ To move everyone, in this order:
 
 1. Deploy Post-It's functions to Keystone's project (firebase/README.md). List-It's owner agreed
    (told Dec 27, 2026) to the database `list-it` and to one set of Claude limits for both apps.
+   Deployed Dec 27, 2026. Still to see: new words from Claude in Marketing, with no notice that
+   Claude couldn't write them (the app then uses its own list). Reword can't show it: the app has
+   had none since 1.1.10. The functions run as the project's default compute account, not
+   List-It's own, and may need to be given that database.
 2. The CEO makes each person's Keystone account, with a role: Settings › User Accounts › Make
    account. The Role list starts at Staff, which is an Admin here, so pick the role each time.
    - First, as List-It's owner asked: the 3 marketing people, as Marketing Intern, so agents in
-     both apps. Done: their accounts show Marketing Intern (the user, Dec 27). The other agents
-     come later. A wrong role is changed with Change role…, not a new account.
+     both apps. Not done: on Dec 28 the trial app's Team list had 11 active people, all admins, and
+     all 15 agents inactive, Aron among them. The other agents come later. A wrong role is changed
+     with Change role…, not a new account.
+   - An inactive person there is List-It's old record, with no Keystone account. A new account comes
+     in as a second person beside it, and List-It doesn't join the two. Post-It finds people by
+     name, so Code.gs `2026-12-28.1` leaves out anyone turned off whose name an active person has.
+     Not deployed yet: until then, don't set a new person's FB accounts. The two names must be the
+     same, whatever the capitals.
    - Still open: Keystone's `firestore.rules` let any member read and change its vouchers, billing
      statements and log, whatever the screens show (Keystone's ADR 0072). List-It's owner finds the
      hidden screens enough for now, and didn't say if Keystone's owner was asked.
@@ -740,9 +750,13 @@ To move everyone, in this order:
    by name, so a different name starts with no history.
 4. Paste Code.gs and deploy it as a new version of the same deployment. Before the next step: the
    server until then takes one email a row, and would find nobody's FB accounts in a row with two.
+   Done Dec 27, 2026: a row with two emails kept its FB accounts in the app (the user). To do
+   again for `2026-12-28.1` (step 2). Pasting it, keep the live file's own sheet ids: they are
+   blank here.
 5. On the Team tab, add each person's Keystone email to their Email cell, after the old one, with a
    comma between. Don't replace the old one, and don't add a second row: FB accounts go by email,
    and copies not yet updated sign in with the old one. Someone with no row needs none.
+   Started Dec 27, one row at a time, by the user.
 6. Once everyone who uses Post-It has an account, not only the first 3: release (`ACCOUNTS` is
    already `keystone`). Everyone signs in again, with the Keystone account.
 7. When no old copy is left, take `apr-listing-live` out of Code.gs, the app and its CSP, and the
@@ -750,5 +764,9 @@ To move everyone, in this order:
 
 Finish before Feb 2, 2027: List-It's handoff says `apr-listing-live` is on a free trial until then.
 
-To try it first, with a Keystone account, once step 4 is done: `VITE_FIREBASE=live
+Tried Dec 27, 2026: a build with the release's own security rules, signed in with a real Keystone
+account, showed the admin screens, the listings and the team (the user). New words in Marketing
+are still to be confirmed.
+
+To try it again, with a Keystone account: `VITE_FIREBASE=live
 VITE_ACCOUNTS=keystone npm run tauri dev`.
