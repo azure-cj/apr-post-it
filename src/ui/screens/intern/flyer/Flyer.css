@@ -15,11 +15,6 @@
   white-space: nowrap;
 }
 
-/* With the title out of the flow, the body and the buttons are the only rows. */
-.confirm.flyer[open] {
-  grid-template-rows: minmax(0, 1fr) auto;
-}
-
 .flyer__body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
