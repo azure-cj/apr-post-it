@@ -3,7 +3,7 @@
 #
 #   A release is published     its Mac build is added, about 20 minutes later
 #   Actions tab, Run workflow  adds the Mac build to a release that has none (give its tag)
-#   A pull request that changes this file builds the app and publishes nothing
+#   A pull request that changes the Mac's parts builds the app, without the updater key, and publishes nothing
 #
 # Mac copies update themselves only if this repo has the updater key, the one release.ps1 uses
 # (Settings → Secrets and variables → Actions): TAURI_SIGNING_PRIVATE_KEY (the text of
@@ -21,7 +21,7 @@ on:
         description: The release's tag, for example v1.1.10
         required: true
   pull_request:
-    paths: ['.github/workflows/mac.yml', 'scripts/mac-release-files.mjs']
+    paths: ['.github/workflows/mac.yml', 'scripts/mac-release-files.mjs', 'src-tauri/src/quit.rs']
 
 permissions:
   contents: read
@@ -65,8 +65,9 @@ jobs:
 
       - name: Build
         env:
-          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # Never for a pull request: its own code runs in this build.
+          KEY: ${{ env.TAG && secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          KEY_PASSWORD: ${{ env.TAG && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           signed=false
           if [ -n "$KEY" ]; then
@@ -87,6 +88,13 @@ jobs:
           pid=$!
           sleep 15
           kill -0 "$pid" || { echo "::error::The app closed by itself."; exit 1; }
+          # What the Dock's Quit does. The app must stay, with its question showing (src-tauri/src/quit.rs).
+          # A tag from before that quits, and is no worse for it.
+          if [ -f src-tauri/src/quit.rs ]; then
+            osascript -l JavaScript -e "ObjC.import('AppKit'); \$.NSRunningApplication.runningApplicationWithProcessIdentifier($pid).terminate"
+            sleep 5
+            kill -0 "$pid" || { echo "::error::The app quit without asking."; exit 1; }
+          fi
           screencapture -x mac-window.png || true
           kill "$pid"
 

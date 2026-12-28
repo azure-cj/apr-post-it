@@ -12,6 +12,7 @@
 //!   makes onto the clipboard or into the listing's photo folder.
 //! - `save_records`: Records' numbers as a CSV, into `Downloads\APG Post-It\Records`.
 //! - `read_key` / `write_key`: the person's key, kept by the OS credential store.
+//! - `quit`: on a Mac, quitting closes the window, so the page asks first.
 //! - The plugins, each scoped in `capabilities/default.json`: the clipboard (write
 //!   only), HTTP (Google only), the file system (the app's own folders only),
 //!   dialogs, opening links and the photo folders, one window per PC, the
@@ -24,6 +25,8 @@ mod images;
 mod key;
 mod names;
 mod photos;
+#[cfg(target_os = "macos")]
+mod quit;
 mod records;
 
 use tauri::Manager;
@@ -86,6 +89,8 @@ pub fn run() {
             // where it was first. Its background is the theme's, so showing it
             // before the page has painted is dark, not a white flash.
             bring_to_front(app.handle());
+            #[cfg(target_os = "macos")]
+            quit::ask_first(app.handle())?;
             Ok(())
         })
         .run(tauri::generate_context!())
