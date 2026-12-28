@@ -106,9 +106,10 @@ A 2px base: `--space-1` 2 · `-2` 4 · `-3` 6 · `-4` 8 · `-5` 10 · `-6` 12 ·
 
 ## 5. Shape
 
-Panels and cards 8px (`--radius-card`); controls, rows and chips 6px (`--radius-input`,
+Panels and cards 12px (`--radius-card`); controls, rows and chips 8px (`--radius-input`,
 `--radius-row`, `--radius-chip`); switches, tab bars and the poster dots bar are full pills
-(`--radius-pill`). Controls are 38px tall (`--control-h`), 32–36px when small.
+(`--radius-pill`). What sits inside a control is 4px (`--radius-sm`). The same as Keystone (D48).
+Controls are 38px tall (`--control-h`), 32–36px when small.
 
 ## 6. Depth
 

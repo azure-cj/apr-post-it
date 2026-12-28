@@ -276,11 +276,11 @@
   /* ---- shape: 8 for panels and cards, 6 for controls; switches and tab
      bars are full pills. ---- */
   --radius-sm: 4px;
-  --radius-chip: 6px;
-  --radius-input: 6px;
-  --radius-row: 6px;
-  --radius-verdict: 8px;
-  --radius-card: 8px;
+  --radius-chip: 8px;
+  --radius-input: 8px;
+  --radius-row: 8px;
+  --radius-verdict: 12px;
+  --radius-card: 12px;
   --radius-pill: 999px;
   --border-width: 1px;
 

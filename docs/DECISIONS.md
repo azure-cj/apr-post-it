@@ -687,3 +687,10 @@ category has to be added there.
 A list to include has its own risk: rename a folder, and its whole category would leave the
 app. So a rebuild that finds no listings for one of them replaces nothing, and its log names
 the category.
+
+### D48. The same corners as the other APG apps (Dec 28, 2026)
+
+Cards have 12px corners and controls 8px (they were 8 and 6), and what sits inside a control
+stays 4px. Keystone, Intern Systems, Attendance, the ID Maker and Branding Studio use the
+same three, so a part that looks the same works the same in every APG app. Only the tokens
+change. Posters, flyers and the virtual office designs keep their own corners.
