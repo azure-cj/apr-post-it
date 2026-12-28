@@ -713,8 +713,8 @@ The table is List-It's. Post-It sees only the claim, so it can't tell an HR inte
 - **Keystone's shortcut** needs nothing more from Post-It: it finds the installed app by its
   Uninstall key `APG Post-It` with `apg-post-it.exe`, on a Mac by `com.alphapremier.apgpostit`, and
   the releases are public. The shortcut itself is a connector in Keystone's repo, as List-It's is
-  (its ADR 0077): pull request Deign86/apg-keystone#163, opened Dec 27, 2026. Each app signs in by
-  itself, with the same account.
+  (its ADR 0077). Keystone's owner added it on Dec 28, 2026 (Deign86/apg-keystone#167, its ADR
+  0091), which does what our #163 did. Each app signs in by itself, with the same account.
 - **Code.gs takes both** (`CONFIG.FIREBASE_PROJECTS`, server `2026-12-26.1`), so it can be deployed
   before the app is out, and copies not yet updated keep working. A sign-in goes only to its own
   project's `listPeople`, and each project's names are kept apart.
@@ -782,5 +782,10 @@ to list all interns there: IT, HR, Marketing and Accounting. The CEO and staff a
   (`2026-12-28.2`) sends `intern: true` with anyone whose role ends in `-intern`, and the app's
   `assignable` counts them with the agents. The old accounts carry no such role, so nothing changes
   for them.
+- **Keystone's new roles** (Deign86/apg-keystone#170 and List-It's #80, both open on Dec 28): CEO, IT,
+  HR, Marketing and Intern. `intern` is an agent in List-It, so listed. HR and Marketing are
+  employees, so admins, and not listed: a marketing intern gets Intern, not Marketing. IT keeps
+  `it-intern`, so an IT employee is listed too. Nobody may be given a new role before List-It's #80
+  is deployed, or List-It turns them off; `marketing-intern` keeps working before and after.
 - **Elsewhere as before:** the Tracker's daily goals and the Agents page's full list are the agents'
   alone; an admin is on the Agents page in a week they have a queue.
