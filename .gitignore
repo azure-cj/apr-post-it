@@ -4,3 +4,4 @@ src-tauri/target/
 *.local
 .cache/
 *.log
+.e2e/
