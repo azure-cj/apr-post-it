@@ -27,6 +27,8 @@ export default {
       app: {
         url: 'http://127.0.0.1:0',
         identity: 'apg-post-it',
+        // Copy and paste, which a headless browser refuses unless it is asked for.
+        permissions: { 'clipboard-read': 'grant', 'clipboard-write': 'grant' },
         command: { executable: process.execPath, args: ['e2e/support/start.mjs'], env: { PORT: '{port}' }, log: '.e2e/logs/app.log' },
       },
     },
