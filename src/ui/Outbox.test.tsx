@@ -83,6 +83,19 @@ describe('a post whose save fails on the way', () => {
     expect(await platform.readLocal(OUTBOX_KEY)).toBeNull();
   });
 
+  it.each([
+    ['link-taken', 'That post is already logged, by Ana Reyes on Sat 31 Oct 2026.'],
+    ['not-a-post', "That's a Facebook link, but not a post's. Open the post (click its date) and copy that address."],
+  ])('is not kept when the link itself is refused (%s): sending it again would never work', async (error, message) => {
+    const platform = fakeServer({ logPost: { ok: false, error, message } });
+    renderApp({ platform, path: PATH });
+    await logIt();
+
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(screen.queryByText(/waiting to save/)).toBeNull();
+    expect(await platform.readLocal(OUTBOX_KEY)).toBeNull();
+  });
+
   it("never sends someone else's kept post", async () => {
     const theirs = {
       kept: [
