@@ -18,7 +18,7 @@
 // This file's version. ping sends it, and the app compares it with its own
 // EXPECTED_SERVER_VERSION (src/config.ts) to say when the deployment is behind.
 // Change both together, whenever an action or a reply changes: yyyy-MM-dd.n.
-const SERVER_VERSION = '2026-12-28.1';
+const SERVER_VERSION = '2026-12-28.2';
 
 const CONFIG = {
   // The directory spreadsheet built by BuildDirectory.gs. This script does not
@@ -330,7 +330,8 @@ function firebasePeople_() {
     var role = p.role === 'agent' ? 'Intern' : (p.role === 'admin' || p.role === 'owner') ? 'Admin' : null;
     var email = textOf_(p.email).trim().toLowerCase();
     if (!role || !email) return;
-    people.push({ name: textOf_(p.name).trim() || email, email: email, role: role, active: p.active !== false });
+    // `intern`, by Keystone's own role: an IT or HR intern is an admin here, and gets queues as an agent does (D50).
+    people.push({ name: textOf_(p.name).trim() || email, email: email, role: role, active: p.active !== false, intern: /-intern$/.test(textOf_(p.keystoneRole)) || undefined });
   });
   try { cache.put(cacheKey, JSON.stringify(people), 60); } catch (e) { /* ignore */ }
   rememberNames_(people, project);
@@ -386,6 +387,7 @@ function memberOfPerson_(p, rows) {
     fbProfiles: kept.fbProfiles,
     fbProfileLink: kept.fbProfileLink,
     active: p.active,
+    intern: p.intern,
   };
 }
 

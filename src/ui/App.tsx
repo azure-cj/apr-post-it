@@ -14,7 +14,7 @@ import {
 } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { BUILT_IN_SCRIPT_URL } from '@/config';
-import { activeAdmins, activeInterns, addDays, isDate, peopleIn, samePerson, waitingPosts } from '@/core/summary';
+import { activeInterns, addDays, assignable, isDate, peopleIn, samePerson, waitingPosts } from '@/core/summary';
 import { periodFromQuery, periodQuery } from '@/core/records';
 import { currentQueue, rowsOf } from '@/core/queues';
 import { weekOf } from '@/core/week';
@@ -1012,8 +1012,8 @@ function useManagerRows() {
 const NO_NAMES: readonly string[] = [];
 
 /**
- * Whose queues can be built: the team's active interns and, since D31, its
- * active admins, the person signed in included. Until the team has been read
+ * Whose queues can be built: the team's active agents, with Keystone's other
+ * interns (D50), and, since D31, its active admins, the person signed in included. Until the team has been read
  * (or when it can't be), everyone the tracker mentions, less the person signed
  * in, as interns, and `known` is false: admins may be among them.
  */
@@ -1026,7 +1026,7 @@ function useAssignable(
   return useMemo(
     () =>
       team.data
-        ? { interns: activeInterns(team.data), admins: activeAdmins(team.data), known: true }
+        ? { ...assignable(team.data), known: true }
         : {
             interns: peopleIn(assignments.data ?? [], posts.data ?? []).filter((name) => !samePerson(name, me.name)),
             admins: NO_NAMES,

@@ -775,6 +775,7 @@ function readTeamMember(row: Readonly<Record<string, unknown>>): TeamMember | nu
   return {
     name,
     role: parseRole(row['role']),
+    ...(row['intern'] === true ? { intern: true } : {}),
     email: asText(row['email']).trim(),
     fbAccounts,
     ...(fbProfileLink ? { fbProfileLink } : {}),

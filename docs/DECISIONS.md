@@ -739,9 +739,8 @@ To move everyone, in this order:
      with Change role…, not a new account.
    - An inactive person there is List-It's old record, with no Keystone account. A new account comes
      in as a second person beside it, and List-It doesn't join the two. Post-It finds people by
-     name, so Code.gs `2026-12-28.1` leaves out anyone turned off whose name an active person has.
-     Not deployed yet: until then, don't set a new person's FB accounts. The two names must be the
-     same, whatever the capitals.
+     name, so Code.gs `2026-12-28.2` leaves out anyone turned off whose name an active person has.
+     Live since Dec 28. The two names must be the same, whatever the capitals.
    - Still open: Keystone's `firestore.rules` let any member read and change its vouchers, billing
      statements and log, whatever the screens show (Keystone's ADR 0072). List-It's owner finds the
      hidden screens enough for now, and didn't say if Keystone's owner was asked.
@@ -750,9 +749,9 @@ To move everyone, in this order:
    by name, so a different name starts with no history.
 4. Paste Code.gs and deploy it as a new version of the same deployment. Before the next step: the
    server until then takes one email a row, and would find nobody's FB accounts in a row with two.
-   Done Dec 27, 2026: a row with two emails kept its FB accounts in the app (the user). To do
-   again for `2026-12-28.1` (step 2). Pasting it, keep the live file's own sheet ids: they are
-   blank here.
+   Done Dec 27, 2026: a row with two emails kept its FB accounts in the app (the user). Done
+   again Dec 28 for `2026-12-28.2` (step 2, D50): the interns show in Assign (the user). Pasting
+   it, keep the live file's own sheet ids: they are blank here.
 5. On the Team tab, add each person's Keystone email to their Email cell, after the old one, with a
    comma between. Don't replace the old one, and don't add a second row: FB accounts go by email,
    and copies not yet updated sign in with the old one. Someone with no row needs none.
@@ -770,3 +769,18 @@ are still to be confirmed.
 
 To try it again, with a Keystone account: `VITE_FIREBASE=live
 VITE_ACCOUNTS=keystone npm run tauri dev`.
+
+### D50. Assign lists every Keystone intern (Dec 28, 2026)
+
+Assign's cards are the agents' alone (by request, Dec 3). With Keystone's accounts (D49), IT and HR
+interns come from List-It as admins, so they left Assign, though some of them post. The user chose
+to list all interns there: IT, HR, Marketing and Accounting. The CEO and staff are still not listed.
+
+- **Only who may be picked changes.** Everyone's role stays, and so what they may open. An IT or HR
+  intern is an admin with a queue, as D31 has it: My queue shows while they have one.
+- **How it's known:** List-It's `listPeople` sends each person's Keystone role. Code.gs
+  (`2026-12-28.2`) sends `intern: true` with anyone whose role ends in `-intern`, and the app's
+  `assignable` counts them with the agents. The old accounts carry no such role, so nothing changes
+  for them.
+- **Elsewhere as before:** the Tracker's daily goals and the Agents page's full list are the agents'
+  alone; an admin is on the Agents page in a week they have a queue.

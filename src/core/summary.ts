@@ -972,6 +972,18 @@ export function activeAdmins(team: readonly Pick<TeamMember, 'name' | 'role' | '
   return activeWith(team, 'Admin');
 }
 
+/**
+ * Whose queues Assign builds: the active agents and, whatever they may open, Keystone's
+ * other interns (D50); then the rest of the active admins. Only who is listed: no role changes.
+ */
+export function assignable(team: readonly Pick<TeamMember, 'name' | 'role' | 'active' | 'intern'>[]): {
+  readonly interns: readonly string[];
+  readonly admins: readonly string[];
+} {
+  const listed = team.map((m) => (m.intern ? { ...m, role: 'Intern' as const } : m));
+  return { interns: activeInterns(listed), admins: activeAdmins(listed) };
+}
+
 /** The team's active people with this role, by name, each once (any case), in name order. */
 function activeWith(team: readonly Pick<TeamMember, 'name' | 'role' | 'active'>[], role: Role): string[] {
   const names: string[] = [];

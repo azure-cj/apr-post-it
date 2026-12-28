@@ -3,6 +3,7 @@ import { lastPostedOn } from './cooldown';
 import {
   activeAdmins,
   activeInterns,
+  assignable,
   addDays,
   ago,
   assignRules,
@@ -688,6 +689,20 @@ describe('the team, for the Interns screen', () => {
     ];
     expect(activeAdmins(admins)).toEqual(['Maria Santos', 'Rico Bautista']);
     expect(activeAdmins([])).toEqual([]);
+  });
+
+  it("counts Keystone's interns with the agents for Assign, whatever they may open, and changes no role (D50)", () => {
+    const keystone: readonly TeamMember[] = [
+      { name: 'Rafael', role: 'Admin', intern: true },
+      { name: 'Maria Santos', role: 'Admin' },
+      { name: MIKA, role: 'Intern', intern: true },
+      { name: 'Old IT', role: 'Admin', intern: true, active: false },
+      { name: BEA, role: 'Intern' },
+    ];
+    expect(assignable(keystone)).toEqual({ interns: [BEA, MIKA, 'Rafael'], admins: ['Maria Santos'] });
+    expect(activeAdmins(keystone)).toEqual(['Maria Santos', 'Rafael']);
+    // The old accounts mark nobody: agents and admins, as before.
+    expect(assignable(team)).toEqual({ interns: activeInterns(team), admins: activeAdmins(team) });
   });
 
   it('puts an admin on the weekly monitor only in a week they have a queue, after the interns (D31)', () => {

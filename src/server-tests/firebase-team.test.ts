@@ -237,6 +237,32 @@ describe('the team, from Firebase', () => {
       });
     });
 
+    it("marks Keystone's interns, whatever they may open, and nobody else", () => {
+      const { w } = keystone(200, [
+        { uid: 'k4', name: 'IT', email: 'it@apg.test', role: 'admin', active: true, keystoneRole: 'it-intern' },
+        { uid: 'k5', name: 'HR', email: 'hr@apg.test', role: 'admin', active: true, keystoneRole: 'hr-intern' },
+        { uid: 'k6', name: 'Staff', email: 'staff@apg.test', role: 'admin', active: true, keystoneRole: 'staff' },
+        { uid: 'k7', name: 'Odd', email: 'odd@apg.test', role: 'admin', active: true, keystoneRole: 'internal' },
+      ]);
+      type Team = { team: { name: string; role: string; intern?: boolean }[] };
+      const marks = (idToken: string) =>
+        (w.project.post({ action: 'team', idToken }) as Team).team.map((m) => `${m.name} ${m.role}${m.intern === undefined ? '' : ` intern:${m.intern}`}`);
+      const expected = ['IT Admin intern:true', 'HR Admin intern:true', 'Staff Admin', 'Odd Admin', 'The CEO Admin', 'CJ of Keystone Intern intern:true', 'Gone Intern'];
+      expect(marks('k-ceo')).toEqual(expected);
+      // An agent gets the team as an admin last read it.
+      expect(marks('k-cj')).toEqual(expected);
+      // The old project sends no Keystone role: nobody is marked.
+      expect(marks('token-boss').some((m) => m.includes('intern:'))).toBe(false);
+    });
+
+    it('saves a queue and FB accounts for an IT intern, who is an admin here', () => {
+      const { w } = keystone(200, [{ uid: 'k4', name: 'IT', email: 'it@apg.test', role: 'admin', active: true, keystoneRole: 'it-intern' }]);
+      const queue = w.project.post({ action: 'saveQueues', idToken: 'k-ceo', date: '2026-03-09', queues: [{ assignedTo: 'IT', items: [] }] });
+      expect(queue).toMatchObject({ ok: true });
+      const reply = w.project.post({ action: 'updatePerson', idToken: 'k-ceo', name: 'IT', fbProfiles: [{ account: 'IT Page' }] });
+      expect(reply).toMatchObject({ ok: true, person: { name: 'IT', role: 'Admin', intern: true, fbAccounts: ['IT Page'] } });
+    });
+
     describe("with a person's old record, turned off, beside their Keystone account", () => {
       // List-It keeps both, and may list the old one first.
       const OLD = { uid: 'old', name: ' cj of keystone ', email: 'cj@aureo.com', role: 'agent', active: false, keystoneRole: null };

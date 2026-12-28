@@ -283,6 +283,8 @@ describe('the team', () => {
         { name: 'Maria Santos', role: 'Admin', email: '', fbAccounts: [], active: true },
         { name: 'Old Manager', role: 'manager', fbAccounts: [] },
         { name: 'Someone', role: 'Supervisor' },
+        { name: 'Rafael', role: 'Admin', intern: true },
+        { name: 'Odd', role: 'Admin', intern: 'yes' },
       ],
     });
 
@@ -291,6 +293,8 @@ describe('the team', () => {
       { name: 'Maria Santos', role: 'Admin', email: '', fbAccounts: [], fbProfiles: [], active: true },
       { name: 'Old Manager', role: 'Admin', email: '', fbAccounts: [], fbProfiles: [], active: true },
       { name: 'Someone', role: 'Intern', email: '', fbAccounts: [], fbProfiles: [], active: true },
+      { name: 'Rafael', role: 'Admin', intern: true, email: '', fbAccounts: [], fbProfiles: [], active: true },
+      { name: 'Odd', role: 'Admin', email: '', fbAccounts: [], fbProfiles: [], active: true },
     ]);
   });
 

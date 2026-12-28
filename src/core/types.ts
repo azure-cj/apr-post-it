@@ -319,6 +319,8 @@ export interface TeamMember {
   readonly email?: string | undefined;
   /** False once revoked on the Team tab. Missing means active. */
   readonly active?: boolean | undefined;
+  /** An intern in Keystone, whatever `role` lets them open: Assign lists them with the agents (D50). Missing means not known to be one. */
+  readonly intern?: boolean | undefined;
 }
 
 /** The `indexCheck` reply: how the Directory sheet and the checker's index disagree. */

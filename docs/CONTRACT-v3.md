@@ -305,6 +305,9 @@ is none. `addPerson`, `setActive` and `newKey` reply `{ ok: false, error: 'hub-p
 read, the reply's error is "Couldn't read the people from Alpha Listing Hub. Try again." Calls with
 a `key` are unchanged.
 
+Since server 2026-12-28.2, a person also has `intern: true` when their Keystone role is an intern's
+(D50), and someone turned off is left out when an active person has their name (D49).
+
 ## v14: queues of 1 to 3 working weeks (server 2026-11-06.1)
 
 A queue runs from its start for 1, 2 or 3 weeks of working days; Saturday and Sunday don't count.

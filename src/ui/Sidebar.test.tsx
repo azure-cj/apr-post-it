@@ -148,6 +148,19 @@ describe('the sidebar', () => {
     expect(within(agents).queryByText(admin.name)).toBeNull();
   });
 
+  it("puts Keystone's interns on Assign's cards, whatever they may open, and staff still not (D50)", async () => {
+    const team = {
+      ok: true,
+      team: [...TEAM.team, { name: 'Rafael', role: 'Admin', intern: true, active: true }, { name: 'Old IT', role: 'Admin', intern: true, active: false }],
+    };
+    renderApp({ platform: server({ team }), user: admin, path: '/assign' });
+    const agents = await screen.findByRole('list', { name: 'Agents' });
+    await waitFor(() => expect(within(agents).getByText('Rafael')).toBeTruthy());
+    expect(within(agents).getByText(intern.name)).toBeTruthy();
+    expect(within(agents).queryByText('Old IT')).toBeNull();
+    expect(within(agents).queryByText(manager.name)).toBeNull();
+  });
+
   it("opens an admin's queue on Assign from its link, as an agent's (D31)", async () => {
     const team = { ok: true, team: [...TEAM.team, { name: admin.name, role: 'Admin', email: '', fbAccounts: '', active: true }] };
     renderApp({ platform: server({ team }), user: admin, path: `/assign?intern=${encodeURIComponent(manager.name)}` });
