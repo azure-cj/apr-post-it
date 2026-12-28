@@ -133,6 +133,9 @@ export type BackendErrorCode =
   | 'incomplete'
   | 'link-required'
   | 'bad-link'
+  // logPost and addLink: someone else logged that post, or the link isn't a post's.
+  | 'link-taken'
+  | 'not-a-post'
   | 'bad-profile-link'
   | 'bad-status'
   | 'duplicate'
@@ -525,6 +528,11 @@ function refusal(reply: Reply, action: Action): BackendError {
       return new BackendError('link-required', action, "Paste the post's link.");
     case 'bad-link':
       return new BackendError('bad-link', action, "That isn't a Facebook link.");
+    // The server's sentence says who logged it and when, or how to copy a post's own address.
+    case 'link-taken':
+      return new BackendError('link-taken', action, theirs('That post is already logged.'));
+    case 'not-a-post':
+      return new BackendError('not-a-post', action, theirs("That's a Facebook link, but not a post's."));
     case 'bad-profile-link':
       return new BackendError('bad-profile-link', action, "That isn't a Facebook profile link.");
     case 'bad-status':

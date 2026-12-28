@@ -27,6 +27,10 @@ Built with Tauri 2, React and TypeScript (D10). Who can do what: `docs/ROLES.md`
 From a terminal in this folder: `npm test` runs the tests, `npm run tauri dev` runs the app, and
 `npm run dev` runs it in a browser for development, against the real web app.
 
+`npm run test:e2e` drives the real screens in a browser, on the real server code (`server/*.gs`) with
+made-up spreadsheets, people and listings. It never reaches the live web app, the sheets or Drive. The
+first time, run `npx @e2e-dev/web install chromium`. How the tests are written: `AGENTS.md`.
+
 ## The Mac version
 
 Publishing a release starts `.github/workflows/mac.yml`, which builds that same tag on a Mac (Apple
