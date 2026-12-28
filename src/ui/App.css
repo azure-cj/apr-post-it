@@ -192,8 +192,10 @@
   animation: rise-in var(--dur-enter) var(--ease-out) both;
 }
 
+/* A column, not a grid: the Mac's WebKit stretches a grid here to the window's height. */
 .confirm[open] {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-8);
 }
 

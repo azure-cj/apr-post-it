@@ -71,6 +71,11 @@ tauri-plugin-single-instance = "=2.5.4"
 tauri-plugin-updater = "=2.14.0"
 tauri-plugin-window-state = "=2.5.0"
 
+# Asking before ⌘Q quits (src/quit.rs). Tauri already brings both versions in.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "=0.6.5"
+objc2-app-kit = { version = "=0.3.2", default-features = false, features = ["std", "NSApplication", "NSResponder"] }
+
 # A smaller installer. Panics still unwind, so a bug in one command fails that
 # command instead of closing the app.
 [profile.release]

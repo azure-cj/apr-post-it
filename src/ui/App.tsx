@@ -303,7 +303,7 @@ export function AppShell({ signInNote }: AppProps) {
   );
 
   // ---- closing the window asks first ------------------------------------------
-  // The close button, Alt+F4 and the taskbar all arrive here, held by the
+  // The close button, Alt+F4, the taskbar and ⌘Q on a Mac all arrive here, held by the
   // platform. One question, which also says when Assign has unsaved changes.
   const { platform } = app;
   const [confirmingClose, setConfirmingClose] = useState(false);
