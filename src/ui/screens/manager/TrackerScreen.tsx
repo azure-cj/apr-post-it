@@ -326,7 +326,7 @@ export function TrackerScreen({
         <TrackerDialog title="Files to fix" wide onClose={() => setOverlay(null)}>
           {toFix === 0 ? (
             <p className="docs__clean">
-              <Icon name="pass" size={18} className="docs__clean-icon" />
+              <Icon name="pass" size={16} className="docs__clean-icon" />
               All documents OK
             </p>
           ) : (
@@ -760,7 +760,7 @@ export function DayPosts({
 /** "Opens outside the app": a box with an arrow leaving it. */
 function OpenLinkGlyph() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="day-posts__open-glyph">
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="day-posts__open-glyph">
       <path d="M14 4h6v6" />
       <path d="M20 4 11 13" />
       <path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" />

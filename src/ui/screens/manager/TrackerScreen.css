@@ -54,12 +54,12 @@
   flex: none;
 }
 
-/* The clock beside it, in the display face (Sora): a touch of room between its
+/* The clock beside it, in the display face (Orbitron): a touch of room between its
    digits and a lighter weight so it reads open. */
 .tracker-clock {
   min-width: 11ch;
   color: var(--text);
-  font-family: var(--display-font);
+  font-family: var(--brand-font);
   font-size: var(--text-name);
   line-height: var(--lh-name);
   font-weight: 500;
@@ -150,7 +150,7 @@
   margin: 0;
   color: var(--text);
   font-family: var(--display-font);
-  font-size: 32px;
+  font-size: 28px;
   line-height: 46px;
   text-shadow: var(--value-glow);
   font-weight: var(--weight-display);
@@ -158,7 +158,7 @@
 
 .tracker-tile__of {
   color: var(--text-muted);
-  font-size: 18px;
+  font-size: 20px;
 }
 
 /* Small, by request (12px: under the usual 14px floor, on purpose), on the same line as before. */

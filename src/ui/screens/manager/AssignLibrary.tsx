@@ -345,7 +345,7 @@ function LibraryRow({ state, added, today, showCategory, full, onAdd }: LibraryR
           </span>
           {meta}
         </span>
-        <Icon name="fail" size={18} className="lib-row__off-icon" />
+        <Icon name="fail" size={16} className="lib-row__off-icon" />
       </li>
     );
   }

@@ -105,7 +105,7 @@ export function KeyOnce({
         ) : null}
       </div>
       <p className="settings__once">
-        <Icon name="warn" size={18} />
+        <Icon name="warn" size={16} />
         You won&rsquo;t see this again. Send it to {firstName(name)} privately.
       </p>
       {warning ? (
