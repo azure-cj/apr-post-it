@@ -186,10 +186,10 @@ export default function KitScreen() {
             </div>
             <div className="kit__row">
               <Button size="small">Add</Button>
-              <Button size="small" variant="quiet" icon={<Icon name="signOut" size={18} />}>
+              <Button size="small" variant="quiet" icon={<Icon name="signOut" size={16} />}>
                 Sign out
               </Button>
-              <Button size="small" icon={<Icon name="search" size={18} />}>
+              <Button size="small" icon={<Icon name="search" size={16} />}>
                 Search again
               </Button>
             </div>

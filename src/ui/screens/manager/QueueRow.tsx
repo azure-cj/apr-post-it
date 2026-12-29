@@ -60,7 +60,7 @@ export const QueueRow = forwardRef<HTMLLIElement, QueueRowProps>(function QueueR
       onPointerDown={onGrab}
     >
       <span className="queue-row__handle" title="Drag to reorder" aria-hidden="true">
-        <ManagerIcon name="grip" size={18} />
+        <ManagerIcon name="grip" size={16} />
       </span>
       <div className="queue-row__body">
         <p className="queue-row__name">
@@ -95,7 +95,7 @@ export const QueueRow = forwardRef<HTMLLIElement, QueueRowProps>(function QueueR
         title="Remove"
         onClick={onRemove}
       >
-        <Icon name="close" size={18} />
+        <Icon name="close" size={20} />
       </button>
     </li>
   );
@@ -135,7 +135,7 @@ export function DoneRow({ entry, link, onOpenLink }: DoneRowProps) {
           title="Open post"
         >
           {/* A link icon in place of the words (by request, 7 Dec). */}
-          <Icon name="link" size={18} />
+          <Icon name="link" size={16} />
         </a>
       ) : null}
     </li>

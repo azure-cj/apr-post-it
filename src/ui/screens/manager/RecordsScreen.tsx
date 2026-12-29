@@ -152,7 +152,7 @@ export function RecordsScreen({
             <Button
               size="small"
               className="records__export"
-              icon={<Icon name="download" size={18} />}
+              icon={<Icon name="download" size={16} />}
               disabled={elapsed === null || waiting}
               onClick={() => onDownloadCsv(recordsCsvName(periodLabel(period), span), recordsCsv(report.interns, queuedBy))}
             >

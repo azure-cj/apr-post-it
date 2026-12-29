@@ -1,8 +1,7 @@
 /*
  * The design system: the company standard shared with Alpha Premier
  * Attendance and the ID maker (warm black, warm white, gold as the only
- * accent, glass panels; Post-It sets its type in Manrope and Sora rather than
- * the standard's Poppins and Orbitron). It replaced the neutral-grey
+ * accent, glass panels, Poppins and Orbitron). It replaced the neutral-grey
  * copy of the checker's system in the UI/UX revamp; DESIGN.md §1 lists where
  * Post-It keeps its own stricter rules (nothing under 14px, sentence case).
  *
@@ -245,24 +244,25 @@
 }
 
 :root {
-  /* ---- type: Manrope for every word, Sora for the product name, page
-     titles and big numbers (chosen 3 Dec 2026 in place of the standard's
-     Poppins + Orbitron; tried on the Tracker first). One step smaller than before, so a screen fits a
-     1366x768 laptop at 150% text; nothing is under 14px. ---- */
-  --body-font: "Manrope", "Segoe UI", system-ui, sans-serif;
-  --heading-font: "Manrope", "Segoe UI Semibold", system-ui, sans-serif;
-  --display-font: "Sora", "Manrope", "Segoe UI", sans-serif;
+  /* ---- type: Poppins for every word and Orbitron for the product name and the
+     clock, as in every APG app (D49). Six sizes: 28 a figure, 20 a page title,
+     16 a heading or a name, 14 text, and 13 and 12 only where a part has no room
+     for 14. ---- */
+  --body-font: "Poppins", "Segoe UI", system-ui, sans-serif;
+  --heading-font: "Poppins", "Segoe UI Semibold", system-ui, sans-serif;
+  --display-font: "Poppins", "Segoe UI Semibold", system-ui, sans-serif;
+  --brand-font: "Orbitron", "Poppins", "Segoe UI", sans-serif;
   --weight-label: 500;
   --weight-heading: 600;
   --weight-display: 600;
 
   --text-caption: 14px;  --lh-caption: 20px;
   --text-meta: 14px;     --lh-meta: 21px;
-  --text-body: 15px;     --lh-body: 23px;
+  --text-body: 14px;     --lh-body: 22px;
   --text-name: 16px;     --lh-name: 22px;
-  --text-title: 18px;    --lh-title: 24px;
-  --text-heading: 22px;  --lh-heading: 28px;
-  --text-verdict: 24px;  --lh-verdict: 30px;
+  --text-title: 16px;    --lh-title: 24px;
+  --text-heading: 20px;  --lh-heading: 28px;
+  --text-verdict: 28px;  --lh-verdict: 34px;
 
   /* Sentence case, no tracked capitals: spaced caps read smaller than they are. */
   --letter-spacing: 0;
@@ -276,11 +276,11 @@
   /* ---- shape: 8 for panels and cards, 6 for controls; switches and tab
      bars are full pills. ---- */
   --radius-sm: 4px;
-  --radius-chip: 6px;
-  --radius-input: 6px;
-  --radius-row: 6px;
-  --radius-verdict: 8px;
-  --radius-card: 8px;
+  --radius-chip: 8px;
+  --radius-input: 8px;
+  --radius-row: 8px;
+  --radius-verdict: 12px;
+  --radius-card: 12px;
   --radius-pill: 999px;
   --border-width: 1px;
 

@@ -1409,7 +1409,7 @@ export function AssignScreen({
                   // Requeue, as on Records → Missed (by request, 7 Dec; was Copy missed to next queue).
                   <Button
                     size="small"
-                    icon={<Icon name="requeue" size={18} />}
+                    icon={<Icon name="requeue" size={16} />}
                     onClick={() => copyMissed(missed)}
                     aria-label={`Requeue ${intern}'s ${plural(missed.length, 'missed listing', 'missed listings')}`}
                   >
@@ -1497,7 +1497,7 @@ export function AssignScreen({
               <Button
                 variant="quiet"
                 size="small"
-                icon={<ManagerIcon name="chevronLeft" size={18} />}
+                icon={<ManagerIcon name="chevronLeft" size={16} />}
                 onClick={() => setMode('library')}
               >
                 Back to listings
@@ -1564,7 +1564,7 @@ export function AssignScreen({
                 </span>
               ) : !dirty && !loading && entries.length > 0 ? (
                 <span className="assign-queue__saved" title="Saved">
-                  <Icon name="check" size={18} />
+                  <Icon name="check" size={16} />
                   <span className="visually-hidden">, saved</span>
                 </span>
               ) : null}

@@ -125,8 +125,8 @@
 .vo__pic:hover { border-color: var(--gold-edge); }
 .vo__pic--used { border-color: var(--gold); }
 .vo__tags { position: absolute; left: 2px; top: 2px; display: flex; gap: 2px; }
-.vo__tags i { font-style: normal; font-size: 9px; font-weight: 700; padding: 0 3px; border-radius: var(--radius-sm); background: var(--gold); color: var(--on-gold); }
-.vo__up { position: absolute; left: 2px; bottom: 2px; font-size: 9px; padding: 0 3px; border-radius: var(--radius-sm); background: rgba(0, 0, 0, 0.75); color: #fff; }
+.vo__tags i { font-style: normal; font-size: 12px; font-weight: 700; padding: 0 3px; border-radius: var(--radius-sm); background: var(--gold); color: var(--on-gold); }
+.vo__up { position: absolute; left: 2px; bottom: 2px; font-size: 12px; padding: 0 3px; border-radius: var(--radius-sm); background: rgba(0, 0, 0, 0.75); color: #fff; }
 .vo__rm {
   position: absolute; right: 2px; top: 2px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%;
   background: rgba(0, 0, 0, 0.8); color: #fff; font-size: 13px; line-height: 20px; cursor: pointer;
@@ -145,7 +145,7 @@
 .vo__strip figure:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .vo__strip .frame { overflow: hidden; border-radius: var(--radius-sm); background: #000; }
 .vo__strip .frame > .art { transform-origin: 0 0; pointer-events: none; }
-.vo__strip figcaption { margin-top: var(--space-2); max-width: 104px; overflow: hidden; color: var(--text-muted); font-size: 11px; line-height: 14px; text-align: center; white-space: nowrap; text-overflow: ellipsis; }
+.vo__strip figcaption { margin-top: var(--space-2); max-width: 104px; overflow: hidden; color: var(--text-muted); font-size: 12px; line-height: 14px; text-align: center; white-space: nowrap; text-overflow: ellipsis; }
 .vo__strip figure[aria-pressed='true'] figcaption { color: var(--gold); }
 
 .vo__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); flex: none; }

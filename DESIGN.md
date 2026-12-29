@@ -20,8 +20,7 @@ reference of every component and variant is at `#/kit` in development.
    colour tokens only.
 3. **Glass panels.** A panel is a dark gradient brighter at the top, a gold edge brightest
    on top, a deep soft shadow and a faint gold glow (§6).
-4. **Manrope** for all text, **Sora** for the product name, page titles, the clock and big
-   numbers. Both are bundled (OFL), never loaded from the web.
+4. **Poppins** for all text, **Orbitron** for the product name and the clock only (D49). Both are bundled (OFL), never loaded from the web.
 5. **Nothing under 14px.** Sentence case, no spaced capitals, tabular figures for counts.
 6. **One easing curve; only opacity and transform animate.** Every duration drops to 0
    when Windows' "Animation effects" is off.
@@ -86,18 +85,19 @@ App.
 
 ## 3. Type
 
-Manrope (`--body-font`, `--heading-font`) and Sora (`--display-font`). Weights: 500 label,
+Poppins (`--body-font`, `--heading-font`, `--display-font`), and Orbitron (`--brand-font`) for the
+product name and the clock. The sizes are the six every APG app uses: 28, 20, 16, 14, 13 and 12. Weights: 500 label,
 600 heading and display.
 
 | Token | Size / line | Use |
 |---|---|---|
 | `--text-caption` | 14 / 20 | Captions, metadata, badges. **The floor** |
 | `--text-meta` | 14 / 21 | Field labels, nav, secondary lines |
-| `--text-body` | 15 / 23 | Body text, inputs, buttons |
+| `--text-body` | 14 / 22 | Body text, inputs, buttons |
 | `--text-name` | 16 / 22 | A listing's or person's name in a list |
-| `--text-title` | 18 / 24 | Card and section titles |
-| `--text-heading` | 22 / 28 | The screen's one `h1` (Sora) |
-| `--text-verdict` | 24 / 30 | Big numbers and verdicts (Sora) |
+| `--text-title` | 16 / 24 | Card and section titles |
+| `--text-heading` | 20 / 28 | The screen's one `h1` |
+| `--text-verdict` | 28 / 34 | Big numbers and verdicts |
 
 ## 4. Space
 
@@ -106,9 +106,10 @@ A 2px base: `--space-1` 2 · `-2` 4 · `-3` 6 · `-4` 8 · `-5` 10 · `-6` 12 ·
 
 ## 5. Shape
 
-Panels and cards 8px (`--radius-card`); controls, rows and chips 6px (`--radius-input`,
+Panels and cards 12px (`--radius-card`); controls, rows and chips 8px (`--radius-input`,
 `--radius-row`, `--radius-chip`); switches, tab bars and the poster dots bar are full pills
-(`--radius-pill`). Controls are 38px tall (`--control-h`), 32–36px when small.
+(`--radius-pill`). What sits inside a control is 4px (`--radius-sm`). The same as Keystone (D48).
+Controls are 38px tall (`--control-h`), 32–36px when small.
 
 ## 6. Depth
 
@@ -155,7 +156,7 @@ is 0 and the spinner breathes instead of turning.
   rail with tooltips.
 - **The title bar** runs across the content column: back / forward / refresh, the zoom
   control, and the window buttons (Close turns coral on hover and asks first).
-- **Page headers**: the title (Sora) with the page's own controls on the right, closed by
+- **Page headers**: the title with the page's own controls on the right, closed by
   the gold hairline. No description lines on admin screens unless they say something the
   screen doesn't.
 - **Marketing** (hub, Property showcase, Hiring, Company): cards carry no visible titles
@@ -194,7 +195,7 @@ callbacks come in as props.
 | Component | Variants and props | The rule it carries |
 |---|---|---|
 | **Button** | `primary`, `ghost` (default), `quiet`, `link`; `regular`, `small`; `busy`, `disabled`, `icon`, `nudge` | One `primary` per screen. `busy` keeps focus and width and shows a spinner. A disabled primary drops its gold |
-| **Icon** | line icons on a 24px grid, 1.75 stroke, `currentColor`, including `copy`, `edit`, `undo`, `download`, `link`, `requeue` | Always decorative: the words beside it name the thing |
+| **Icon** | line icons on a 24px grid, 1.75 stroke, 16px beside words and 20px alone, `currentColor`, including `copy`, `edit`, `undo`, `download`, `link`, `requeue` | Always decorative: the words beside it name the thing |
 | **Card** | `title`, `actions`, `padding` regular / tight | The glass panel (§6) |
 | **TextInput**, **SearchBox** | `label`, `hint`, `error`, `end` | Label always present; edge `--pick-edge` |
 | **Dropdowns** (`select.field__input`) | | No border: a soft fill that turns gold-tinted on hover, a thin chevron, and an open list styled with `appearance: base-select` (soft shadow, the chosen option gold) |

@@ -62,7 +62,7 @@ export const SearchBox = forwardRef<HTMLInputElement, SearchBoxProps>(function S
       />
       {value !== '' ? (
         <button type="button" className="searchbox__clear" aria-label={clearLabel} onClick={clear}>
-          <Icon name="close" size={18} />
+          <Icon name="close" size={20} />
         </button>
       ) : null}
     </div>

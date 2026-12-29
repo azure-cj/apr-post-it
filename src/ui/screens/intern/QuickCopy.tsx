@@ -169,7 +169,7 @@ export function QuickCopy({ property, from }: { readonly property: Property; rea
           ) : state.kind !== 'copied' ? (
             <>
               <p className={state.kind === 'failed' ? 'quick__line quick__line--bad' : 'quick__line quick__line--warn'}>
-                <Icon name={state.kind === 'failed' ? 'fail' : 'warn'} size={18} />
+                <Icon name={state.kind === 'failed' ? 'fail' : 'warn'} size={16} />
                 <span>{state.text}</span>
               </p>
               <div className="quick__foot">
@@ -187,7 +187,7 @@ export function QuickCopy({ property, from }: { readonly property: Property; rea
             <>
               <div className="quick__head">
                 <p className="quick__line quick__line--ok">
-                  <Icon name="check" size={18} />
+                  <Icon name="check" size={16} />
                   <span>Text copied. Paste it into Facebook.</span>
                 </p>
                 <button type="button" className="quick__close" aria-label="Close" onClick={() => close()}>

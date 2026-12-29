@@ -421,7 +421,7 @@ p.fill__list {
   background: transparent;
   color: var(--text-label);
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1;
   cursor: pointer;
   transition: border-color var(--dur-fast, 120ms) ease, color var(--dur-fast, 120ms) ease;
