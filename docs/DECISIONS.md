@@ -701,8 +701,8 @@ Post-It or turned off there any more.
 | Keystone role | List-It's claim | In Post-It |
 |---|---|---|
 | CEO | owner | Admin |
-| Staff, HR Intern, IT Intern | admin | Admin |
-| Accounting Intern, Marketing Intern | agent | Agent |
+| Staff, IT, HR, Marketing, HR Intern | admin | Admin |
+| Intern (before Dec 28, 2026: Accounting Intern, Marketing Intern) | agent | Agent |
 | Any other, or not a member | none | Not let in |
 
 The table is List-It's. Post-It sees only the claim, so it can't tell an HR intern from staff.
@@ -714,7 +714,7 @@ The table is List-It's. Post-It sees only the claim, so it can't tell an HR inte
   Uninstall key `APG Post-It` with `apg-post-it.exe`, on a Mac by `com.alphapremier.apgpostit`, and
   the releases are public. The shortcut itself is a connector in Keystone's repo, as List-It's is
   (its ADR 0077). Keystone's owner added it on Dec 28, 2026 (Deign86/apg-keystone#167, its ADR
-  0091), which does what our #163 did. Each app signs in by itself, with the same account.
+  0091), which does what our #163 did; people have it since Keystone 0.87.0 (Dec 29). Each app signs in by itself, with the same account.
 - **Code.gs takes both** (`CONFIG.FIREBASE_PROJECTS`, server `2026-12-26.1`), so it can be deployed
   before the app is out, and copies not yet updated keep working. A sign-in goes only to its own
   project's `listPeople`, and each project's names are kept apart.
@@ -727,14 +727,13 @@ To move everyone, in this order:
 
 1. Deploy Post-It's functions to Keystone's project (firebase/README.md). List-It's owner agreed
    (told Dec 27, 2026) to the database `list-it` and to one set of Claude limits for both apps.
-   Deployed Dec 27, 2026. Still to see: new words from Claude in Marketing, with no notice that
-   Claude couldn't write them (the app then uses its own list). Reword can't show it: the app has
-   had none since 1.1.10. The functions run as the project's default compute account, not
-   List-It's own, and may need to be given that database.
+   Deployed Dec 27, 2026. Working: on Dec 29 Caption in Marketing wrote new words in the trial app
+   (the user), so the project's default compute account, which the functions run as, needed nothing
+   more. Reword can't show it: the app has had none since 1.1.10.
 2. The CEO makes each person's Keystone account, with a role: Settings › User Accounts › Make
    account. The Role list starts at Staff, which is an Admin here, so pick the role each time.
    - First, as List-It's owner asked: the 3 marketing people, as Marketing Intern, so agents in
-     both apps. Not done: on Dec 28 the trial app's Team list had 11 active people, all admins, and
+     both apps. Since Dec 28 that role is Intern in Keystone's list (D50); Marketing is an Admin. Not done: on Dec 28 the trial app's Team list had 11 active people, all admins, and
      all 15 agents inactive, Aron among them. The other agents come later. A wrong role is changed
      with Change role…, not a new account.
    - An inactive person there is List-It's old record, with no Keystone account. A new account comes
@@ -764,8 +763,8 @@ To move everyone, in this order:
 Finish before Feb 2, 2027: List-It's handoff says `apr-listing-live` is on a free trial until then.
 
 Tried Dec 27, 2026: a build with the release's own security rules, signed in with a real Keystone
-account, showed the admin screens, the listings and the team (the user). New words in Marketing
-are still to be confirmed.
+account, showed the admin screens, the listings and the team (the user). New words in Marketing:
+Dec 29 (the user).
 
 To try it again, with a Keystone account: `VITE_FIREBASE=live
 VITE_ACCOUNTS=keystone npm run tauri dev`.
@@ -782,10 +781,9 @@ to list all interns there: IT, HR, Marketing and Accounting. The CEO and staff a
   (`2026-12-28.2`) sends `intern: true` with anyone whose role ends in `-intern`, and the app's
   `assignable` counts them with the agents. The old accounts carry no such role, so nothing changes
   for them.
-- **Keystone's new roles** (Deign86/apg-keystone#170 and List-It's #80, both open on Dec 28): CEO, IT,
-  HR, Marketing and Intern. `intern` is an agent in List-It, so listed. HR and Marketing are
+- **Keystone's new roles** (Deign86/apg-keystone#170, in its 0.87.0; List-It's #80, deployed Dec 28):
+  CEO, IT, HR, Marketing, Intern and HR Intern. `intern` is an agent in List-It, so listed. HR and Marketing are
   employees, so admins, and not listed: a marketing intern gets Intern, not Marketing. IT keeps
-  `it-intern`, so an IT employee is listed too. Nobody may be given a new role before List-It's #80
-  is deployed, or List-It turns them off; `marketing-intern` keeps working before and after.
+  `it-intern`, so an IT employee is listed too. Someone who has `marketing-intern` keeps working.
 - **Elsewhere as before:** the Tracker's daily goals and the Agents page's full list are the agents'
   alone; an admin is on the Agents page in a week they have a queue.
