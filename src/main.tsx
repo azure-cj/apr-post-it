@@ -13,14 +13,21 @@ import { applySavedTheme } from './ui/state/theme';
  * no sample data. Each is loaded only where it is used, so the browser never
  * loads Tauri's modules.
  *
+ * The website (`npm run build:web`, which sets VITE_WEB in .env.web) has a
+ * platform of its own, platform/web.ts.
+ *
  * The browser platform is development only: `import.meta.env.DEV` is false in
- * a production build, so the branch is left out of it entirely. A production
- * build opened in a browser says where to open it instead.
+ * a production build, so the branch is left out of it entirely. The desktop
+ * app's build opened in a browser says where to open it instead.
  */
 async function choosePlatform(): Promise<Platform | null> {
   if ('__TAURI_INTERNALS__' in window) {
     const { createTauriPlatform } = await import('./platform/tauri');
     return createTauriPlatform();
+  }
+  if (import.meta.env.VITE_WEB === '1') {
+    const { createWebPlatform } = await import('./platform/web');
+    return createWebPlatform({ accounts: import.meta.env.VITE_FIREBASE !== 'off' });
   }
   if (import.meta.env.DEV) {
     const { createBrowserPlatform } = await import('./platform/browser');

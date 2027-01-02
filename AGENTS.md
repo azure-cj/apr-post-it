@@ -30,6 +30,8 @@ is particular to this repo:
   `npx @e2e-dev/web install chromium`. After a failure, read `.e2e/results/<test>/trace.md` before changing anything.
 - Exact locators by role and label, and assertions on what a person sees. No `agent.*` steps (there is no model key),
   no sleeps, no skips.
-- They sign in with a key. Signing in with an account, and what only the desktop does (saving and copying photos, the
-  window, updates), are covered by `src/ui/AccountSignIn.test.tsx`, `src/platform/tauri.test.ts` and the Mac workflow.
+- The app under test is the website's (`VITE_WEB`, `src/platform/web.ts`), with the real `api/photo.ts` on a made-up
+  Drive. `e2e/web.e2e.ts` is what only the website does: saving and copying photos, flyers and the CSV.
+- They sign in with a key. Signing in with an account, and what only the desktop does (its own way of saving and copying
+  photos, the window, updates), are covered by `src/ui/AccountSignIn.test.tsx`, `src/platform/tauri.test.ts` and the Mac workflow.
 - A new screen or flow gets a test, and a bug fix gets the test that would have caught it.

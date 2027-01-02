@@ -304,7 +304,11 @@ export function VirtualOfficeScreen() {
       notify(
         <>
           {fileName()} saved.{' '}
-          <Button variant="link" onClick={() => void app.platform.open(folder)}>Open the folder</Button>
+          {folder ? (
+            <Button variant="link" onClick={() => void app.platform.open(folder)}>
+              Open the folder
+            </Button>
+          ) : null}
         </>,
       );
     } catch (err) {

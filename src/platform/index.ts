@@ -1,8 +1,9 @@
 /**
  * The only way from the screens and the rules to the OS.
  *
- * Three versions: Tauri's (tauri.ts), the desktop app; a plain browser's
- * (browser.ts), for development against the real web app; and a fake
+ * Four versions: Tauri's (tauri.ts), the desktop app; the website's (web.ts);
+ * a plain browser's (browser.ts), for development against the real web app;
+ * and a fake
  * (fake.ts), which is how the screens are tested — no Windows, no WebView,
  * no Rust.
  */
@@ -73,7 +74,8 @@ export interface Platform {
    * Save PNGs the page made into Downloads\APG Post-It\<property>, the folder
    * savePhotos uses. Each is named after its `name` (made safe as a photo's
    * is, always .png) and replaces a file of that name: a flyer made again is
-   * the newest flyer, not a copy. Returns the folder. One that isn't a PNG,
+   * the newest flyer, not a copy. Returns the folder, or '' on the website,
+   * where files go to the browser's Downloads and no folder opens. One that isn't a PNG,
    * or two that would get the same name, and none are saved.
    */
   saveImages(property: string, images: readonly { name: string; png: Uint8Array }[]): Promise<string>;
@@ -81,7 +83,8 @@ export interface Platform {
   /**
    * Save Records' numbers as `<name>.csv` in Downloads\APG Post-It\Records,
    * replacing a file of that name (the same period saved again is the newest).
-   * `name` is made safe as a photo's is. Returns the file's full path. Through
+   * `name` is made safe as a photo's is. Returns the file's full path, or '' on
+   * the website, as saveImages does. Through
    * Rust, because the WebView saves one download and quietly refuses the next.
    */
   saveRecords(name: string, csv: string): Promise<string>;
@@ -131,7 +134,7 @@ export interface Platform {
    */
   notify(title: string, body: string): Promise<void>;
 
-  /** True on a machine where saving photos and Explorer work. */
+  /** True where photos and images can be copied and saved: the desktop app and the website. */
   readonly hasFileSystem: boolean;
 
   // ---- the window ---------------------------------------------------------

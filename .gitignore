@@ -5,3 +5,5 @@ src-tauri/target/
 .cache/
 *.log
 .e2e/
+dist-web/
+.vercel/

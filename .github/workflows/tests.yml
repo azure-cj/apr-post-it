@@ -28,6 +28,7 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm run typecheck:e2e
       - run: npm test
+      - run: npm run build:web
       - run: npx @e2e-dev/web install chromium --with-deps
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
