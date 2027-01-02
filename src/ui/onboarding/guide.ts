@@ -138,7 +138,7 @@ export const GUIDE: readonly GuideTopic[] = [
     steps: [
       'On the listing, click the photos you want under Photos.',
       'Press Copy (Alt+P) and paste with Ctrl+V; press it again for the next. Save keeps them all in a folder.',
-      'They go to Downloads\\APG Post-It, in a folder named after the listing. Open folder shows them.',
+      'They go to Downloads\\APG Post-It, in a folder named after the listing. Open folder shows them. In a browser, they go to Downloads, with the listing first in each name.',
       'Copy on a photo copies just that one, to paste straight into Facebook.',
     ],
   },
@@ -463,13 +463,13 @@ export const WALKS: Readonly<Record<string, readonly TourStep[]>> = {
   flyer: [
     { route: L, target: 'listing-flyer', title: 'Press Make a flyer', body: 'Or press Alt+F. Pick a look: Framed, Big photo or Light.', optional: true },
     { target: 'listing-flyer', title: 'Choose and make it', body: 'Click photos to add them. Select the facts to show. Copy image pastes a page; Save keeps every page.', optional: true },
-    { title: 'Where to find it', body: 'Make a flyer shows on a listing with photos, once Copy is ready, in the desktop app.' },
+    { title: 'Where to find it', body: 'Make a flyer shows on a listing with photos, once Copy is ready.' },
   ],
   poster: [
     { route: L, target: 'listing-flyer', title: 'Press Make a flyer', body: 'Then pick the Poster look: a big headline over one photo, with your contacts.', optional: true },
     { target: 'listing-flyer', title: 'Size, price, photo', body: 'Choose Feed, Square or Story. Select Price badge if you like. Click a photo to use it.', optional: true },
     { target: 'listing-flyer', title: 'Post it first', body: 'Press Save the poster: it goes first in the photos folder. Post it first, then the photos.', optional: true },
-    { title: 'Where to find it', body: 'Make a flyer shows on a listing with photos, once Copy is ready, in the desktop app.' },
+    { title: 'Where to find it', body: 'Make a flyer shows on a listing with photos, once Copy is ready.' },
   ],
   queue: [
     { route: '/queue', target: 'queue-head', title: 'Your queue', body: "Your listings, in your admin's order, with their due date. What isn't posted by then goes to someone else." },

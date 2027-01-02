@@ -3,8 +3,8 @@ import { web } from '@e2e-dev/web';
 
 // End-to-end tests of the app's screens in Chromium (npm run test:e2e), on the real server code (server/*.gs) with
 // made-up spreadsheets, people and listings. e2e/support/start.mjs starts both; nothing reaches the live web app,
-// Google Sheets, Drive or Firebase. What only the desktop has (saving and copying photos, the window, updates) is not
-// covered here: src/platform/tauri.test.ts and the Mac workflow are.
+// Google Sheets, Drive or Firebase. What only the desktop has (its own way of saving and copying photos, the window, updates)
+// is not covered here: src/platform/tauri.test.ts and the Mac workflow are.
 //
 // No model is configured, so tests use exact locators and assertions only.
 //

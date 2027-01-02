@@ -721,3 +721,20 @@ Keystone's function is deployed first, then Post-It's. Post-It's functions deplo
 keep working on the hub's key, so that secret is removed only once Reword works on the new one.
 When Keystone's server is down, or its key is removed or out of credit, Reword and new words
 say so, and the original can still be posted.
+
+### D51. Post-It is a website too (Jan 2, 2027)
+
+Post-It also runs in an ordinary browser, for a computer that doesn't have it installed. It is the
+same screens, server, accounts and roles: a second build (`npm run build:web`), not a second app.
+Only the platform differs (`src/platform/web.ts`), so a change to a screen reaches both.
+
+A page may not read Drive's photos, which copying, saving and flyers need, so the site has one
+small function of its own, `/api/photo`. It keeps D1 and D13: it holds no key and signs in to
+nothing, so it reaches only photos already shared by link, and it follows Drive alone and passes
+on only a photo's bytes. The owner's details are still cut off by the server before any reply.
+
+The website signs in by account only. A key would have to be kept where the page's scripts can
+read it, which is why the desktop app keeps it in the computer's own store.
+
+Files go to Downloads with the listing's name in front, since a page can't make a folder.
+Considered: one zip for each listing. Facebook's upload box doesn't take a zip.

@@ -1300,10 +1300,12 @@ function RecordsRoute() {
             const folder = path.slice(0, Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/')));
             notify(
               <>
-                Saved {fileName} in Downloads\APG Post-It\Records.{' '}
-                <Button variant="link" onClick={() => void platform.open(folder)}>
-                  Open folder
-                </Button>
+                Saved {fileName} in {folder ? 'Downloads\\APG Post-It\\Records' : 'Downloads'}.{' '}
+                {folder ? (
+                  <Button variant="link" onClick={() => void platform.open(folder)}>
+                    Open folder
+                  </Button>
+                ) : null}
               </>,
               'ok',
             );

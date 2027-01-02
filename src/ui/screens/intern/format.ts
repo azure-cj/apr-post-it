@@ -75,10 +75,10 @@ export function folderLine(p: Pick<Property, 'category' | 'subCategory' | 'listi
     .join(' · ');
 }
 
-/** The folder a saved file is in: "C:\…\APG Post-It\Verdant Hills\photo 1.jpg" → "C:\…\APG Post-It\Verdant Hills". */
+/** The folder a saved file is in: "C:\…\APG Post-It\Verdant Hills\photo 1.jpg" → "C:\…\APG Post-It\Verdant Hills". '' for a name alone, which the website gives. */
 export function folderOf(path: string): string {
   const cut = Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/'));
-  return cut > 0 ? path.slice(0, cut) : path;
+  return cut > 0 ? path.slice(0, cut) : '';
 }
 
 /** The last part of a path, for saying where something went: "Downloads\APG Post-It\Verdant Hills". */

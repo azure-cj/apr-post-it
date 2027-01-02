@@ -251,8 +251,10 @@ function FlyerMaker(props: MakerProps) {
       );
       setStatus({
         tone: 'ok',
-        text: poster ? 'Poster saved first in the photos folder. Post it first, then the photos.' : pngs.length > 1 ? `${pngs.length} pages saved with the photos.` : 'Flyer saved with the photos.',
-        folder,
+        text: !folder
+          ? `${poster ? 'Poster' : pngs.length > 1 ? `${pngs.length} pages` : 'Flyer'} saved to Downloads.`
+          : poster ? 'Poster saved first in the photos folder. Post it first, then the photos.' : pngs.length > 1 ? `${pngs.length} pages saved with the photos.` : 'Flyer saved with the photos.',
+        ...(folder ? { folder } : {}),
       });
     } catch (err) {
       setStatus({ tone: 'fail', text: sentenceOf(err) });

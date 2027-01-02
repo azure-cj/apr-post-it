@@ -359,9 +359,11 @@ export function Posters({
       notify(
         <>
           {name} saved.{' '}
-          <Button variant="link" onClick={() => void app.platform.open(where)}>
-            Open the folder
-          </Button>
+          {where ? (
+            <Button variant="link" onClick={() => void app.platform.open(where)}>
+              Open the folder
+            </Button>
+          ) : null}
         </>,
       );
     } catch (err) {
