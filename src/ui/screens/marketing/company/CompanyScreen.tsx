@@ -1,7 +1,7 @@
 /**
  * Marketing › Company: posts about Alpha Premier Realty itself. Pick a post
  * and one of its three captions, copy it, then a poster. Make it new swaps any
- * part: Claude writes a new quote or caption (on the hub's key and within its
+ * part: Claude writes a new quote or caption (through Keystone and within the hub's
  * limits), and when it can't, one comes from the written list instead. Anyone
  * may make a post new, kept on this PC; only an admin edits a post by hand.
  */

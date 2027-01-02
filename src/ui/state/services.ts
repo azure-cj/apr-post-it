@@ -139,7 +139,7 @@ export interface Services {
   readonly prefetch: Prefetcher;
   /**
    * A new quote for a Company post, written by Claude through Post-It's
-   * `marketingWords` function, on the hub's key and within its limits. `avoid`
+   * `marketingWords` function, through Keystone and within the hub's limits. `avoid`
    * is the headlines already in use; `about`, a kind of property to showcase
    * instead of the company. Rejects with a sentence.
    */

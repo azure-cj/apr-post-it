@@ -1,11 +1,11 @@
 import "./setup.js";
 import { logger } from "firebase-functions";
 import { HttpsError, onCall, type CallableRequest } from "firebase-functions/https";
-import { askClaude, caller, CLAUDE_API_KEY, record, replyText, withinLimits, type Words } from "./claude.js";
+import { askClaude, caller, record, replyText, withinLimits, type Words } from "./claude.js";
 import { MAX_TEXT, postMessage, rewordOf, SYSTEM } from "./prompt.js";
 
-// Rewording a post (AID-129): Post-It's first use of Claude. It uses the Listing Hub's key and counts against the hub's
-// limits: config/claude says whether Claude is on and how much a person and the month may spend, and each call is
+// Rewording a post (AID-129): Post-It's first use of Claude. It's asked through Keystone's server (D53) and counts against the
+// hub's limits: config/claude says whether Claude is on and how much a person and the month may spend, and each call is
 // added to claudeUsage under the job "paraphrase", next to the hub's own jobs.
 
 const JOB = "paraphrase";
@@ -21,7 +21,7 @@ const WORDS: Words = {
 
 // invoker "public": Cloud Run lets the call in, and caller() then holds it to a signed-in agent or admin. Without
 // it, Cloud Run turns the app away before this code runs, with no CORS headers, and the app sees "internal [0]".
-export const paraphrase = onCall({ secrets: [CLAUDE_API_KEY], timeoutSeconds: 120, invoker: "public" }, async (request) => {
+export const paraphrase = onCall({ timeoutSeconds: 120, invoker: "public" }, async (request) => {
   const who = await caller(request, WORDS);
   const text = textOf(request);
 
