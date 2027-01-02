@@ -55,3 +55,21 @@ test("an admin's records are saved as a spreadsheet", async ({ app, screen, brow
   expect(await readFile(file.absolutePath, 'utf8')).toContain('Jan Dela Cruz');
   await expect(screen.getByText(/in Downloads\./)).toBeVisible();
 });
+
+test('an open page is told of a new version, and loads it', async ({ app, screen, browser }) => {
+  let build = 'dev';
+  await browser.route('**/version.json', (route) => route.fulfill({ json: { version: '9.9.9', build } }));
+  await signIn({ app, screen }, JAN);
+  await screen.getByRole('button', /^Check for updates/).tap();
+  await expect(screen.getByText(/^You're on the latest version/)).toBeVisible();
+
+  build = 'abc1234';
+  await screen.getByRole('button', /^Check for updates/).tap();
+  await expect(screen.getByText('Version 9.9.9 is ready')).toBeVisible();
+
+  build = 'dev';
+  await browser.evaluate("document.documentElement.dataset.before = 'yes'");
+  await screen.getByRole('button', 'Restart and update').tap();
+  await expect.poll(() => browser.evaluate("document.documentElement.dataset.before ?? 'loaded again'")).toBe('loaded again');
+  await expect(screen.getByText('Version 9.9.9 is ready')).toHaveCount(0);
+});

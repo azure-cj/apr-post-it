@@ -14,3 +14,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** Which build of the website this is, put in by vite.config.ts. */
+declare const __BUILD__: string;

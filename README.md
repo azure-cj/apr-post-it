@@ -50,13 +50,16 @@ The same app in a browser, with the same accounts, server and roles: `npm run bu
 
 1. At <https://vercel.com>, **Add New… → Project** and import this repository. Vercel reads the rest from
    `vercel.json`; there are no environment variables and no secrets. Each merge to `main` then publishes it.
+   Under **Settings → Build and Deployment → Deployment Checks → Add Checks → GitHub**, pick `test`, so a merge goes
+   live only once its tests have passed.
 2. In the Firebase console, in the project `src/platform/firebase.ts` names: **Authentication → Settings →
    Authorized domains → Add domain**, with the site's address. If the web API key is limited to some websites
    (Google Cloud console → APIs & Services → Credentials), add the address there too.
 
 What differs from the desktop app: saved photos, flyers and CSVs go to the browser's Downloads, named after the
 listing, with no folder to open; photos come from Drive through the site's own `/api/photo` (`api/photo.ts`);
-sign-in is by account only; and a new version is there on the next reload. Made for a computer's browser. It
+sign-in is by account only; and a page left open finds a newly published version by `version.json`, and **Restart and
+update** loads it. Made for a computer's browser. It
 opens on a phone too, where Settings → Team and Records scroll sideways.
 
 ## The download page

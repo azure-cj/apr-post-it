@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
+import { version } from './package.json';
 
 /**
  * Links Apps Script files into the app as ES modules, so logic that must agree
@@ -25,10 +26,30 @@ function linkAppsScript(): Plugin {
   };
 }
 
+/**
+ * The website's builds by name: the commit, as Vercel or GitHub says it, or else the time. The page has its own
+ * (__BUILD__), and version.json beside it says the one that is published (src/platform/web.ts checkUpdate).
+ */
+function nameBuild(): Plugin {
+  const commit = process.env['VERCEL_GIT_COMMIT_SHA'] || process.env['GITHUB_SHA'];
+  const build = commit ? commit.slice(0, 7) : Date.now().toString(36);
+  let website = false;
+  return {
+    name: 'name-build',
+    config: (_, { command }) => ({ define: { __BUILD__: JSON.stringify(command === 'build' ? build : 'dev') } }),
+    configResolved(config) {
+      website = Boolean(config.env['VITE_WEB']);
+    },
+    generateBundle() {
+      if (website) this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version, build }) });
+    },
+  };
+}
+
 // Tauri serves the built files. `npm run dev` runs the app in a browser against
 // the real web app (src/platform/browser.ts); the tests use the fake platform.
 export default defineConfig({
-  plugins: [linkAppsScript(), react()],
+  plugins: [linkAppsScript(), react(), nameBuild()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

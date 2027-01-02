@@ -738,3 +738,7 @@ read it, which is why the desktop app keeps it in the computer's own store.
 
 Files go to Downloads with the listing's name in front, since a page can't make a folder.
 Considered: one zip for each listing. Facebook's upload box doesn't take a zip.
+
+Each merge to `main` publishes the site once its tests have passed, as Keystone's does. A page left
+open offers the new build in the same banner as a desktop update, and asks about unsaved changes
+first. Nobody is made to reload.

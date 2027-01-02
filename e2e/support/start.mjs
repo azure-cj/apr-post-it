@@ -3,6 +3,7 @@
 //   /        the app's own screens as the website has them (VITE_WEB), from Vite's dev server
 //   /exec    the real server code, server/*.gs, on the made-up spreadsheets of src/server-tests/world.ts
 //   /api/photo  the website's real photo relay, api/photo.ts, on a made-up Drive
+//   /version.json  the published build's name, which is this page's own. A test can answer with another
 //   /reset   POST: throws the spreadsheets away and starts again. Every test begins with it (support/post-it.ts)
 //
 // VITE_SCRIPT_URL is set to this /exec, which wins over the live link in src/config.ts and over a .env.local, so the
@@ -57,6 +58,8 @@ http.on('request', async (request, response) => {
     } else if (request.method === 'POST' && request.url === '/exec') {
       const reply = world.project.postText(JSON.parse(await bodyOf(request)));
       response.writeHead(200, { 'content-type': 'application/json' }).end(reply);
+    } else if (request.url === '/version.json') {
+      response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ version: '0.0.0', build: 'dev' }));
     } else if (request.url.startsWith('/api/photo?')) {
       const reply = await relayPhoto(new Request(`http://${host}:${port}${request.url}`, { headers: request.headers }), drive);
       response.writeHead(reply.status, Object.fromEntries(reply.headers)).end(Buffer.from(await reply.arrayBuffer()));

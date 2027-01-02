@@ -3,6 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { UserFacingError } from '../core/types';
 import tauri from '../../src-tauri/tauri.conf.json';
+import { version } from '../../package.json';
 import vercel from '../../vercel.json';
 import { createWebPlatform, fileName, photoAddress } from './web';
 
@@ -27,6 +28,20 @@ describe('a photo on the website', () => {
     const saving = platform.savePhotos('Lot 9', [{ name: 'photo 1', url: 'https://drive.google.com/uc?export=download&id=1' }], (p) => steps.push(p.step));
     await expect(saving).rejects.toThrow(new UserFacingError('Could not read photo 1. It may have been moved in Drive, or not be shared.'));
     expect(steps).toEqual(['failed']);
+  });
+});
+
+describe('a new version of the website', () => {
+  const published = (answer: Response) => createWebPlatform({ accounts: false, fetch: vi.fn(async () => answer) as typeof fetch }).checkUpdate();
+
+  it('is offered when another build is published, by its version or its commit', async () => {
+    expect(await published(Response.json({ version, build: __BUILD__ }))).toBeNull();
+    expect(await published(Response.json({ version, build: 'abc1234' }))).toMatchObject({ version: `${version} (abc1234)` });
+    expect(await published(Response.json({ version: '99.0.0', build: 'abc1234' }))).toMatchObject({ version: '99.0.0' });
+  });
+
+  it('is not guessed at when the website does not answer', async () => {
+    await expect(published(new Response('', { status: 503 }))).rejects.toThrow('503');
   });
 });
 

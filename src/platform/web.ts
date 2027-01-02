@@ -10,6 +10,7 @@
  */
 
 import { UserFacingError } from '../core/types';
+import { version } from '../../package.json';
 import { createBrowserPlatform, type BrowserPlatformOptions } from './browser';
 import type { FirebaseAccess } from './firebase';
 import type { Platform, SavedPhoto } from './index';
@@ -17,6 +18,11 @@ import type { Platform, SavedPhoto } from './index';
 /** As src-tauri/src/copy_photo.rs MAX_SIDE and images.rs: the longest side of a copied photo, and of one drawn on a flyer. */
 const COPY_SIDE = 2048;
 const DRAW_SIDE = 2000;
+
+/** Which build of the website this is (vite.config.ts). */
+const BUILD: string = typeof __BUILD__ === 'string' ? __BUILD__ : 'dev';
+/** How long the page has to go once it is asked to load again. */
+const RELOAD_MS = 10_000;
 
 export interface WebPlatformOptions extends Omit<BrowserPlatformOptions, 'firebase'> {
   /** Sign in with an account. False only in the end-to-end tests, which sign in with a key and reach no Firebase. */
@@ -81,6 +87,24 @@ export function createWebPlatform({ accounts, ...options }: WebPlatformOptions):
     async saveRecords(name, csv) {
       download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `${clean(name.replace(/\.csv$/, '')) || 'Records'}.csv`);
       return '';
+    },
+
+    // Each merge publishes the website again, with its build named in version.json. A page left open since before
+    // offers it in the update banner, and loads again.
+    async checkUpdate() {
+      const response = await doFetch('/version.json', { cache: 'no-store' });
+      if (!response.ok) throw new Error(`The website answered ${response.status}.`);
+      const published = (await response.json()) as { version: string; build: string };
+      if (published.build === BUILD) return null;
+      return {
+        version: published.version === version ? `${version} (${published.build})` : published.version,
+        notes: '',
+        install() {
+          globalThis.location.reload();
+          // Still here when the person chose to stay on the page, or it couldn't load.
+          return new Promise((_, reject) => setTimeout(() => reject(new Error('The page is still open.')), RELOAD_MS));
+        },
+      };
     },
 
     async savePhotos(property, photos, onProgress) {
