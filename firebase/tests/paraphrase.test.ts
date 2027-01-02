@@ -5,7 +5,7 @@ import { MODEL } from "../functions/src/prompt.ts";
 import { admin, call, db, makeAccount, refusal, resetEmulator, signIn } from "./emulator.ts";
 import { startFakeClaude, type FakeClaude } from "./fake-claude.ts";
 
-// Rewording a post (AID-129) on the hub's key and within the hub's limits: config/claude, read only, and usage added
+// Rewording a post (AID-129) through Keystone's server and within the hub's limits: config/claude, read only, and usage added
 // to claudeUsage beside the hub's own jobs, so a person's day counts both apps.
 
 const POST = "FOR SALE: 320 sqm lot in Verdant Hills\nPrice: ₱4.2M\nContact: 0917 555 0142";
@@ -133,7 +133,7 @@ describe("the hub's limits", () => {
 });
 
 describe("a reword", () => {
-  it("asks Haiku with the hub's key, and returns only the reworded text", async () => {
+  it("asks Haiku, signed in, and returns only the reworded text", async () => {
     claude.answer.text = "<post>\nVerdant Hills lot, 320 sqm\n</post>\n";
     expect(await reword()).toEqual({ text: "Verdant Hills lot, 320 sqm" });
     expect(claude.received).toHaveLength(1);

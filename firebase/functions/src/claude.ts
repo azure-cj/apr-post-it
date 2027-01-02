@@ -4,7 +4,7 @@ import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import { HttpsError, type CallableRequest } from "firebase-functions/https";
-import { defineSecret, defineString } from "firebase-functions/params";
+import { defineString } from "firebase-functions/params";
 import { costOf, limitsOf, manilaDates, refusalOf, spentIn } from "./limits.js";
 import { MODEL } from "./prompt.js";
 
@@ -12,11 +12,30 @@ import { MODEL } from "./prompt.js";
 // and the record of what it cost. Each function brings its own words for the person, so a refusal names what they
 // were doing.
 
-/** The hub's key, already set on live. Never created, set or printed here. */
-export const CLAUDE_API_KEY = defineSecret("CLAUDE_API_KEY");
+/**
+ * Where Claude is asked: Keystone's server on live (functions/.env), which adds the company's key (D50); the stand-in on
+ * port 8799 in the emulator (functions/.env.local).
+ */
+const CLAUDE_URL = defineString("CLAUDE_URL");
 
-/** Anthropic's API on live (functions/.env); the stand-in on port 8799 in the emulator (functions/.env.local). */
-const CLAUDE_URL = defineString("CLAUDE_URL", { default: "https://api.anthropic.com" });
+/** Google's own address inside a function: it makes a token that says which service account the function runs as. */
+const IDENTITY = "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity";
+
+/** In the emulator, which has no service account. The stand-in takes any word. */
+const STAND_IN_SIGN_IN = "stand-in-key-not-a-real-one";
+
+/**
+ * What Post-It signs in to Keystone's server with, in place of a key (D50): a Google token, made for that address alone
+ * and good for an hour at most. Google keeps it until it's nearly run out, so it's asked for on each call.
+ */
+async function signInToKeystone(): Promise<string> {
+  if (process.env["FUNCTIONS_EMULATOR"] === "true") return STAND_IN_SIGN_IN;
+  const reply = await fetch(`${IDENTITY}?format=full&audience=${encodeURIComponent(CLAUDE_URL.value())}`, {
+    headers: { "Metadata-Flavor": "Google" },
+  });
+  if (!reply.ok) throw new Error(`Google gave no token for Keystone's server (${reply.status}).`);
+  return (await reply.text()).trim();
+}
 
 /** The roles that use Post-It: an agent is an intern there, an admin or owner an admin (D18). */
 const POST_IT_ROLES: readonly string[] = ["owner", "admin", "agent"];
@@ -33,7 +52,7 @@ export interface Words {
   readonly notAllowed: string;
   /** Claude rate-limited the call. */
   readonly busy: string;
-  /** Claude turned the hub's key away. */
+  /** Keystone's server, or Claude, turned Post-It away. */
   readonly notSetUp: string;
   /** Claude failed the call. */
   readonly noAnswer: string;
@@ -86,7 +105,7 @@ export async function withinLimits(uid: string): Promise<Usage> {
   return { day, month, monthRef, dayRef };
 }
 
-/** Asks Claude (MODEL) on the hub's key, turning its failures into refusals in `words`. */
+/** Asks Claude (MODEL) through Keystone's server, turning its failures into refusals in `words`. */
 export async function askClaude(
   params: Omit<Anthropic.MessageCreateParamsNonStreaming, "model">,
   words: Words,
@@ -96,7 +115,7 @@ export async function askClaude(
   if (process.env["FUNCTIONS_EMULATOR"] === "true" && !/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(baseURL)) {
     throw new HttpsError("failed-precondition", "The emulator only talks to the Claude stand-in. Set CLAUDE_URL in functions/.env.local.");
   }
-  const client = new Anthropic({ apiKey: CLAUDE_API_KEY.value(), baseURL, maxRetries: 1, timeout: 90_000 });
+  const client = new Anthropic({ apiKey: signInToKeystone, baseURL, maxRetries: 1, timeout: 90_000 });
   try {
     return await client.messages.create({ ...params, model: MODEL });
   } catch (err) {
@@ -105,7 +124,7 @@ export async function askClaude(
       throw new HttpsError("unavailable", words.busy);
     }
     if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) {
-      logger.error("Claude refused the hub's key", { status: err.status });
+      logger.error("Keystone's server, or Claude, refused Post-It", { status: err.status, message: err.message });
       throw new HttpsError("internal", words.notSetUp);
     }
     if (err instanceof Anthropic.APIError) {

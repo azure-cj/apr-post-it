@@ -1,6 +1,6 @@
 /**
  * New quote and New caption without Claude: Claude writes them when it can
- * (Post-It's `marketingWords` function, on the hub's key and within its
+ * (Post-It's `marketingWords` function, through Keystone and within the hub's
  * limits); these are what's used when it can't (not signed in to Firebase,
  * Claude off, a limit reached, or no answer).
  *

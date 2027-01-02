@@ -1,7 +1,7 @@
 import "./setup.js";
 import { logger } from "firebase-functions";
 import { HttpsError, onCall } from "firebase-functions/https";
-import { askClaude, caller, CLAUDE_API_KEY, record, replyText, withinLimits, type Words } from "./claude.js";
+import { askClaude, caller, record, replyText, withinLimits, type Words } from "./claude.js";
 import {
   Broken,
   CAPTION_FORMAT,
@@ -17,8 +17,8 @@ import {
 } from "./marketing-prompt.js";
 
 // New words for Marketing › Company: a fresh quote for a brand poster, or a Facebook caption for one; with `about`, the
-// same for a Property showcase post about one kind of property. Same key, same
-// limits and same record as paraphrase, under the job "marketing". Claude's words are checked here before the app sees
+// same for a Property showcase post about one kind of property. Asked
+// the same way, with the same limits and the same record, as paraphrase, under the job "marketing". Claude's words are checked here before the app sees
 // them (marketing-prompt.ts), so a poster never shows a number, a missing email or a second gold part.
 
 const JOB = "marketing";
@@ -36,7 +36,7 @@ const WORDS: Words = {
 const CAME_OUT_WRONG = "Claude's words came out wrong. Try again.";
 
 // invoker "public", as paraphrase: Cloud Run lets the call in, and caller() holds it to a signed-in agent or admin.
-export const marketingWords = onCall({ secrets: [CLAUDE_API_KEY], timeoutSeconds: 120, invoker: "public" }, async (request) => {
+export const marketingWords = onCall({ timeoutSeconds: 120, invoker: "public" }, async (request) => {
   const who = await caller(request, WORDS);
   const asked = requestOf(request.data);
 
