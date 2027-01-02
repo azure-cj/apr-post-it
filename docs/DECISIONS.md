@@ -703,3 +703,21 @@ headings and names, 14 for everything else, and 13 or 12 only where a part has n
 14. Icons are 16px beside words and 20px alone, in one line weight. Every APG app
 follows this, so the same thing looks the same in each. The download page follows.
 Posters, flyers and the virtual office designs keep their own fonts and sizes.
+
+### D50. Claude is asked through Keystone's server, on Keystone's key (Jan 2, 2027)
+
+Keystone keeps one Claude API key for the company, and the systems it opens use that one for
+their AI. So Reword and Marketing no longer use the hub's `CLAUDE_API_KEY` (D29, D30).
+`CLAUDE_URL` is now Keystone's function `claudeForSystems`, which takes the same question
+Anthropic does, adds the key and passes the answer back. The key never leaves Keystone's server.
+
+In place of a key, the functions sign in with a Google token for the service account they run
+as, made for that address alone and good for an hour at most. Keystone answers only the
+accounts it names, and stops Post-It at $50 a month. The prompts, the model, the hub's limits in
+`config/claude` and the record in `claudeUsage` are as they were, and the app needs no new
+version.
+
+Keystone's function is deployed first, then Post-It's. Post-It's functions deployed before this
+keep working on the hub's key, so that secret is removed only once Reword works on the new one.
+When Keystone's server is down, or its key is removed or out of credit, Reword and new words
+say so, and the original can still be posted.

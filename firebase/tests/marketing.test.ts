@@ -5,7 +5,7 @@ import { MODEL } from "../functions/src/prompt.ts";
 import { admin, call, db, makeAccount, refusal, resetEmulator, signIn } from "./emulator.ts";
 import { startFakeClaude, type FakeClaude } from "./fake-claude.ts";
 
-// New words for Marketing › Company on the hub's key and within the hub's limits, recorded under the job "marketing".
+// New words for Marketing › Company through Keystone's server and within the hub's limits, recorded under the job "marketing".
 // Claude's words are checked before the app sees them: a reply that breaks a rule is refused, but still paid for.
 
 const QUOTE = {
@@ -110,7 +110,7 @@ describe("the request", () => {
 });
 
 describe("a quote", () => {
-  it("asks Haiku for JSON with the hub's key, and returns the quote", async () => {
+  it("asks Haiku for JSON, signed in, and returns the quote", async () => {
     expect(await quote()).toEqual(QUOTE);
     expect(claude.received).toHaveLength(1);
     const [request] = claude.received;

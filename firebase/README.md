@@ -7,8 +7,8 @@ hub's repo. Each repo deploys only its own codebase, so neither deletes the othe
 
 | Function | What it does |
 |---|---|
-| `paraphrase` | Rewords a post with Claude (`claude-haiku-5-5`) as a fresh Facebook caption in Alpha Premier Realty's style (`functions/src/prompt.ts`), on the hub's `CLAUDE_API_KEY` and within the hub's limits in `config/claude`. Each call is added to `claudeUsage` under the job `paraphrase`. |
-| `marketingWords` | Writes new words for Marketing › Company, the brand posts about Alpha Premier Realty itself (`functions/src/marketing-prompt.ts`): `{ kind: "quote", avoid? }` returns a poster quote `{ topic, headline, sub, emoji }`, and `{ kind: "caption", style, headline, sub, emoji }` (style `story`, `short` or `list`) returns `{ text }`, its Facebook caption. Either may carry `about` (`warehouse`, `office`, `commercial`, `condo` or `virtual`) for Marketing › Property showcase: the same quote or caption about that kind of property, kept general (no places, sizes or prices) because the app adds the listing's details after the caption; the caption is asked for the type's hashtag too, but only `#AlphaPremierRealty` is checked. Same model, key and limits as `paraphrase`; each call is added to `claudeUsage` under the job `marketing`. Claude's words are checked before they are returned (no digits, one gold part, the email line, `#AlphaPremierRealty`), and words that break a rule are refused but still counted, as they were paid for. |
+| `paraphrase` | Rewords a post with Claude (`claude-haiku-5-5`) as a fresh Facebook caption in Alpha Premier Realty's style (`functions/src/prompt.ts`), asked through Keystone's server (D50) and within the hub's limits in `config/claude`. Each call is added to `claudeUsage` under the job `paraphrase`. |
+| `marketingWords` | Writes new words for Marketing › Company, the brand posts about Alpha Premier Realty itself (`functions/src/marketing-prompt.ts`): `{ kind: "quote", avoid? }` returns a poster quote `{ topic, headline, sub, emoji }`, and `{ kind: "caption", style, headline, sub, emoji }` (style `story`, `short` or `list`) returns `{ text }`, its Facebook caption. Either may carry `about` (`warehouse`, `office`, `commercial`, `condo` or `virtual`) for Marketing › Property showcase: the same quote or caption about that kind of property, kept general (no places, sizes or prices) because the app adds the listing's details after the caption; the caption is asked for the type's hashtag too, but only `#AlphaPremierRealty` is checked. Same model, server and limits as `paraphrase`; each call is added to `claudeUsage` under the job `marketing`. Claude's words are checked before they are returned (no digits, one gold part, the email line, `#AlphaPremierRealty`), and words that break a rule are refused but still counted, as they were paid for. |
 
 What every function that asks Claude shares (who may call, the limits, the call, the record) is in
 `functions/src/claude.ts`.
@@ -31,15 +31,16 @@ npm --prefix functions ci
 npm test
 ```
 
-`tests/limits.test.ts` and `tests/marketing-checks.test.ts` need no emulator: `npx vitest run
-tests/limits.test.ts tests/marketing-checks.test.ts` runs them without Java.
+`tests/limits.test.ts`, `tests/marketing-checks.test.ts` and `tests/keystone.test.ts` need no emulator: `npx vitest run
+tests/limits.test.ts tests/marketing-checks.test.ts tests/keystone.test.ts` runs them without Java. The last one runs the call to Claude as
+it is on live, signing in to Keystone's server, with Google and Keystone stood in for.
 
 `npm test` builds the functions and runs them on the emulator (project `demo-apr-listing`, which
 never reaches a real one). Claude is a stand-in on port 8799, started by the tests:
-`scripts/local-env.mjs` writes `functions/.env.local` (pointing `CLAUDE_URL` there) and a made-up
-key in `functions/.secret.local`. Both files are ignored by git. The function refuses to call
+`scripts/local-env.mjs` writes `functions/.env.local` (pointing `CLAUDE_URL` there), which
+git ignores. The function refuses to call
 anything but `127.0.0.1` or `localhost` while it runs in the emulator, so the tests and the
-emulator never reach Anthropic's API.
+emulator never reach Keystone's server or Anthropic's API.
 
 `npm run emulators` starts the same emulators on the hub's ports (auth 9099, functions 5001,
 Firestore 8080), for the app in development. It has only Post-It's functions. To have the hub's
@@ -49,8 +50,11 @@ folder: they deploy from here, with `--only functions:post-it`.
 
 ## Deploying (the owner)
 
-The key is already set on live (`CLAUDE_API_KEY`, the hub's secret); nothing here creates or
-changes it. From this folder:
+The functions hold no Claude key. They ask through Keystone's server (`CLAUDE_URL` in
+`functions/.env`), signed in as the service account they run as, which Keystone's
+`apps/server/src/relay.ts` names: `277080072295-compute@developer.gserviceaccount.com`, the default
+one of `apr-listing-live`. Keystone's function `claudeForSystems` has to be deployed first. From this
+folder:
 
 ```bash
 npm ci
@@ -61,10 +65,8 @@ firebase deploy --only functions:post-it --project apr-listing-live
 `functions:post-it` names the codebase, so only Post-It's functions are deployed, and only
 Post-It's are ever deleted. The hub's (`default`) are left as they are.
 
-After a new `CLAUDE_API_KEY` is set (`firebase functions:secrets:set CLAUDE_API_KEY --project
-apr-listing-live`), deploy Post-It's functions again too, or Reword and Marketing keep the old key: a function
-gets the secret's version from when it was deployed. The hub's `npm run deploy:live` only
-deploys the hub's. Revoke the old key only after both are deployed.
+A new Claude key is pasted in Keystone, under Settings › Claude API Key, and counts from the next
+question. Nothing is deployed here for it.
 
 `paraphrase` and `marketingWords` are deployed with `invoker: "public"`, so Cloud Run lets the app's call in; the
 function itself then refuses anyone not signed in as an agent or admin. It asks Firebase about
