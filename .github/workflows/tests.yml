@@ -1,6 +1,5 @@
 # Every pull request, and every change to main: the types, the unit, screen and server tests, and the app in a real
-# browser on made-up data (npm run test:e2e). The tests need no secrets. Once they pass on main, the website is published,
-# if the repository has Cloudflare's variables (README.md, "The website").
+# browser on made-up data (npm run test:e2e). It publishes nothing and needs no secrets.
 name: Tests
 
 on:
@@ -32,29 +31,9 @@ jobs:
       - run: npm run build:web
       - run: npx @e2e-dev/web install chromium --with-deps
       - run: npm run test:e2e
-      - run: npm run test:e2e:published
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: e2e-results
           path: .e2e/
           include-hidden-files: true
-
-  publish:
-    name: Publish the website
-    needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_ACCOUNT_ID != ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build:web
-      - run: npx wrangler deploy
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

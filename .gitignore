@@ -6,4 +6,4 @@ src-tauri/target/
 *.log
 .e2e/
 dist-web/
-.wrangler/
+.vercel/
