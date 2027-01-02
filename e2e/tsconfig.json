@@ -12,5 +12,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["**/*.e2e.ts", "support/post-it.ts", "../e2e.config.ts", "../e2e.published.config.ts"]
+  "include": ["**/*.e2e.ts", "support/post-it.ts", "../e2e.config.ts"]
 }

@@ -1,10 +1,10 @@
-/** The website's platform: where a photo is fetched from, what files are called, and the site's own headers (_headers). */
+/** The website's platform: where a photo is fetched from, what files are called, and the site's own settings (vercel.json). */
 
-import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { UserFacingError } from '../core/types';
 import tauri from '../../src-tauri/tauri.conf.json';
 import { version } from '../../package.json';
+import vercel from '../../vercel.json';
 import { createWebPlatform, fileName, photoAddress } from './web';
 
 describe('a photo on the website', () => {
@@ -46,7 +46,7 @@ describe('a new version of the website', () => {
 });
 
 describe("the website's content policy", () => {
-  const policy = /^  Content-Security-Policy: (.+)$/m.exec(readFileSync('_headers', 'utf8'))![1]!;
+  const policy = vercel.headers.flatMap((h) => h.headers).find((h) => h.key === 'Content-Security-Policy')!.value;
   const website = new Map(policy.split('; ').map((rule) => [rule.split(' ')[0], rule.split(' ').slice(1)]));
 
   it('allows everything the desktop app is allowed, so a new server or map is added to both', () => {
