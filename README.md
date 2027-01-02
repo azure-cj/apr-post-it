@@ -46,7 +46,8 @@ says how).
 ## The download page
 
 Interns install the app from **<https://azure-cj.github.io/apr-post-it/>**: one download
-button for the latest installer, how to install it, and what's new. It lives in `site/`, and
+button for Windows and one for Mac, always the latest installers, how to install each, and what's
+new. On a Mac, its own button comes first. It lives in `site/`, and
 `.github/workflows/pages.yml` publishes it again on its own whenever a release is
 published, edited or deleted. It shows only the **What's new** part of the release notes;
 other sections ("Before updating", "Install") stay on GitHub. Once, on GitHub: Settings →

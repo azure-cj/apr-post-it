@@ -18,6 +18,7 @@ GitHub runs all of them, and the app's typecheck, on every pull request (`.githu
 Load the `e2e` skill (`.claude/skills/e2e`, the upstream text, unchanged) before writing, running or fixing one. What
 is particular to this repo:
 
+- `e2e/download-page.e2e.ts` is the download page, `site/`, on made-up releases.
 - `e2e/sign-in.e2e.ts`, `e2e/agent.e2e.ts` and `e2e/admin.e2e.ts` drive the real screens. `e2e/support/start.mjs`
   serves them with the real `server/*.gs` behind them, run by the harness the server tests use (`src/server-tests`).
   It points the app at itself, so a test never reaches the live web app, the company's sheets, Drive or Firebase.
