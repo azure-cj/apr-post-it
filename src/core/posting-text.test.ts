@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { flaggedLines_ } from '@server/Separators.gs';
+import { SAMPLE } from '@/ui/screens/office/offer';
 import { copyTextFor, flaggedLinesOf, linesOf, parsePostingText, withoutDriveLinks } from './posting-text';
 
 // TestApp.StandardDoc in the C# tests.
@@ -299,6 +300,8 @@ describe('flaggedLines_ (Separators.gs)', () => {
     ['commission', '3% commission'],
     ['komisyon', 'May komisyon'],
     ['net to owner', 'PHP 4M net to owner'],
+    ['net to seller', 'Selling Price: ₱3,000,000 NET to Seller'],
+    ['net to the seller', 'Price: ₱8.2M net to the seller'],
   ])('flags %s', (_name, line) => {
     expect(flaggedLines_(`FOR SALE\n${line}`)).toEqual([1]);
   });
@@ -312,6 +315,78 @@ describe('flaggedLines_ (Separators.gs)', () => {
     ['a blank line', '   '],
   ])('leaves %s alone', (_name, line) => {
     expect(flaggedLines_(`FOR SALE\n${line}`)).toEqual([]);
+  });
+
+  // What every post carries (Dec 16, 2026): 27 of the 58 lines flagged across the library.
+  it.each([
+    ["the agency's numbers", '0927 555 5803 | 0915 888 9482 | 0921 217 4555'],
+    ['them with dashes', '0927-555-5803 | 0915-888-9482 | 0921-217-4555'],
+    ['them with +63', '📱 +63 927 555 5803 | 0921 217 4555 | 0915 888 9482'],
+    ['them run together', 'Inquire today: 09275555803 / +639212174555'],
+    ['one of them', '📞 0915.888.9482'],
+    ['them after the words that introduce them', 'For inquiries and viewing contact: +63 927 555 5803 | 0921 217 4555 | 0915 888 9482'],
+    ['the disclaimer', 'Disclaimer: Property’s availability is upon owner’s confirmation.'],
+    ['the disclaimer, typed plainly', "Property's availability is upon owner's confirmation"],
+    ['the disclaimer in bold', '**Disclaimer: Property’s availability is upon owner’s confirmation.**'],
+    ['the disclaimer with its label in bold', '**Disclaimer:** Property’s availability is upon owner’s confirmation.'],
+    ['them in brackets', '(0927) 555-5803 | (0915) 888 9482'],
+    ['them after the agency’s name', 'Alpha Premier Realty - 0927 555 5803'],
+  ])('leaves %s alone', (_name, line) => {
+    expect(flaggedLines_(`FOR SALE\n${line}`)).toEqual([]);
+  });
+
+  it("leaves alone every number the Virtual Office's offer prints", () => {
+    expect(SAMPLE.phones.split('/')).toHaveLength(3);
+    for (const phone of SAMPLE.phones.split('/')) expect(flaggedLines_(`Call ${phone.trim()}`)).toEqual([]);
+  });
+
+  it.each([
+    ['another number beside the agency’s', '0927 555 5803 | 0917 123 4567'],
+    ['a number one digit off', '0927 555 5804'],
+    ['two numbers that join into a third', '0927 555 5803 0917 1234567'],
+    ['a landline beside the agency’s', '0927 555 5803 or (02) 8123 4567'],
+    ['the owner beside the agency’s number', 'Owner Juan, c/o 0927 555 5803'],
+    ['the owner after the disclaimer', 'Availability is upon owner’s confirmation. Owner: Mr. Reyes'],
+    ['the owner confirming, by name', 'Owner’s confirmation came from Mrs. Dizon'],
+    ['the owner’s number after the disclaimer', 'Upon owner’s confirmation, 0917 123 4567'],
+    ['commission beside the agency’s number', '3% commission, call 0915 888 9482'],
+    // Only the whole line is left alone (the reviewers' wordings, Dec 16, 2026).
+    ['a number the rules do not know, beside the agency’s', '0927 555 5803 / 917 123 4567'],
+    ['a short landline beside the agency’s', '📞 0927 555 5803 | Tel. 8123-4567'],
+    ['a second number as a suffix', '0927 555 5803/04'],
+    ['a longer number around the agency’s', '1 0927 555 5803'],
+    ['a seller beside the agency’s number', 'Seller: Mrs. Dizon, call 0927 555 5803'],
+    ['a name in bold letters', '0927 555 5803 𝗝𝘂𝗮𝗻'],
+    ['an email beside the agency’s number', '0921 217 4555 | juan.reyes@gmail.com'],
+    ['a number with the agency’s last seven digits', '0998 888 9482'],
+    ['the owner’s approval of a term', '• Renovation: allowed, subject to the owner’s approval'],
+    ['who approves, by name', 'Subject to owner approval of Mr Reyes'],
+    ['who to ask after the disclaimer', 'Upon owner’s confirmation – contact Engr. Ramos'],
+    ['terms beside the disclaimer', 'Brokers get 3%, subject to owner’s confirmation'],
+    ['the lowest price, upon the owner’s confirmation', 'Lowest price ₱4.2M, availability is upon owner’s confirmation'],
+    ['the disclaimer with the agency’s number', 'Availability is upon owner’s confirmation. 0927 555 5803'],
+    ['waiting on the owner', 'Awaiting owner’s confirmation of the offer'],
+    // The second review.
+    ['a landline after the disclaimer', 'Availability is upon owner’s confirmation. (02) 8123 4567'],
+    ['a rate after the disclaimer', 'Availability is upon owner’s confirmation, 3%'],
+    ['a name before the owner', 'Availability is upon Reyes owner’s confirmation'],
+    ['a name after the label', 'Note (Mr. Reyes): availability is upon owner’s confirmation'],
+    ['a name in circled letters', '0927 555 5803 ⒿⓊⒶⓃ'],
+    ['a name in squared letters', '0927 555 5803 🅹🆄🅰🅽'],
+    ['a name in braille', '0927 555 5803 ⠚⠥⠁⠝'],
+    ['a name in another script', '0927 555 5803 Хуан'],
+    ['a second number in other digits', '0927 555 5803 ٠٩١٧١٢٣٤٥٦٧'],
+    ['a number with the agency’s last eight digits', '0937 555 5803'],
+    ['another number in brackets', '(0927) 555-5803 / (0917) 123-4567'],
+  ])('still flags %s', (_name, line) => {
+    expect(flaggedLines_(`FOR SALE\n${line}`)).toEqual([1]);
+  });
+
+  it('copies the contact line and the disclaimer of a document nobody has separated', () => {
+    const publicText =
+      'Lot for sale\nPrice: ₱4.2M\n0927 555 5803 | 0915 888 9482 | 0921 217 4555\n' +
+      'Disclaimer: Property’s availability is upon owner’s confirmation.\nOwner: Mr. Reyes 0917 123 4567';
+    expect(copyTextFor({ publicText, hasInternal: false })).toBe(publicText.split('\n').slice(0, 4).join('\n'));
   });
 });
 

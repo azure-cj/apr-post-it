@@ -235,7 +235,9 @@ decided these listings should be posted anyway, after a check (D15), so now:
   in `publicText` that may hold the owner's or the broker's details. A line is flagged when
   `markerKind_` names it, when it carries a Philippine mobile or landline number, or when it
   mentions an owner or a commission (`flaggedLines_` in `Separators.gs`, so the rule is in
-  the one file). The app marks those lines, leaves them out of what Copy copies, runs its
+  the one file). From the next version after `2026-12-28.2`, a line that is only Alpha
+  Premier's own numbers, or only the disclaimer "Property's availability is upon owner's
+  confirmation", is not flagged (D48). The app marks those lines, leaves them out of what Copy copies, runs its
   checks on what is left (a commission word there still blocks), and asks for a tick,
   "I checked it", before Copy.
 * **An Admin** is unchanged: the whole document in `publicText`, with `withheld: false`,

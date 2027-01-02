@@ -201,7 +201,8 @@ before posting." The safeguards:
   `markerKind_` names, or that carries a Philippine mobile or landline number, or mentions an
   owner or a commission (`flaggedLines_` in `Separators.gs`, so the rule lives in the one
   file, D13). The app adds its own flags from the same file, so an app newer than its
-  server still marks what it knows. Flagged lines are marked on screen ("Not copied"), not
+  server still marks what it knows. Since D48 the agency's own contact line and the
+  standard disclaimer are not flagged. Flagged lines are marked on screen ("Not copied"), not
   selectable, and left out of what Copy copies.
 - **A tick before copying.** Copy stays off until the intern ticks "I checked it", once
   per listing.
@@ -687,6 +688,58 @@ category has to be added there.
 A list to include has its own risk: rename a folder, and its whole category would leave the
 app. So a rebuild that finds no listings for one of them replaces nothing, and its log names
 the category.
+
+### D48. What every post carries is not flagged (Dec 16, 2026)
+
+Two checks flagged listings that held nothing private, and one let a share through.
+Measured over the 1,575 listings in the directory that day.
+
+**A broker's fee the price covers.** The commission check blocked Copy on any "broker's
+fee". Three listings said only that the price includes it ("CGT, Doc Stamp, and Broker's
+Fee included"), which is a selling point. That plain statement now passes, and only that.
+The rule in `checks.ts` is an allow-list, because what it lets through is published:
+
+- The clause (up to a full stop, colon, semicolon, bar or bracket) holds the fee, the word
+  that includes it, and the taxes and fees listed beside it ("CGT", "Doc Stamp",
+  "government taxes"), with nothing else. Any other word blocks: "not", "applies",
+  "shouldered by buyer", "professional fee", a figure.
+- The line holds no percentage and no number of months, no figure after the clause, and
+  no "not", "plus", "payable" or "account" outside it.
+- The line above and the line below give no percentage or number of months, unless that
+  line names what else it is a share of ("20% down payment", "2 months deposit"), and the
+  line below does not open with a peso amount.
+- An agent's fee, a share, a cut, a referral or finder's fee and a commission block as
+  before, included or not.
+
+Known limit: "₱50,000 (broker's fee included)" passes, because it reads as the price,
+like "Selling Price: ₱21,000,000 (Inclusive of ... broker's fee)".
+
+**The agency's contact line and the disclaimer.** In a document nobody has separated
+(D15), 27 of the 58 flagged lines were Alpha Premier's own three numbers or "Property's
+availability is upon owner's confirmation", so the post went out without its contact
+line. `flaggedLines_` now leaves a line alone when it is one of those and nothing else:
+the agency's numbers with, at most, the words that introduce them ("For inquiries and
+viewing contact:"), or the disclaimer sentence alone. A line with any other word, digit
+or "@" is judged as it always was, so a second number in any form, a name or an email
+beside the agency's number still flags it. `markerKind_` is asked first, as before. The
+rule is in `Separators.gs`, so the server and the app change together. It has no
+`SERVER_VERSION` of its own yet: `Code.gs` reached `2026-12-28.2` without it. Pasting this
+`Separators.gs` into Apps Script goes with a new version, in `Code.gs` and in
+`src/config.ts`. Until then the server still flags these lines, and the app keeps its flags.
+
+**A share paid to us.** The same count found wording the commission check had always let
+through: "₱32,000,000 net to seller (owner pays our 3% from this amount)". "Net to
+seller" now blocks as "net to owner" does, and so does a share paid to us ("pays our 3%",
+"gives us five percent"). A price that is only "NET", "net of VAT" or "gross" is still
+posted, as some sixty lines are. Where a document is cut is unchanged: `markerKind_` does
+not know the new wording, so no listing's public text shrinks at its price line.
+
+A first version of the two loosened rules took the agency's numbers and the disclaimer
+out of a line and judged the rest, and allowed the fee wherever "included" was near with
+no "not". Reviewers got a fee's amount and an owner's name past both in dozens of ways
+(a peso amount after "included", the figure on the next line, "subject to owner approval
+of Mr Reyes"), which is why both are now "this and nothing else". Their wordings are in
+the tests.
 
 ### D49. The accounts become Keystone's, behind a switch (Dec 26, 2026)
 

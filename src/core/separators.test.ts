@@ -8,6 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { markerKind_, splitAtSeparator_ } from '@server/Separators.gs';
+import { SAMPLE } from '@/ui/screens/office/offer';
 
 const SOURCE = new URL('../../server/Separators.gs', import.meta.url);
 
@@ -46,6 +47,12 @@ const PROTOTYPE_MARKERS = [
 ];
 
 describe('the file itself', () => {
+  // A number added to this list is a number no post is checked for (D48).
+  it("names the agency's own numbers, and only the three the offer prints", () => {
+    const list = /var AGENCY_MOBILES_ = \[([^\]]*)\]/.exec(readFileSync(SOURCE, 'utf8'))?.[1] ?? '';
+    expect(list.match(/\d+/g)).toEqual(SAMPLE.phones.split('/').map((phone) => phone.replace(/\D/g, '').slice(-10)));
+  });
+
   // It is pasted into the Apps Script editor. A literal non-ASCII character in a
   // regex there is one encoding slip from silently matching something else, so
   // anything beyond printable ASCII must be written as an escape.
