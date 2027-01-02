@@ -127,8 +127,9 @@ export async function askClaude(
       logger.error("Keystone's server, or Claude, refused Post-It", { status: err.status, message: err.message });
       throw new HttpsError("internal", words.notSetUp);
     }
-    if (err instanceof Anthropic.APIError) {
-      logger.error(`Claude failed ${words.task}`, { status: err.status, message: err.message });
+    // APIError is one of these; so is Google giving no token to sign in with.
+    if (err instanceof Anthropic.AnthropicError) {
+      logger.error(`Claude failed ${words.task}`, { status: err instanceof Anthropic.APIError ? err.status : null, message: err.message });
       throw new HttpsError("unavailable", words.noAnswer);
     }
     throw err;
