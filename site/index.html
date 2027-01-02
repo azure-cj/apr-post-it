@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Download APG Post-It</title>
-<meta name="description" content="Download APG Post-It for Windows: Post now opens your next listing. Copy its text and photos, then log the post on the same page.">
+<meta name="description" content="Download APG Post-It for Windows or Mac: Post now opens your next listing. Copy its text and photos, then log the post on the same page.">
 <link rel="icon" href="favicon.png">
 <link rel="preload" as="image" href="img/screen-postnow.webp" type="image/webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -110,6 +110,8 @@ section[id] { scroll-margin-top: 76px; }
 .btn-ghost:hover { background: var(--gold-soft); }
 .btn-primary { background: var(--gold-gradient); color: var(--on-gold); border: 0; min-height: 54px; padding: 0 28px; font-size: 17px; font-weight: 800; box-shadow: inset 0 1px 0 rgba(255, 245, 215, 0.6), 0 10px 28px -10px rgba(198, 162, 84, 0.55); }
 .btn-primary:hover { opacity: 0.92; }
+.downloads { display: flex; flex-wrap: wrap; gap: 12px; }
+.downloads .btn { min-height: 54px; padding: 0 24px; font-size: 17px; }
 .btn:active { transform: scale(0.98); }
 .btn svg { width: 20px; height: 20px; flex: none; }
 
@@ -178,6 +180,7 @@ ol.steps > li::before {
   background: var(--step-bg); border: 1px solid var(--button-edge);
   font: 700 15px/1 var(--body-font); color: var(--gold);
 }
+h3.system { margin: 32px 0 16px; font-size: 20px; }
 h3 { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.4; }
 ol.steps p { margin: 4px 0 0; color: var(--text-muted); }
 .note { margin: 12px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--warn-bg); font-size: 15px; }
@@ -253,7 +256,7 @@ dialog.viewer .close { min-height: 40px; }
 }
 @media (max-width: 520px) {
   .wrap { padding: 0 16px; }
-  .hero .btn-primary { width: 100%; }
+  .downloads .btn { width: 100%; }
   .feature { padding: 40px 0; }
   .flyers { padding: 56px 0; }
   .looks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
@@ -285,14 +288,20 @@ dialog.viewer .close { min-height: 40px; }
       <div>
         <p class="kicker">Alpha Premier Realty</p>
         <h1 id="hero-title">Your next listing, <em>ready to post</em></h1>
-        <p class="lede">Post-It is the agency's Windows app for posting listings. Post now opens your next listing with its checks run. Copy the text and the photos, or make a flyer, then log the post on the same page. Saving it opens the next one in your queue.</p>
-        <a id="download" class="btn btn-primary" href="https://github.com/azure-cj/apr-post-it/releases/latest" data-download>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-          Download for Windows
-        </a>
+        <p class="lede">Post-It is the agency's app for posting listings, on Windows and Mac. Post now opens your next listing with its checks run. Copy the text and the photos, or make a flyer, then log the post on the same page. Saving it opens the next one in your queue.</p>
+        <div class="downloads" id="downloads">
+          <a id="download" class="btn btn-primary" href="https://github.com/azure-cj/apr-post-it/releases/latest">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            Download for Windows
+          </a>
+          <a id="download-mac" class="btn btn-ghost" href="https://github.com/azure-cj/apr-post-it/releases/latest">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            Download for Mac
+          </a>
+        </div>
         <p class="meta" id="meta" aria-live="polite"><span>Finding the latest version…</span></p>
-        <p class="req">For Windows 10 and 11 (64-bit). Installing needs Windows administrator rights.</p>
-        <p class="req" id="mac" hidden>On a Mac? <a id="mac-download" href="https://github.com/azure-cj/apr-post-it/releases/latest">Download for Mac</a>, for Apple silicon and Intel. <a href="#install-mac">How to install it</a></p>
+        <p class="req">Windows 10 and 11 (64-bit). Installing needs Windows administrator rights.</p>
+        <p class="req">Mac with Apple silicon or Intel. The first time, the Mac asks you to allow it: <a href="#install-mac">how to open it</a>.</p>
       </div>
       <button class="shot" type="button" data-full="img/screen-postnow.webp" data-caption="Post now: copy the text, then the photos, then log the post below.">
         <img src="img/screen-postnow.webp" width="1600" height="1000" alt="Post now for a warehouse in Biñan, Laguna, opened from My queue: the three steps across the top, the posting text with a gold Copy button, 4 of 4 checks passed, 21 photos with Make a flyer, and Log the post below." fetchpriority="high">
@@ -407,6 +416,7 @@ dialog.viewer .close { min-height: 40px; }
   <div class="wrap narrow">
     <section class="block" id="install" aria-labelledby="install-title">
       <h2 id="install-title">Install it</h2>
+      <h3 class="system" id="install-windows">On Windows</h3>
       <ol class="steps">
         <li>
           <h3>Download the installer</h3>
@@ -422,24 +432,28 @@ dialog.viewer .close { min-height: 40px; }
           <p>Use the same email and password as Alpha Listing Hub. Don't have an account yet? Ask your admin. A short tour then shows you where to start.</p>
         </li>
       </ol>
-      <div id="install-mac" hidden>
-        <h3 style="margin-top: 32px">On a Mac</h3>
-        <ol class="steps">
-          <li>
-            <h3>Open the download</h3>
-            <p>Click <b>Download for Mac</b> at the top, open <b id="mac-file-name">APG-Post-It_…_universal.dmg</b>, and drag APG Post-It to <b>Applications</b>.</p>
-          </li>
-          <li>
-            <h3>Let it open the first time</h3>
-            <p>Open the app. The Mac refuses at first, since it doesn't know the app. Click <b>Done</b>, go to <b>System Settings</b>, <b>Privacy &amp; Security</b>, and click <b>Open Anyway</b>. Then sign in as on Windows.</p>
-          </li>
-        </ol>
-      </div>
+      <h3 class="system" id="install-mac">On a Mac</h3>
+      <ol class="steps">
+        <li>
+          <h3>Download it and drag it to Applications</h3>
+          <p>Click <b>Download for Mac</b> at the top. Open <b id="mac-file-name">APG-Post-It_…_universal.dmg</b> from your Downloads, and drag APG Post-It to <b>Applications</b>.</p>
+        </li>
+        <li>
+          <h3>Allow it the first time</h3>
+          <p>Open APG Post-It from Applications. The Mac says it can't check the app. Click <b>Done</b>, not Move to Trash. Then open <b>System Settings</b>, <b>Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>. The Mac may ask for its password.</p>
+          <p class="note"><strong>No Open Anyway there?</strong> Open the app once more, click <kbd>Done</kbd>, and look again. The Mac shows it only for a while after you try.</p>
+        </li>
+        <li>
+          <h3>Sign in</h3>
+          <p>Use the same email and password as Alpha Listing Hub, as on Windows.</p>
+        </li>
+      </ol>
       <div class="callout">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
         <div>
           <h3>Already have it?</h3>
-          <p>You don't need this page to update: IT can install new versions for you. If the app shows <b>Restart and update</b>, Windows asks for administrator rights. If you don't have them, click <b>Later</b> and leave the update to IT.</p>
+          <p>On Windows, you don't need this page to update: IT can install new versions for you. If the app shows <b>Restart and update</b>, Windows asks for administrator rights. If you don't have them, click <b>Later</b> and leave the update to IT.</p>
+          <p>On a Mac, quit the app, download the new version here, drag it to <b>Applications</b> and choose <b>Replace</b>. The Mac may ask you to allow it again.</p>
         </div>
       </div>
     </section>
@@ -457,7 +471,7 @@ dialog.viewer .close { min-height: 40px; }
 
 <footer>
   <div class="wrap">
-    <p>To remove the app: Windows <b>Settings</b> → <b>Apps</b> → <b>Installed apps</b> (<b>Apps &amp; features</b> on Windows 10) → APG Post-It → <b>Uninstall</b>. This needs administrator rights too.</p>
+    <p>To remove the app: Windows <b>Settings</b> → <b>Apps</b> → <b>Installed apps</b> (<b>Apps &amp; features</b> on Windows 10) → APG Post-It → <b>Uninstall</b>. This needs administrator rights too. On a Mac, drag APG Post-It from <b>Applications</b> to the Trash.</p>
     <p>The screenshots show sample data. Every release is also on <a href="https://github.com/azure-cj/apr-post-it/releases">GitHub</a>. © Alpha Premier Group</p>
   </div>
 </footer>
@@ -509,6 +523,16 @@ dialog.viewer .close { min-height: 40px; }
     return null;
   }
   function installer(release) { return asset(release, /-setup\.exe$/i); }
+  function macInstaller(release) { return asset(release, /\.dmg$/i); }
+
+  // On a Mac, its download comes first and the header's button gives it. An iPad says it is a Mac, but has a touch screen.
+  var onMac = /Macintosh/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1);
+  var winButton = document.getElementById('download'), macButton = document.getElementById('download-mac');
+  if (onMac) {
+    winButton.className = 'btn btn-ghost';
+    macButton.className = 'btn btn-primary';
+    document.getElementById('downloads').insertBefore(macButton, winButton);
+  }
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -558,31 +582,32 @@ dialog.viewer .close { min-height: 40px; }
     list.sort(function (a, b) { return new Date(b.published_at) - new Date(a.published_at); });
 
     var latest = list[0], exe = installer(latest), v = version(latest);
-    document.querySelectorAll('[data-download]').forEach(function (a) { a.href = exe.browser_download_url; });
+    // The Mac version joins a release about 20 minutes after the Windows one (.github/workflows/mac.yml).
+    // Until then, the Mac button gives the newest version that has one.
+    var macRelease = list.filter(macInstaller)[0], dmg = macRelease && macInstaller(macRelease);
+    winButton.href = exe.browser_download_url;
+    if (dmg) macButton.href = dmg.browser_download_url;
+    document.querySelectorAll('[data-download]').forEach(function (a) { a.href = (onMac ? macButton : winButton).href; });
     document.getElementById('meta').innerHTML =
       '<span>Version <b>' + esc(v) + '</b></span>' +
-      '<span>' + size(exe.size) + '</span>' +
-      '<span>Released ' + esc(date(latest.published_at)) + '</span>';
+      '<span>Released ' + esc(date(latest.published_at)) + '</span>' +
+      '<span>Windows ' + size(exe.size) + '</span>' +
+      (dmg ? '<span>Mac ' + size(dmg.size) + (macRelease === latest ? '' : ' (version ' + esc(version(macRelease)) + ')') + '</span>' : '');
     document.getElementById('file-name').textContent = exe.name;
-    // The Mac version is added to a release a little after the Windows one (.github/workflows/mac.yml).
-    var dmg = asset(latest, /\.dmg$/i);
-    if (dmg) {
-      document.getElementById('mac-download').href = dmg.browser_download_url;
-      document.getElementById('mac-file-name').textContent = dmg.name;
-      document.getElementById('mac').hidden = false;
-      document.getElementById('install-mac').hidden = false;
-    }
+    if (dmg) document.getElementById('mac-file-name').textContent = dmg.name;
     document.getElementById('new-version').textContent = 'in ' + v;
     document.getElementById('whats-new-notes').innerHTML = notesHtml(latest.body);
 
     var older = list.slice(1);
     if (older.length) {
       document.getElementById('older').innerHTML = older.map(function (r) {
-        var a = installer(r);
+        var a = installer(r), m = macInstaller(r);
         return '<details class="old"><summary><h3>Version ' + esc(version(r)) + '</h3>' +
           '<span class="when">' + esc(date(r.published_at)) + chevron + '</span></summary>' +
           '<div class="body"><div class="notes">' + notesHtml(r.body) + '</div>' +
-          '<a class="dl" href="' + esc(a.browser_download_url) + '">Download ' + esc(version(r)) + ' (' + size(a.size) + ')</a></div></details>';
+          '<a class="dl" href="' + esc(a.browser_download_url) + '">Download ' + esc(version(r)) + ' for Windows (' + size(a.size) + ')</a>' +
+          (m ? '<br><a class="dl" href="' + esc(m.browser_download_url) + '">Download ' + esc(version(r)) + ' for Mac (' + size(m.size) + ')</a>' : '') +
+          '</div></details>';
       }).join('');
       document.getElementById('older-wrap').hidden = false;
     }
@@ -590,7 +615,7 @@ dialog.viewer .close { min-height: 40px; }
 
   function fail() {
     document.getElementById('meta').innerHTML =
-      '<span>The button opens the latest release on GitHub. Download the file that ends in <b>-setup.exe</b>.</span>';
+      '<span>The buttons open the latest release on GitHub. Download the file that ends in <b>-setup.exe</b> for Windows, or <b>.dmg</b> for a Mac.</span>';
     document.getElementById('whats-new-notes').innerHTML =
       '<p class="muted">Couldn\'t load the notes here. See them on <a href="' + ALL + '/latest">GitHub</a>.</p>';
   }
