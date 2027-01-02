@@ -31,8 +31,9 @@ npm --prefix functions ci
 npm test
 ```
 
-`tests/limits.test.ts` and `tests/marketing-checks.test.ts` need no emulator: `npx vitest run
-tests/limits.test.ts tests/marketing-checks.test.ts` runs them without Java.
+`tests/limits.test.ts`, `tests/marketing-checks.test.ts` and `tests/keystone.test.ts` need no emulator: `npx vitest run
+tests/limits.test.ts tests/marketing-checks.test.ts tests/keystone.test.ts` runs them without Java. The last one runs the call to Claude as
+it is on live, signing in to Keystone's server, with Google and Keystone stood in for.
 
 `npm test` builds the functions and runs them on the emulator (project `demo-apr-listing`, which
 never reaches a real one). Claude is a stand-in on port 8799, started by the tests:
