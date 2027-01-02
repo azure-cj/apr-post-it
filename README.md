@@ -46,12 +46,14 @@ says how).
 ## The website
 
 The same app in a browser, with the same accounts, server and roles: `npm run build:web` builds it into
-`dist-web/`, and `vercel.json` is how Vercel serves it. Nothing is published until someone sets it up:
+`dist-web/`, and Cloudflare serves it, as a Worker named `apg-post-it` (`wrangler.jsonc`; its headers are in
+`_headers`). Nothing is published until someone sets it up, once:
 
-1. At <https://vercel.com>, **Add New… → Project** and import this repository. Vercel reads the rest from
-   `vercel.json`; there are no environment variables and no secrets. Each merge to `main` then publishes it.
-   Under **Settings → Build and Deployment → Deployment Checks → Add Checks → GitHub**, pick `test`, so a merge goes
-   live only once its tests have passed.
+1. On Cloudflare, under **Workers & Pages**, create a Worker with that name from the Hello World template. Under
+   **Manage Account → Account API Tokens**, create a token with the role **Editor** for that Worker alone. In this
+   repository, **Settings → Secrets and variables → Actions**, keep it as the secret `CLOUDFLARE_API_TOKEN`, and add the
+   variable `CLOUDFLARE_ACCOUNT_ID` last. From then on each merge to `main` is published once its tests have passed.
+   Then, on the Worker, **Settings → Domains & Routes**, add the address as a custom domain.
 2. In the Firebase console, in the project `src/platform/firebase.ts` names: **Authentication → Settings →
    Authorized domains → Add domain**, with the site's address. If the web API key is limited to some websites
    (Google Cloud console → APIs & Services → Credentials), add the address there too.

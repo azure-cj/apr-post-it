@@ -63,6 +63,12 @@ describe('/api/photo', () => {
     await expect((await ask('id=abc', () => new Response(big)).reply).arrayBuffer()).rejects.toThrow('too large');
   });
 
+  it('refuses a photo that says it is over the limit, and passes on one that says it is not', async () => {
+    const saying = (length: number) => ask('id=abc', () => new Response(JPEG, { headers: { 'content-length': String(length) } })).reply;
+    expect((await saying(MAX_PHOTO_BYTES + 1)).status).toBe(502);
+    expect(new Uint8Array(await (await saying(JPEG.length)).arrayBuffer())).toEqual(JPEG);
+  });
+
   it("answers this site's pages, not another site's", async () => {
     const there = ask('id=abc', () => new Response(JPEG), { 'sec-fetch-site': 'cross-site' });
     expect((await there.reply).status).toBe(403);

@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 import { version } from './package.json';
 
@@ -27,11 +28,12 @@ function linkAppsScript(): Plugin {
 }
 
 /**
- * The website's builds by name: the commit, as Vercel or GitHub says it, or else the time. The page has its own
+ * The website's builds by name: the commit, as GitHub says it, or else the time. The page has its own
  * (__BUILD__), and version.json beside it says the one that is published (src/platform/web.ts checkUpdate).
+ * Cloudflare reads the site's headers from _headers, beside it too.
  */
 function nameBuild(): Plugin {
-  const commit = process.env['VERCEL_GIT_COMMIT_SHA'] || process.env['GITHUB_SHA'];
+  const commit = process.env['GITHUB_SHA'];
   const build = commit ? commit.slice(0, 7) : Date.now().toString(36);
   let website = false;
   return {
@@ -41,7 +43,9 @@ function nameBuild(): Plugin {
       website = Boolean(config.env['VITE_WEB']);
     },
     generateBundle() {
-      if (website) this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version, build }) });
+      if (!website) return;
+      this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version, build }) });
+      this.emitFile({ type: 'asset', fileName: '_headers', source: readFileSync(new URL('./_headers', import.meta.url), 'utf8') });
     },
   };
 }
