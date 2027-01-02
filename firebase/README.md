@@ -52,8 +52,8 @@ folder: they deploy from here, with `--only functions:post-it`.
 The functions hold no Claude key. They ask through Keystone's server (`CLAUDE_URL` in
 `functions/.env`), signed in as the service account they run as, which Keystone's
 `apps/server/src/relay.ts` names: `277080072295-compute@developer.gserviceaccount.com`, the default
-one of `apr-listing-live`. Keystone's function `claudeForSystems` has to be deployed first. From this
-folder:
+one of `apr-listing-live`. Keystone's function `claudeForSystems` has to be deployed first (it is, since
+Jan 2, 2027). From this folder:
 
 ```bash
 npm ci
@@ -61,16 +61,27 @@ npm --prefix functions ci
 firebase deploy --only functions:post-it --project apr-listing-live
 ```
 
-In Keystone's project, where the accounts are moving (D49), the same with its name:
+In Keystone's project, where the accounts are moving (D49), the functions run as an account of
+Post-It's own, `post-it-functions@apg-keystone.iam.gserviceaccount.com` (`functions/src/project.ts`). Its
+default one is Keystone's functions' too, so `relay.ts` doesn't answer it. **Don't deploy there before
+both of these are done**, or Reword and Marketing's new words stop working:
+
+1. Deign86/apg-keystone#194, which lets that account in, is merged and `claudeForSystems` deployed
+   again. Nothing here stops a deploy before it.
+2. The account exists in `apg-keystone`, with no key, and has: Cloud Datastore User on the database
+   `list-it` only, Firebase Authentication Viewer, and Logs Writer. Without the account the deploy fails.
+
+Then the same with its name:
 
 ```bash
 firebase deploy --only functions:post-it --project apg-keystone
 ```
 
 There the functions use List-It's database, `list-it`, never the default one, which holds Keystone's
-records (`functions/src/project.ts`). List-It's owner agreed to that (D49). Its `CLAUDE_API_KEY` is
-Post-It's alone; List-It's is `LIST_IT_CLAUDE_API_KEY`. After the first deploy, check that Reword
-works: it shows the functions' service account may use that database.
+records (`functions/src/project.ts`). List-It's owner agreed to that (D49). After the deploy, check that a
+new caption in Marketing comes back: it shows the account may use that database and is answered by
+Keystone's server. Only then remove its `CLAUDE_API_KEY`, which was Post-It's alone (List-It's is
+`LIST_IT_CLAUDE_API_KEY`).
 
 `functions:post-it` names the codebase, so only Post-It's functions are deployed, and only
 Post-It's are ever deleted. The hub's (`default`) are left as they are.

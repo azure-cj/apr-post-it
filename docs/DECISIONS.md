@@ -729,7 +729,8 @@ To move everyone, in this order:
    (told Dec 27, 2026) to the database `list-it` and to one set of Claude limits for both apps.
    Deployed Dec 27, 2026. Working: on Dec 29 Caption in Marketing wrote new words in the trial app
    (the user), so the project's default compute account, which the functions run as, needed nothing
-   more. Reword can't show it: the app has had none since 1.1.10.
+   more. Reword can't show it: the app has had none since 1.1.10. From the next deploy they run as
+   an account of their own, which has to be made first (D53).
 2. The CEO makes each person's Keystone account, with a role: Settings › User Accounts › Make
    account. The Role list starts at Staff, which is an Admin here, so pick the role each time.
    - First, as List-It's owner asked: the 3 marketing people, as Marketing Intern, so agents in
@@ -821,3 +822,8 @@ Keystone's function is deployed first, then Post-It's. Post-It's functions deplo
 keep working on the hub's key, so that secret is removed only once Reword works on the new one.
 When Keystone's server is down, or its key is removed or out of credit, Reword and new words
 say so, and the original can still be posted.
+
+In Keystone's project (D49) the functions run as an account of Post-It's own, `post-it-functions`.
+Its default one is Keystone's functions' too, so Keystone doesn't answer it. That account has to be
+made, and let in by Deign86/apg-keystone#194, before the next deploy there (firebase/README.md). The
+copies there since Dec 27 run on a key of their own and keep working until then.
