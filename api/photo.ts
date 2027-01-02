@@ -5,16 +5,12 @@
  * photos.rs), and the same rules hold here: only Drive, at every redirect, and only bytes that are a photo.
  *
  * It holds no key and signs in to nothing, so it reaches only what anyone with the link can open already.
- * A Vercel function (vercel.json). With `w`, Drive's own copy that wide; without, the photo as it was uploaded.
+ * Cloudflare runs it (worker.ts). With `w`, Drive's own copy that wide; without, the photo as it was uploaded.
  */
 
 /** As MAX_PHOTO_BYTES in src-tauri/src/photos.rs. */
 export const MAX_PHOTO_BYTES = 50 * 1024 * 1024;
 const MAX_REDIRECTS = 5;
-
-export function GET(request: Request): Promise<Response> {
-  return relayPhoto(request, fetch);
-}
 
 export async function relayPhoto(request: Request, doFetch: typeof fetch): Promise<Response> {
   // For this site's own pages, not a way for other sites to serve photos. Browsers send this header themselves.
@@ -48,8 +44,30 @@ export async function relayPhoto(request: Request, doFetch: typeof fetch): Promi
     return refuse(answer.status === 404 ? 404 : 502, 'Drive did not give the photo.');
   }
 
-  // Look at the first bytes before passing any on: a sign-in page is not a photo, whatever it says it is.
-  const reader = answer.body.getReader();
+  // Almost every answer says its length. One that doesn't, or is packed, is counted on the way through.
+  const length = answer.headers.has('content-encoding') ? 0 : Number(answer.headers.get('content-length'));
+  if (length > MAX_PHOTO_BYTES) {
+    await answer.body.cancel();
+    return refuse(502, 'The photo is too large.');
+  }
+
+  // Look at the first bytes before passing any on: a sign-in page is not a photo, whatever it says it is. The rest goes
+  // through untouched, as Cloudflare allows this code only a few milliseconds of work for each photo.
+  const [peeked, whole] = answer.body.tee();
+  const type = photoType(await firstBytes(peeked));
+  if (!type) {
+    void whole.cancel();
+    return refuse(502, 'Drive did not give a photo. It may not be shared with anyone who has the link.');
+  }
+  const body = length > 0 ? whole : whole.pipeThrough(upTo(MAX_PHOTO_BYTES));
+  return new Response(body, {
+    headers: { 'content-type': type, 'x-content-type-options': 'nosniff', 'cache-control': 'private, max-age=3600' },
+  });
+}
+
+/** Enough of the photo to know it by. The rest of this copy is let go. */
+async function firstBytes(copy: ReadableStream<Uint8Array>): Promise<Uint8Array> {
+  const reader = copy.getReader();
   let head = new Uint8Array(0);
   while (head.length < 12) {
     const { done, value } = await reader.read();
@@ -59,32 +77,19 @@ export async function relayPhoto(request: Request, doFetch: typeof fetch): Promi
     joined.set(value, head.length);
     head = joined;
   }
-  const type = photoType(head);
-  if (!type) {
-    await reader.cancel();
-    return refuse(502, 'Drive did not give a photo. It may not be shared with anyone who has the link.');
-  }
+  // Not waited for: it settles only when the other copy ends too.
+  void reader.cancel();
+  return head;
+}
 
-  let size = head.length;
-  const body = new ReadableStream<Uint8Array>({
-    start(controller) {
-      controller.enqueue(head);
+function upTo(limit: number): TransformStream<Uint8Array, Uint8Array> {
+  let size = 0;
+  return new TransformStream({
+    transform(chunk, controller) {
+      size += chunk.length;
+      if (size > limit) controller.error(new Error('The photo is too large.'));
+      else controller.enqueue(chunk);
     },
-    async pull(controller) {
-      const { done, value } = await reader.read();
-      if (done) return controller.close();
-      size += value.length;
-      if (size > MAX_PHOTO_BYTES) {
-        await reader.cancel();
-        controller.error(new Error('The photo is too large.'));
-        return;
-      }
-      controller.enqueue(value);
-    },
-    cancel: (why) => reader.cancel(why),
-  });
-  return new Response(body, {
-    headers: { 'content-type': type, 'x-content-type-options': 'nosniff', 'cache-control': 'private, max-age=3600' },
   });
 }
 
